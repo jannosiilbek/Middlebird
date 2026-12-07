@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f5ec">
   <title>Middlebird · Connect your conversations to your AI agent</title>
-  <meta name="description" content="Connect Gmail, Slack, WhatsApp and more to your AI agent on your Mac. Search across accounts, work with calendars and to-dos, and follow replies in real time.">
+  <meta name="description" content="Connect messaging and calendars to your AI agent. Search synced conversations by meaning and let your ChatGPT dot react when a matching message arrives.">
   <link rel="canonical" href="https://jannosiilbek.github.io/Middlebird/">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32">
   <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
@@ -46,14 +46,15 @@
     a:hover { color: var(--red); }
     :focus-visible { outline: 3px solid #aa482c; outline-offset: 4px; }
     [id] { scroll-margin-block-start: 1.5rem; }
-    h1, h2, p, figure, blockquote { margin: 0; }
-    h1, h2, .lead, blockquote { font-family: var(--serif); font-weight: 500; text-wrap: balance; }
-    h1 { font-size: clamp(2.6rem, 5.65vw, 4.8rem); line-height: 1.02; letter-spacing: -.04em; }
+    h1, h2, h3, p, figure, blockquote { margin: 0; }
+    h1, h2, h3, blockquote { font-family: var(--serif); font-weight: 500; text-wrap: balance; }
+    h1 { font-size: clamp(3.1rem, 6.1vw, 5.5rem); line-height: .99; letter-spacing: -.05em; }
+    h1 em { display: block; color: var(--red); }
     h2 { font-size: clamp(2.1rem, 4vw, 3.65rem); line-height: 1.06; letter-spacing: -.035em; }
     .hero, .architecture, .setup { display: grid; align-items: center; gap: clamp(2rem, 5vw, 5rem); }
     .hero { grid-template-columns: 1.09fr 1fr; padding-block: clamp(3rem, 6.5vw, 6.1rem); }
-    .lead { font-size: clamp(1.45rem, 2.45vw, 2rem); line-height: 1.32; max-width: 29ch; margin-block: 1.3rem .85rem; }
-    .body-copy, .case p { color: var(--muted); max-width: 52ch; }
+    .lead { margin-top: 1.5rem; max-width: 46ch; font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--muted); }
+    .body-copy, .reason p { color: var(--muted); max-width: 52ch; }
     .actions, .copy-row { gap: .55rem 1.35rem; flex-wrap: wrap; }
     .actions { margin-top: 1.65rem; }
     .actions > a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -65,14 +66,16 @@
     .stamp { background: #f4e3ba; padding: clamp(1.1rem, 2vw, 1.75rem); mask: linear-gradient(#000 0 0) center/calc(100% - 14px) calc(100% - 14px) no-repeat, radial-gradient(circle at 7px 7px, transparent 4px, #000 4.7px) -7px -7px/14px 14px; }
     .plate { display: grid; align-items: center; aspect-ratio: 1.65; background: #ffeac1; border: 3px double #506349; }
     .plate img { width: 100%; height: auto; display: block; }
-    .cases { border-block: 1px solid var(--rule); padding-block: clamp(1.8rem, 3.5vw, 3.15rem); display: grid; gap: clamp(1.8rem, 5vw, 5rem); grid-template-columns: 1fr 1.15fr; align-items: center; }
-    .case h2 { font-size: clamp(1.8rem, 3.2vw, 2.8rem); margin-bottom: .85rem; }
-    .case { min-width: 0; }
-    .case blockquote { font-size: 1.22rem; line-height: 1.35; font-style: italic; margin-top: 1.15rem; }
-    .push { padding: clamp(1.5rem, 3.2vw, 3rem); color: var(--paper); background: var(--ink); border-radius: .3rem; }
+    .postcard { position: relative; isolation: isolate; padding: 1rem; }
+    .postcard::before { content: ""; position: absolute; z-index: -1; inset: 9% 6%; transform: rotate(4deg); border: 1px solid #c9c3aa; background: #e8e4d3; }
+    .why { border-block: 1px solid var(--rule); padding-block: clamp(2.25rem, 4.5vw, 4rem); }
+    .why-intro { max-width: 60ch; color: var(--muted); margin: .85rem 0 2rem; }
+    .reasons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2.4vw, 2rem); }
+    .reason { padding: 1.25rem 0; border-top: 2px solid var(--ink); }
+    .reason h3 { font-size: clamp(1.55rem, 2.15vw, 2rem); line-height: 1.12; margin-bottom: .85rem; }
+    .push { padding-inline: 1.25rem; background: var(--ink); color: var(--paper); }
     .push p { color: #e6ecdf; }
-    .push blockquote, .push a:hover { color: #f3cb9c; }
-    .push :focus-visible { outline-color: #f3cb9c; }
+    .push a:hover, .push :focus-visible { color: #f3cb9c; outline-color: #f3cb9c; }
     .architecture, .setup { grid-template-columns: .92fr 1.08fr; padding-block: clamp(2.75rem, 5vw, 4.75rem); }
     .architecture { border-bottom: 1px solid var(--rule); }
     .architecture h2, .setup h2 { margin-bottom: 1rem; }
@@ -91,8 +94,9 @@
     }
     @media (max-width: 48rem) {
       header { min-height: 4rem; }
-      .hero, .architecture, .setup, .cases { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
-      .print { width: min(91%, 25rem); margin-inline: auto; }
+      .hero, .architecture, .setup, .reasons { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
+      .postcard { width: min(100%, 29rem); margin-inline: auto; }
+      .reasons { gap: .75rem; }
       .architecture img { width: min(100%, 22rem); }
     }
   </style>
@@ -100,29 +104,34 @@
 <body>
   <header class="wrap"><span class="brand">Middlebird</span><nav aria-label="Main"><a href="#setup">Set up</a><a href="https://github.com/jannosiilbek/Middlebird">GitHub <span aria-hidden="true">↗</span></a></nav></header>
   <main class="wrap">
-    <section class="hero" aria-labelledby="why">
+    <section class="hero" aria-labelledby="hero-title">
       <div>
-        <h1 id="why">Why Middlebird?</h1>
-        <p class="lead">Your conversations are scattered. Your agent can follow them across accounts.</p>
-        <p class="body-copy">The invite is in Gmail. The address is on WhatsApp. Someone moved the meeting in Slack. Ask your agent when to show up, or have it watch for the next reply.</p>
-        <div class="actions"><a class="button" href="#setup">Set up with your agent</a><a href="#real-time-push">See how inbox push works</a></div>
+        <h1 id="hero-title">Give your agent <em>the whole conversation.</em></h1>
+        <p class="lead">Middlebird connects your messaging accounts and calendars to ChatGPT. Find what was said across apps, and let your agent know when the next reply arrives.</p>
+        <div class="actions"><a class="button" href="#setup">Set up with your agent</a><a href="#why">Why Middlebird?</a></div>
       </div>
-      <figure class="print" aria-hidden="true"><div class="stamp"><div class="plate"><img src="carrier-pigeon.webp" alt="" width="920" height="471"></div></div></figure>
+      <div class="postcard" aria-hidden="true"><figure class="print"><div class="stamp"><div class="plate"><img src="carrier-pigeon.webp" alt="" width="920" height="471" fetchpriority="high"></div></div></figure></div>
     </section>
-    <section class="cases" aria-label="What you can ask your agent">
-      <div class="case">
-        <h2>Plan a follow-up</h2>
-        <p>Your agent can find the request, look up the person in your contacts and check your calendars. Ask it to add a reminder to your to-do list, too.</p>
-        <blockquote>“Find a time to call the client.”</blockquote>
-      </div>
-      <div class="case push" id="real-time-push">
-        <h2>Real-time inbox push</h2>
-        <p>Choose a conversation to follow. When a matching reply arrives, Middlebird signals your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a>. Adding a label to an existing Gmail message can trigger it, too.</p>
-        <blockquote>“Let me know when they reply.”</blockquote>
+    <section class="why" id="why" aria-labelledby="why-title">
+      <h2 id="why-title">Why Middlebird?</h2>
+      <p class="why-intro">The introduction was on LinkedIn. The address came over WhatsApp. The invite is in your work calendar. You remember the conversation. Why should you have to remember the app?</p>
+      <div class="reasons">
+        <article class="reason">
+          <h3>One question across apps</h3>
+          <p>Ask “What time did we agree to meet?” Your agent can follow the discussion from chat to email and check the calendar invite, even when you use several accounts.</p>
+        </article>
+        <article class="reason push" id="real-time-push">
+          <h3>Catch the next reply</h3>
+          <p>Tell your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> which messages matter. When a matching reply arrives, Middlebird pushes an event in real time so your dot can act without another prompt.</p>
+        </article>
+        <article class="reason">
+          <h3>Search by meaning</h3>
+          <p>Ask about “moving the launch” and find the Slack thread that called it “pushing the release back.” Middlebird indexes synced message history across accounts so one search can find either phrase.</p>
+        </article>
       </div>
     </section>
     <section class="architecture" id="how-it-works" aria-labelledby="architecture-title">
-      <div><h2 id="architecture-title">How it works</h2><p class="body-copy">Middlebird runs on your Mac. Connect multiple Gmail accounts and Slack workspaces, plus WhatsApp, Telegram, iMessage, Messenger and LinkedIn. Your calendars, contacts and to-dos can come from Apple or Google.</p><p class="body-copy">Your search index stays on the Mac. ChatGPT connects through a private tunnel, with the read and write access you grant.</p></div>
+      <div><h2 id="architecture-title">How it works</h2><p class="body-copy">Middlebird runs on your Mac. Connect multiple Gmail accounts and Slack workspaces, alongside Outlook mail, WhatsApp, Telegram, iMessage, Messenger and LinkedIn. Your agent can also check Apple or Google calendars, find a contact or add a to-do.</p><p class="body-copy">Your search index stays on the Mac. ChatGPT connects through a private tunnel, with the read and write access you grant.</p></div>
       <img src="architecture.svg" width="440" height="574" alt="ChatGPT connects through a private tunnel to Middlebird on your Mac. Middlebird connects to messaging accounts, calendars, contacts and to-do lists. Opt-in inbox push sends matching events back to ChatGPT.">
     </section>
     <section class="setup" id="setup" aria-labelledby="setup-title">
