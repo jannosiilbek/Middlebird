@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f5ec">
-  <title>Middlebird · Connect your conversations to your AI agent</title>
+  <title>Middlebird · All your conversations in ChatGPT</title>
   <meta name="description" content="Connect messaging and calendars to your AI agent. Search synced conversations by meaning and let your ChatGPT dot react when a matching message arrives.">
   <link rel="canonical" href="https://jannosiilbek.github.io/Middlebird/">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32">
@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Middlebird">
-  <meta property="og:title" content="Middlebird · Connect your conversations to your AI agent">
+  <meta property="og:title" content="Middlebird · All your conversations in ChatGPT">
   <meta property="og:description" content="Find the invite in Gmail, the address on WhatsApp, and the change of plan in Slack. Ask your agent to let you know when the next reply arrives.">
   <meta property="og:url" content="https://jannosiilbek.github.io/Middlebird/">
   <meta property="og:image" content="https://jannosiilbek.github.io/Middlebird/social-card.png">
@@ -30,6 +30,8 @@
       --muted: #46594d;
       --red: #943d2a;
       --rule: #bac3b4;
+      --grid-gap: clamp(1.5rem, 4vw, 3.5rem);
+      --columns: minmax(0, 7fr) minmax(0, 5fr);
       --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
       font: 100%/1.6 "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
@@ -39,7 +41,7 @@
     .wrap { width: min(72rem, calc(100% - clamp(2.5rem, 9vw, 8rem))); margin-inline: auto; }
     header, nav, .actions, .copy-row { display: flex; align-items: center; }
     header { min-height: 4.75rem; justify-content: space-between; border-bottom: 1px solid var(--ink); }
-    .brand { font: bold 1.8rem/1 var(--serif); letter-spacing: -.04em; }
+    .brand { display: inline-flex; align-items: center; gap: .5rem; font: bold 1.8rem/1 var(--serif); letter-spacing: -.04em; }
     nav { gap: clamp(.85rem, 3vw, 2rem); }
     nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem; }
     a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .23em; }
@@ -48,12 +50,12 @@
     [id] { scroll-margin-block-start: 1.5rem; }
     h1, h2, h3, p, figure, blockquote { margin: 0; }
     h1, h2, h3, blockquote { font-family: var(--serif); font-weight: 500; text-wrap: balance; }
-    h1 { font-size: clamp(3.1rem, 6.1vw, 5.5rem); line-height: .99; letter-spacing: -.05em; }
+    h1 { font-size: clamp(3rem, 4.8vw, 4.35rem); line-height: 1.02; letter-spacing: -.05em; }
     h1 em { display: block; color: var(--red); }
     h2 { font-size: clamp(2.1rem, 4vw, 3.65rem); line-height: 1.06; letter-spacing: -.035em; }
-    .hero, .architecture, .setup { display: grid; align-items: center; gap: clamp(2rem, 5vw, 5rem); }
-    .hero { grid-template-columns: 1.09fr 1fr; padding-block: clamp(3rem, 6.5vw, 6.1rem); }
-    .lead { margin-top: 1.5rem; max-width: 46ch; font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--muted); }
+    .hero, .why-heading, .architecture, .setup { display: grid; grid-template-columns: var(--columns); align-items: center; gap: var(--grid-gap); }
+    .hero { padding-block: clamp(2.5rem, 5vw, 5rem); }
+    .lead { margin-top: 1.5rem; max-width: 53ch; font-size: clamp(1.02rem, 1.35vw, 1.18rem); color: var(--muted); }
     .body-copy, .reason p { color: var(--muted); max-width: 52ch; }
     .actions, .copy-row { gap: .55rem 1.35rem; flex-wrap: wrap; }
     .actions { margin-top: 1.65rem; }
@@ -62,21 +64,26 @@
     .button:hover { background: #28523f; color: #fff; }
     .button:active { background: #102a21; }
     [hidden] { display: none; }
-    .print { margin: .75rem; transform: rotate(-3deg); filter: drop-shadow(0 6px 5px #16332522); }
-    .stamp { background: #f4e3ba; padding: clamp(1.1rem, 2vw, 1.75rem); mask: linear-gradient(#000 0 0) center/calc(100% - 14px) calc(100% - 14px) no-repeat, radial-gradient(circle at 7px 7px, transparent 4px, #000 4.7px) -7px -7px/14px 14px; }
-    .plate { display: grid; align-items: center; aspect-ratio: 1.65; background: #ffeac1; border: 3px double #506349; }
-    .plate img { width: 100%; height: auto; display: block; }
-    .postcard { position: relative; isolation: isolate; padding: 1rem; }
-    .postcard::before { content: ""; position: absolute; z-index: -1; inset: 9% 6%; transform: rotate(4deg); border: 1px solid #c9c3aa; background: #e8e4d3; }
+    .route { background: #ebeede; border: 1px solid #bac3ab; border-radius: .5rem; padding: clamp(1.25rem, 3vw, 2.8rem); }
+    .route ol { list-style: none; margin: 0; padding: 0; }
+    .route li { display: flex; gap: 1rem; align-items: center; padding: .8rem 1rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .35rem; }
+    .route li + li { position: relative; margin-top: 1.5rem; }
+    .route li + li::before { content: ""; position: absolute; left: 2.2rem; bottom: 100%; height: 1.5rem; border-left: 1px solid var(--ink); }
+    .route li + li::after { content: ""; position: absolute; left: calc(2.2rem - 3px); top: -8px; width: 6px; height: 6px; border: solid var(--ink); border-width: 0 1px 1px 0; transform: rotate(45deg); }
+    .route .relay { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+    .route img { width: 3.8rem; height: 3.8rem; object-fit: cover; border-radius: 50%; }
+    .route strong { font: 600 clamp(1.2rem, 1.85vw, 1.65rem)/1.2 var(--serif); }
+    .route small { display: block; margin-top: .2rem; font-size: .88rem; }
     .why { border-block: 1px solid var(--rule); padding-block: clamp(2.25rem, 4.5vw, 4rem); }
-    .why-intro { max-width: 60ch; color: var(--muted); margin: .85rem 0 2rem; }
+    .why-heading { margin-bottom: 2rem; }
+    .why-intro { max-width: 53ch; color: var(--muted); }
     .reasons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2.4vw, 2rem); }
     .reason { padding: 1.25rem 0; border-top: 2px solid var(--ink); }
     .reason h3 { font-size: clamp(1.55rem, 2.15vw, 2rem); line-height: 1.12; margin-bottom: .85rem; }
     .push { padding-inline: 1.25rem; background: var(--ink); color: var(--paper); }
     .push p { color: #e6ecdf; }
     .push a:hover, .push :focus-visible { color: #f3cb9c; outline-color: #f3cb9c; }
-    .architecture, .setup { grid-template-columns: .92fr 1.08fr; padding-block: clamp(2.75rem, 5vw, 4.75rem); }
+    .architecture, .setup { padding-block: clamp(2.75rem, 5vw, 4.75rem); }
     .architecture { border-bottom: 1px solid var(--rule); }
     .architecture h2, .setup h2 { margin-bottom: 1rem; }
     .architecture img { display: block; width: min(100%, 24rem); height: auto; margin: auto; }
@@ -94,27 +101,37 @@
     }
     @media (max-width: 48rem) {
       header { min-height: 4rem; }
-      .hero, .architecture, .setup, .reasons { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
-      .postcard { width: min(100%, 29rem); margin-inline: auto; }
+      .hero, .architecture, .setup, .why-heading, .reasons { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
+      .why-heading { gap: .75rem; }
+      .route { max-width: 100%; }
+      .hero h1 { max-width: 17ch; }
       .reasons { gap: .75rem; }
       .architecture img { width: min(100%, 22rem); }
     }
   </style>
 </head>
 <body>
-  <header class="wrap"><span class="brand">Middlebird</span><nav aria-label="Main"><a href="#setup">Set up</a><a href="https://github.com/jannosiilbek/Middlebird">GitHub <span aria-hidden="true">↗</span></a></nav></header>
+  <header class="wrap"><span class="brand"><img src="favicon.svg" width="32" height="32" alt="">Middlebird</span><nav aria-label="Main"><a href="https://github.com/jannosiilbek/Middlebird">GitHub <span aria-hidden="true">↗</span></a></nav></header>
   <main class="wrap">
     <section class="hero" aria-labelledby="hero-title">
       <div>
-        <h1 id="hero-title">Give your agent <em>the whole conversation.</em></h1>
-        <p class="lead">Middlebird connects your messaging accounts and calendars to ChatGPT. Find what was said across apps, and let your agent know when the next reply arrives.</p>
-        <div class="actions"><a class="button" href="#setup">Set up with your agent</a><a href="#why">Why Middlebird?</a></div>
+        <h1 id="hero-title">All your conversations <em>in ChatGPT.</em></h1>
+        <p class="lead">Bring your conversations from WhatsApp, LinkedIn, Messenger, Slack, Gmail, Outlook, and more together on your Mac. Connect your calendars, too. Your ChatGPT dot can react to a matching reply in real time or find an old conversation by meaning.</p>
+        <div class="actions"><a class="button" href="#setup">Set up with your agent</a><a href="#how-it-works">See how it works</a></div>
       </div>
-      <div class="postcard" aria-hidden="true"><figure class="print"><div class="stamp"><div class="plate"><img src="carrier-pigeon.webp" alt="" width="920" height="471" fetchpriority="high"></div></div></figure></div>
+      <figure class="route" aria-label="How a matching message reaches ChatGPT">
+        <ol role="list">
+          <li><strong>Your chats and email</strong></li>
+          <li class="relay"><img src="carrier-pigeon.webp" width="60" height="60" alt=""><div><strong>Middlebird</strong><small>On your Mac</small></div></li>
+          <li><div><strong>ChatGPT dot</strong><small>Receives matching events in real time</small></div></li>
+        </ol>
+      </figure>
     </section>
     <section class="why" id="why" aria-labelledby="why-title">
-      <h2 id="why-title">Why Middlebird?</h2>
-      <p class="why-intro">The introduction was on LinkedIn. The address came over WhatsApp. The invite is in your work calendar. You remember the conversation. Why should you have to remember the app?</p>
+      <div class="why-heading">
+        <h2 id="why-title">Why Middlebird?</h2>
+        <p class="why-intro">The introduction was on LinkedIn. The address came over WhatsApp. The invite is in your work calendar. You remember the conversation. Why should you have to remember the app?</p>
+      </div>
       <div class="reasons">
         <article class="reason">
           <h3>One question across apps</h3>
