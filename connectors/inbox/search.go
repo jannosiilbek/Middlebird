@@ -419,9 +419,9 @@ func (c *Connector) findSimilar(ctx context.Context, in FindSimilarInput) (FindS
 	if err != nil || !slices.Contains(nets, messaging.NetworkOf(m.ConversationID)) {
 		return FindSimilarOutput{}, "", api.NotFound("message %q not found", in.MessageID)
 	}
-	space := in.Space
-	if space == "" {
-		space = sem.Defaults()[0]
+	space, err := sem.SpaceOrDefault(in.Space)
+	if err != nil {
+		return FindSimilarOutput{}, "", err
 	}
 	vec, self, ok := sem.ItemVector(space, m.ID, m.ConversationID, m.Timestamp.UnixMilli())
 	if !ok {

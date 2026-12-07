@@ -161,8 +161,55 @@ func TestSearchByMeaning(t *testing.T) {
 		t.Fatalf("auto short query = %+v, %v", out, err)
 	}
 	sim, _, err := c.findSimilar(ctx, FindSimilarInput{MessageID: out.Results[0].Message.ID, OtherChatsOnly: true})
-	if err != nil || len(sim.Results) == 0 || sim.Results[0].Message.ConversationID == out.Results[0].Message.ConversationID {
+	if err != nil || sim.Space != "chat-meaning" || len(sim.Results) == 0 || sim.Results[0].Message.ConversationID == out.Results[0].Message.ConversationID {
 		t.Fatalf("similar = %+v, %v", sim, err)
+	}
+}
+
+func TestFindSimilarWithoutDefault(t *testing.T) {
+	ctx := t.Context()
+	s, err := messaging.OpenMemory(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	const conv = "telegram:user9"
+	id := messaging.MessageID(conv, "fixture")
+	if _, err := s.PutMessage(ctx, messaging.Message{ID: id, ConversationID: conv, SenderID: conv, Timestamp: t0, Kind: messaging.KindText, Text: "fixture"}, messaging.Direct); err != nil {
+		t.Fatal(err)
+	}
+	const selected = "custom"
+	custom := messaging.SpaceConfig{ID: selected, Unit: messaging.UnitMessage, Model: messaging.SpaceModel{Name: "fixture"}}
+	for _, tc := range []struct {
+		name   string
+		spaces []messaging.SpaceConfig
+	}{{"empty", nil}, {"nondefault", []messaging.SpaceConfig{custom}}} {
+		t.Run(tc.name, func(t *testing.T) {
+			sem, err := messaging.NewSemantic(ctx, s, tc.spaces, nil, func(messaging.SpaceConfig) messaging.Embedder { return messaging.HashEmbedder{} })
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := &Connector{store: s, sem: sem}
+			in := FindSimilarInput{MessageID: id}
+			if _, _, err := c.findSimilar(ctx, in); api.KindOf(err) != api.KindPrecondition || !strings.Contains(err.Error(), "specify a space") {
+				t.Fatalf("omitted space: %v", err)
+			}
+			restricted := api.WithCaller(ctx, api.Caller{Scopes: []string{"whatsapp:read"}})
+			if _, _, err := c.findSimilar(restricted, in); api.KindOf(err) != api.KindNotFound {
+				t.Fatalf("inaccessible source message: %v", err)
+			}
+			if len(tc.spaces) == 0 {
+				return
+			}
+			if err := sem.Update(ctx, selected); err != nil {
+				t.Fatal(err)
+			}
+			in.Space = selected
+			got, _, err := c.findSimilar(ctx, in)
+			if err != nil || got.Space != selected {
+				t.Fatalf("explicit space: %+v, %v", got, err)
+			}
+		})
 	}
 }
 

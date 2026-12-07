@@ -911,6 +911,18 @@ func (e *Semantic) Defaults() []string {
 	return out
 }
 
+// SpaceOrDefault selects an explicit space ID or the first configured default.
+// The caller validates explicit IDs as part of its search.
+func (e *Semantic) SpaceOrDefault(id string) (string, error) {
+	if id != "" {
+		return id, nil
+	}
+	if defaults := e.Defaults(); len(defaults) > 0 {
+		return defaults[0], nil
+	}
+	return "", api.Precondition("no default embedding space configured; specify a space or set default: true for a space in index/spaces.yaml")
+}
+
 // SemanticHit is one item found by meaning.
 type SemanticHit struct {
 	Space          string
