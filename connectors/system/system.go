@@ -56,9 +56,6 @@ func (c *Connector) Manifest() connector.Manifest {
 		Version:      Version,
 		Description:  "Middlebird's status, audit log and paired devices.",
 		Capabilities: []string{"tools"},
-		Instructions: "system_get_status shows Middlebird's version and uptime and each connector's state; a connector that is degraded or down says why in detail. " +
-			"system_list_audit lists calls made through Middlebird, newest first, by client, tool, outcome, transport (mcp, http, or historical agent calls) or historical run. " +
-			"system_list_devices, system_create_pairing_code and system_revoke_device manage API clients paired with Middlebird.",
 	}
 }
 

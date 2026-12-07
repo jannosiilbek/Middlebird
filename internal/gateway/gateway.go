@@ -85,14 +85,19 @@ type route struct {
 
 // registration ties a declaration to its connector and required permissions.
 type registration struct {
-	owner string
-	scope string
-	anyOf []string
+	owner     string
+	scope     string
+	anyOf     []string
+	available func(context.Context, api.Caller) bool
 }
 
 func (r registration) scopes() []string { return append([]string{r.scope}, r.anyOf...) }
 
 func (r registration) allows(c api.Caller) bool { return c.AllowsAny(r.scope, r.anyOf) }
+
+func (r registration) visible(ctx context.Context, who api.Caller) bool {
+	return r.allows(who) && (r.available == nil || who.Trusted || r.available(ctx, who))
+}
 
 type templateRoute struct {
 	prefix       string
@@ -136,24 +141,24 @@ func New(opts Options) (*Gateway, error) {
 		}
 	}
 
-	g.all = g.newServer(&mcp.Implementation{
+	g.all = g.newServer("", &mcp.Implementation{
 		Name:        Name,
 		Title:       "Middlebird",
 		Version:     opts.Version,
 		Description: "Local MCP gateway to personal data sources.",
-	}, combinedInstructions(g.manifests))
+	})
 
 	for _, e := range cs {
 		c, m := e.c, e.m
-		s := g.newServer(&mcp.Implementation{
+		s := g.newServer(m.ID, &mcp.Implementation{
 			Name:        Name + "-" + m.ID,
 			Title:       "Middlebird: " + m.Title,
 			Version:     opts.Version,
-			Description: m.Description,
-		}, connectorInstructions(m, e.ops))
+			Description: m.Title + " tools available to this connection.",
+		})
 		g.byID[m.ID] = s
 		for _, op := range e.ops {
-			if err := g.claim(op.Name, "tool", registration{owner: m.ID, scope: op.Scope, anyOf: op.AnyOf}); err != nil {
+			if err := g.claim(op.Name, "tool", registration{owner: m.ID, scope: op.Scope, anyOf: op.AnyOf, available: op.MCPAvailable}); err != nil {
 				return nil, err
 			}
 			if err := g.claim(op.Route, "route", registration{owner: m.ID, scope: op.Scope}); err != nil {
@@ -207,14 +212,14 @@ func (g *Gateway) claim(key, kind string, reg registration) error {
 	return nil
 }
 
-func (g *Gateway) newServer(impl *mcp.Implementation, instructions string) *mcp.Server {
+func (g *Gateway) newServer(id string, impl *mcp.Implementation) *mcp.Server {
 	s := mcp.NewServer(impl, &mcp.ServerOptions{
-		Instructions: instructions,
+		Instructions: basicInstructions,
 		Logger:       g.sdkLog,
 		// Tools and resources are fixed at start-up, so no listChanged.
 		Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}, Resources: &mcp.ResourceCapabilities{}},
 	})
-	s.AddReceivingMiddleware(g.policy)
+	s.AddReceivingMiddleware(g.policy, g.guide(id))
 	return s
 }
 
@@ -378,7 +383,7 @@ func (g *Gateway) policy(next mcp.MethodHandler) mcp.MethodHandler {
 			}
 			switch r := res.(type) {
 			case *mcp.ListToolsResult:
-				r.Tools = visible(r.Tools, func(t *mcp.Tool) bool { return g.registrations[t.Name].allows(who) })
+				r.Tools = visible(r.Tools, func(t *mcp.Tool) bool { return g.registrations[t.Name].visible(ctx, who) })
 			case *mcp.ListResourceTemplatesResult:
 				r.ResourceTemplates = visible(r.ResourceTemplates, func(t *mcp.ResourceTemplate) bool { return g.registrations[t.URITemplate].allows(who) })
 			case *mcp.ListResourcesResult:
@@ -422,35 +427,6 @@ func (g *Gateway) resourceRoute(uri string) (registration, bool) {
 		}
 	}
 	return registration{}, false
-}
-
-// combinedInstructions is short on purpose: clients cut server
-// instructions off (Claude Code after about 2 KB), so /mcp names each
-// connector's job in one line and leaves workflow to tool descriptions and
-// the connectors' own endpoints.
-func combinedInstructions(ms []connector.Manifest) string {
-	var b strings.Builder
-	b.WriteString("Middlebird tools use <connector>_<verb>. ")
-	b.WriteString("You only see the tools your token allows; \"permission denied\" needs a token with more scopes, which only the user can create. ")
-	b.WriteString("Output times are RFC 3339 in UTC unless a field says otherwise; time inputs take RFC 3339, a local time such as 2026-10-31T09:00 or a date. ")
-	b.WriteString("Every call is recorded in a local audit log.\n")
-	for _, m := range ms {
-		fmt.Fprintf(&b, "\n- %s_*: %s", m.ID, m.Description)
-	}
-	return b.String()
-}
-
-func connectorInstructions(m connector.Manifest, ops []api.Operation) string {
-	var names []string
-	for _, op := range ops {
-		names = append(names, op.Name)
-	}
-	s := fmt.Sprintf("%s\n\nThis Middlebird endpoint exposes only the %s connector. Tools: %s. Every call is recorded in a local audit log.",
-		m.Description, m.Title, strings.Join(names, ", "))
-	if m.Instructions != "" {
-		s += "\n\n" + m.Instructions
-	}
-	return s
 }
 
 // visible returns the items of xs that allowed accepts, leaving xs as is.

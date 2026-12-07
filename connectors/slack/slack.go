@@ -77,6 +77,13 @@ func (c *Connector) Health(context.Context) connector.Health {
 	return connector.Health{Status: connector.StatusDegraded, Detail: "Slack socket offline or unconfigured; see middlebird slack --help"}
 }
 
+// ReplyReady reports whether at least one configured workspace can send.
+func (c *Connector) ReplyReady(context.Context) bool {
+	// Sending uses Web API; a temporary socket outage does not prevent replies.
+	teams, err := teamIDs(c.dir)
+	return err == nil && len(teams) > 0
+}
+
 // Accounts lists individually authorized workspaces.
 func (c *Connector) Accounts(ctx context.Context) ([]messaging.AccountStatus, error) {
 	teams, err := teamIDs(c.dir)

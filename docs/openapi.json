@@ -1529,6 +1529,10 @@
             "description": "Mailbox alias or Slack workspace name. Empty for single-account chats.",
             "type": "string"
           },
+          "can_download_attachments": {
+            "description": "True when this account is connected and its adapter can download supported message attachments.",
+            "type": "boolean"
+          },
           "detail": {
             "description": "Human-readable explanation of the state.",
             "type": "string"
@@ -1597,6 +1601,7 @@
           }
         },
         "required": [
+          "can_download_attachments",
           "source",
           "source_title",
           "account",
@@ -4404,7 +4409,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "List existing email drafts",
+        "summary": "List Gmail drafts",
         "tags": [
           "email"
         ],
@@ -4544,7 +4549,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Create email draft",
+        "summary": "Create a Gmail draft",
         "tags": [
           "email"
         ],
@@ -4586,7 +4591,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Delete email draft",
+        "summary": "Delete a Gmail draft",
         "tags": [
           "email"
         ],
@@ -4716,7 +4721,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Update email draft",
+        "summary": "Update a Gmail draft",
         "tags": [
           "email"
         ],
@@ -4771,7 +4776,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Send email draft",
+        "summary": "Send a Gmail draft",
         "tags": [
           "email"
         ],
@@ -5306,7 +5311,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Get email message",
+        "summary": "Read a Gmail message, HTML or raw source",
         "tags": [
           "email"
         ],
@@ -5438,7 +5443,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Search the whole mailbox",
+        "summary": "Search Gmail with a native mailbox query",
         "tags": [
           "email"
         ],
@@ -6051,7 +6056,7 @@
     },
     "/v1/inbox/messages": {
       "get": {
-        "description": "Reads messages newest first, in one of two ways. With conversation_id: one chat, group or email thread on any network, with the conversation's details and, for groups and email, its participants; take the ID from inbox_list_conversations or inbox_search. With contact (a contact ID from contacts_list_contacts, or a name, phone, email or handle): everything with that person across every network and email, their one-to-one chats and email threads and what they wrote in groups (include_groups adds the whole of those groups), narrowed by sources, accounts, types, after and before as in inbox_list_conversations; it reads the local index and fails if contact matches several contacts equally well. Page back with cursor, or narrow with before/after. Slack covers selected conversations from setup onward. On chats with older-history fetching, when a page reaches a conversation's oldest indexed message, that conversation's older history is fetched next and arrives through inbox_get_updates (reading itself never waits on a network). Email: quoted earlier messages are trimmed unless keep_quoted; with conversation_id each message also comes with subject, recipients, labels and attachments, and a thread found with email_search_threads outside the window is indexed when first read. Reading never marks anything as read.",
+        "description": "Reads messages newest first, in one of two ways. With conversation_id: one chat, group or email thread on any network, with the conversation's details and, for groups and email, its participants; take the ID from inbox_list_conversations or inbox_search. With contact (a name, email, phone, handle or an existing contact ID): everything with that person across every network and email, their one-to-one chats and email threads and what they wrote in groups (include_groups adds the whole of those groups), narrowed by sources, accounts, types, after and before as in inbox_list_conversations; it reads the local index and fails if contact matches several contacts equally well. Page back with cursor, or narrow with before/after. Slack covers selected conversations from setup onward. On chats with older-history fetching, when a page reaches a conversation's oldest indexed message, that conversation's older history is fetched next and arrives through inbox_get_updates (reading itself never waits on a network). Email: quoted earlier messages are trimmed unless keep_quoted; with conversation_id each message also comes with subject, recipients, labels and attachments, and a thread found with email_search_threads outside the window is indexed when first read. Reading never marks anything as read.",
         "operationId": "inbox_get_messages",
         "parameters": [
           {
@@ -6232,7 +6237,7 @@
     },
     "/v1/inbox/messages/{message_id}/attachment": {
       "get": {
-        "description": "Downloads the file of a message on any network: a chat message's photo, video, voice message or document (its media), or an email's attachment by index. It is fetched from the network at once (iMessage reads it from the Mac's disk), up to 50 MB. MCP clients get images and audio as such and other files as an embedded resource; the HTTP API answers with the file itself. Messenger, LinkedIn, Slack and Outlook attachments cannot be downloaded through Middlebird.",
+        "description": "Downloads a file from a connected account that reports can_download_attachments: a chat message's photo, video, voice message or document (its media), or an email's attachment by index. It is fetched from the network at once (iMessage reads it from the Mac's disk), up to 50 MB. MCP clients get images and audio as such and other files as an embedded resource; the HTTP API answers with the file itself. Messenger, LinkedIn, Slack and Outlook attachments cannot be downloaded through Middlebird.",
         "operationId": "inbox_get_attachment",
         "parameters": [
           {
@@ -6588,7 +6593,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Find similar conversations",
+        "summary": "Find similar messages from a known message",
         "tags": [
           "inbox"
         ],
@@ -6696,7 +6701,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Get updates on all networks",
+        "summary": "Follow message changes from a cursor",
         "tags": [
           "inbox"
         ],
@@ -7728,7 +7733,7 @@
       "name": "echo"
     },
     {
-      "description": "Inbox: Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=needs_me, or read a contact's history with inbox_get_messages.",
+      "description": "Inbox: Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=awaiting_reply, or read a contact's history with inbox_get_messages.",
       "name": "inbox"
     },
     {

@@ -124,7 +124,7 @@ func (c *Connector) similarOp(read []string) api.Operation {
 	return api.New(api.Spec{
 		Name:  "inbox_find_similar",
 		Route: "GET /v1/inbox/similar",
-		Title: "Find similar conversations",
+		Title: "Find similar messages from a known message",
 		Description: "Given a message, finds the stretches of chat (or single messages, depending on the space) closest to it in meaning, on every network: " +
 			"the same topic discussed elsewhere or at another time. Uses the stored vector of the message's stretch, so it is fast. " +
 			"Fails if the message is unknown or not embedded yet (new chats are embedded once quiet for 2 minutes). " + local,

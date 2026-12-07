@@ -56,21 +56,31 @@ func (m *mirror) mirrorEvents(upstream *mcp.StreamableClientTransport) error {
 			if err != nil || (method != "initialize" && method != "server/discover") {
 				return result, err
 			}
-			capability, err := upstreamEventCapability(ctx, upstream, method, req.GetParams())
-			if err != nil || len(capability) == 0 {
-				// Keep the proxy's normal handshake available when the optional capability is absent or unreachable.
-				return result, nil //nolint:nilerr // Optional discovery failure does not invalidate the successful SDK handshake.
+			discovery, err := readUpstreamDiscovery(ctx, upstream, method, req.GetParams())
+			if err != nil {
+				// A temporary outage must not advertise old permissions.
+				setInstructions(result, basicInstructions)
+				return result, nil //nolint:nilerr // Keep normal SDK discovery available.
 			}
-			return mcpevents.WithEventCapability(result, method, capability), nil
+			setInstructions(result, discovery.Instructions)
+			if capability := discovery.Capabilities.Events; len(capability) > 0 && capability[0] == '{' {
+				return mcpevents.WithEventCapability(result, method, capability), nil
+			}
+			return result, nil
 		}
 	})
 	return nil
 }
 
+type upstreamDiscovery struct {
+	Instructions string
+	Capabilities struct{ Events json.RawMessage }
+}
+
 // SDK v1.8 discards unknown capabilities from its typed handshake results. Read
 // the matching discovery response on Middlebird's stateless endpoint with the same
 // bearer client. Use the SDK transport so both JSON and SSE responses work.
-func upstreamEventCapability(ctx context.Context, upstream *mcp.StreamableClientTransport, method string, params mcp.Params) (json.RawMessage, error) {
+func readUpstreamDiscovery(ctx context.Context, upstream *mcp.StreamableClientTransport, method string, params mcp.Params) (*upstreamDiscovery, error) {
 	// Optional discovery must not indefinitely hold up ordinary tools on stdio.
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -97,16 +107,11 @@ func upstreamEventCapability(ctx context.Context, upstream *mcp.StreamableClient
 			if resp.Error != nil {
 				return nil, resp.Error
 			}
-			var result struct {
-				Capabilities struct{ Events json.RawMessage }
-			}
+			var result upstreamDiscovery
 			if err := json.Unmarshal(resp.Result, &result); err != nil {
 				return nil, err
 			}
-			if len(result.Capabilities.Events) == 0 || result.Capabilities.Events[0] != '{' {
-				return nil, nil
-			}
-			return result.Capabilities.Events, nil
+			return &result, nil
 		}
 	}
 }

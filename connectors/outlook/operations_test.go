@@ -410,6 +410,22 @@ func TestSharedMailHTTPPermissionsAndReadTargets(t *testing.T) {
 			t.Fatalf("unexpected tool %s", tool.Name)
 		}
 	}
+	// The same bearer grants both operations. Discovery must also respect
+	// the mailbox's current consent without reconnecting the client.
+	for _, tc := range []struct {
+		send, write bool
+		want        string
+	}{
+		{true, false, "email_send_message"},
+		{false, true, "email_update_messages"},
+	} {
+		c.boxes["work"].account.Send, c.boxes["work"].account.Write = tc.send, tc.write
+		list, err := ss.ListTools(ctx, nil)
+		if err != nil || len(list.Tools) != 1 || list.Tools[0].Name != tc.want {
+			t.Fatalf("mailbox consent: want %s, got %+v, %v", tc.want, list, err)
+		}
+	}
+	c.boxes["work"].account.Send, c.boxes["work"].account.Write = true, true
 	cases := []struct {
 		name string
 		args map[string]any

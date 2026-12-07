@@ -50,6 +50,40 @@ func (n network) AccountIdentity(ctx context.Context, id string) (messaging.Acco
 	return messaging.AccountStatus{ID: a.ID, Handle: messaging.EmailHandle(n.Name(), a.Address), State: n.c.Status(ctx, a).State}, nil
 }
 
+func (n network) ReplyReady(ctx context.Context) bool {
+	return n.wc != nil && n.wc.Mailer != nil && n.c.hasConnectedMailbox(ctx)
+}
+
+// AttachmentDownloadsReady checks configured mailboxes using local state. It
+// does not summarize message history or fetch any mail from the provider.
+func (n network) AttachmentDownloadsReady(ctx context.Context) bool {
+	return n.c.FetchExtras != nil && n.c.hasConnectedMailbox(ctx)
+}
+
+func (c *ToolsConfig) hasConnectedMailbox(ctx context.Context) bool {
+	if c.Ready() != nil {
+		return false
+	}
+	accounts, err := c.accounts(ctx)
+	if err != nil {
+		return false
+	}
+	for _, a := range accounts {
+		if connected(c.Status(ctx, a)) {
+			return true
+		}
+	}
+	return false
+}
+
+func (n network) attachmentReady(st AccountStatus) bool {
+	return n.c.FetchExtras != nil && connected(st)
+}
+
+func connected(st AccountStatus) bool {
+	return st.State == AccountOK || st.State == AccountSyncing
+}
+
 func (n network) Accounts(ctx context.Context) ([]messaging.AccountStatus, error) {
 	c := n.c
 	if err := c.Ready(); err != nil {
@@ -84,6 +118,7 @@ func (n network) Accounts(ctx context.Context) ([]messaging.AccountStatus, error
 			State: st.State, Detail: st.Detail, LastSyncedAt: st.LastCheckedAt, Sync: sync, SyncComplete: st.BackfillComplete,
 			Index: messaging.NewIndexSummary(stats.Threads, stats.Messages, stats.Oldest, stats.Newest),
 		}
+		acc.CanDownloadAttachments = n.attachmentReady(st)
 		for _, id := range ids { // the default sorts first
 			acc.SendAs = append(acc.SendAs, id.Address)
 		}

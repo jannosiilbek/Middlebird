@@ -26,6 +26,7 @@ type NetworkConfig struct {
 	Store *Store
 	// MultiAccount supplies workspace-specific identities for multi-account chat networks.
 	MultiAccount interface {
+		ReplyReady(context.Context) bool
 		Accounts(context.Context) ([]AccountStatus, error)
 		AccountIdentity(context.Context, string) (AccountStatus, error)
 	}

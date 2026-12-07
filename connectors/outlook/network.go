@@ -18,6 +18,8 @@ type outlookNetwork struct{ c *Connector }
 
 func (c *Connector) network() messaging.Network { return outlookNetwork{c} }
 
+func (n outlookNetwork) ReplyReady(context.Context) bool { return n.c.MailWritesReady("send") }
+
 func (outlookNetwork) Name() string         { return ID }
 func (outlookNetwork) Title() string        { return "Outlook" }
 func (outlookNetwork) AppURL(string) string { return "" }

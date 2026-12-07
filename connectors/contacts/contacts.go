@@ -56,14 +56,6 @@ func (c *Connector) Manifest() connector.Manifest {
 		Description: "One address book of everyone the user knows: Apple and Google Contacts cards and every chat and email handle, one contact per person " +
 			"with their phones, emails and handles on every network. Start with contacts_list_contacts query=… when the user names someone.",
 		Capabilities: []string{"tools", "read"},
-		Instructions: "contacts_list_contacts with query finds a contact by name (accents, case and small typos don't matter), phone in any format, email, @username, handle or contact ID; " +
-			"without query it lists contacts, most recent contact first (sort messages or name), filtered by sources (contacts apps), networks, after/before last contact, automated and tier. " +
-			"Listing shows contacts the user deals with (tier contact); people only seen in groups or in mail never answered are acquaintances, found by query or with tier all. " +
-			"contacts_get_contact shows one contact in full: cards, handles per network with how each was linked, one-to-one chats, email threads and groups. " +
-			"Read everything with a contact with inbox_get_messages contact=<contact ID>. " +
-			"Handles and cards that share a phone number or email are one contact; possible_matches are only suggestions, so ask the user before merging them with contacts_link_contacts, " +
-			"and split what the user says is not the same person. contacts_update_contact sets a contact's organisation when their card has none or the wrong one; contacts_get_photo returns their photo. contacts_list_accounts shows the contacts apps and whether each is connected. " +
-			"Contact IDs (p_…) stay valid when contacts merge.",
 	}
 }
 

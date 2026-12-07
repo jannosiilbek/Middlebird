@@ -23,23 +23,24 @@ import (
 
 // AccountInfo is one messaging account in inbox_list_accounts output.
 type AccountInfo struct {
-	SupportsTagAdditions bool                   `json:"supports_tag_additions,omitempty" jsonschema:"True when this account can emit inbox.message.tag_added from explicit changes."`
-	SupportsMailEnvelope bool                   `json:"supports_mail_envelope,omitempty" jsonschema:"Supports sender_domain, subject_contains, has_attachment and attachment_type arrival filters."`
-	SupportsMessageTags  bool                   `json:"supports_message_tags,omitempty" jsonschema:"True when inbox event subscriptions on this account can filter by message tag names."`
-	Network              string                 `json:"source" jsonschema:"Source: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook."`
-	NetworkTitle         string                 `json:"source_title" jsonschema:"The source's name, e.g. WhatsApp."`
-	Account              string                 `json:"account" jsonschema:"Account ID: slack:<team ID> for Slack, gmail:<alias> or outlook:<alias> for mailboxes, or the network for single-account chats. Pass it as accounts to inbox_list_conversations."`
-	Alias                string                 `json:"alias,omitempty" jsonschema:"Mailbox alias or Slack workspace name. Empty for single-account chats."`
-	Name                 string                 `json:"name" jsonschema:"The user on the network: their name, phone number or email address."`
-	Handle               string                 `json:"handle,omitempty" jsonschema:"The user's own handle ID on the network: the sender_id of what they send. For Telegram, Saved Messages is the conversation with this ID."`
-	State                string                 `json:"state" jsonschema:"starting: connecting; syncing: fetching older mail, new mail is indexed meanwhile (email); ok: connected and indexing new messages; auth_error: not logged in or access revoked, see detail for what the user must do; error: other problem, see detail (Middlebird retries); not_logged_in: in the index but its connector is not running."`
-	Detail               string                 `json:"detail" jsonschema:"Human-readable explanation of the state."`
-	LastSyncedAt         string                 `json:"last_synced_at,omitempty" jsonschema:"When Middlebird last connected or checked for changes, RFC 3339 in UTC."`
-	Sync                 string                 `json:"sync,omitempty" jsonschema:"How far the sync of history has got and what the index holds."`
-	SyncComplete         bool                   `json:"sync_complete" jsonschema:"True once the history Middlebird indexes is all there."`
-	Index                messaging.IndexSummary `json:"index" jsonschema:"What the local index holds for this account."`
-	SendAs               []string               `json:"send_as,omitempty" jsonschema:"Email: addresses the mailbox can send from, the default first."`
-	MiddlebirdOnly       []messaging.Change     `json:"middlebird_only,omitempty" jsonschema:"Changes the network has no way to make (read, unread, archive), which inbox_update_conversations keeps in Middlebird only: Middlebird's inbox shows them, the user's phone and the network's own apps do not. A read lasts until the network reports the conversation read too, an unread mark until the next message, an archive until someone else writes. Omitted when the network makes every change itself."`
+	CanDownloadAttachments bool                   `json:"can_download_attachments" jsonschema:"True when this account is connected and its adapter can download supported message attachments."`
+	SupportsTagAdditions   bool                   `json:"supports_tag_additions,omitempty" jsonschema:"True when this account can emit inbox.message.tag_added from explicit changes."`
+	SupportsMailEnvelope   bool                   `json:"supports_mail_envelope,omitempty" jsonschema:"Supports sender_domain, subject_contains, has_attachment and attachment_type arrival filters."`
+	SupportsMessageTags    bool                   `json:"supports_message_tags,omitempty" jsonschema:"True when inbox event subscriptions on this account can filter by message tag names."`
+	Network                string                 `json:"source" jsonschema:"Source: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook."`
+	NetworkTitle           string                 `json:"source_title" jsonschema:"The source's name, e.g. WhatsApp."`
+	Account                string                 `json:"account" jsonschema:"Account ID: slack:<team ID> for Slack, gmail:<alias> or outlook:<alias> for mailboxes, or the network for single-account chats. Pass it as accounts to inbox_list_conversations."`
+	Alias                  string                 `json:"alias,omitempty" jsonschema:"Mailbox alias or Slack workspace name. Empty for single-account chats."`
+	Name                   string                 `json:"name" jsonschema:"The user on the network: their name, phone number or email address."`
+	Handle                 string                 `json:"handle,omitempty" jsonschema:"The user's own handle ID on the network: the sender_id of what they send. For Telegram, Saved Messages is the conversation with this ID."`
+	State                  string                 `json:"state" jsonschema:"starting: connecting; syncing: fetching older mail, new mail is indexed meanwhile (email); ok: connected and indexing new messages; auth_error: not logged in or access revoked, see detail for what the user must do; error: other problem, see detail (Middlebird retries); not_logged_in: in the index but its connector is not running."`
+	Detail                 string                 `json:"detail" jsonschema:"Human-readable explanation of the state."`
+	LastSyncedAt           string                 `json:"last_synced_at,omitempty" jsonschema:"When Middlebird last connected or checked for changes, RFC 3339 in UTC."`
+	Sync                   string                 `json:"sync,omitempty" jsonschema:"How far the sync of history has got and what the index holds."`
+	SyncComplete           bool                   `json:"sync_complete" jsonschema:"True once the history Middlebird indexes is all there."`
+	Index                  messaging.IndexSummary `json:"index" jsonschema:"What the local index holds for this account."`
+	SendAs                 []string               `json:"send_as,omitempty" jsonschema:"Email: addresses the mailbox can send from, the default first."`
+	MiddlebirdOnly         []messaging.Change     `json:"middlebird_only,omitempty" jsonschema:"Changes the network has no way to make (read, unread, archive), which inbox_update_conversations keeps in Middlebird only: Middlebird's inbox shows them, the user's phone and the network's own apps do not. A read lasts until the network reports the conversation read too, an unread mark until the next message, an archive until someone else writes. Omitted when the network makes every change itself."`
 }
 
 // ListAccountsInput is the input of inbox_list_accounts.
@@ -96,7 +97,7 @@ func (c *Connector) messagesOp(read []string) api.Operation {
 		Title: "Read a conversation or a contact's history",
 		Description: "Reads messages newest first, in one of two ways. With conversation_id: one chat, group or email thread on any network, with the conversation's details and, " +
 			"for groups and email, its participants; take the ID from inbox_list_conversations or inbox_search. " +
-			"With contact (a contact ID from contacts_list_contacts, or a name, phone, email or handle): everything with that person across every network and email, " +
+			"With contact (a name, email, phone, handle or an existing contact ID): everything with that person across every network and email, " +
 			"their one-to-one chats and email threads and what they wrote in groups (include_groups adds the whole of those groups), narrowed by sources, accounts, types, after and before " +
 			"as in inbox_list_conversations; it reads the local index and fails if contact matches several contacts equally well. " +
 			"Page back with cursor, or narrow with before/after. Slack covers selected conversations from setup onward. On chats with older-history fetching, when a page reaches a conversation's oldest indexed message, that conversation's older history is fetched next and arrives through inbox_get_updates (reading itself never waits on a network). " +
@@ -325,7 +326,8 @@ func (c *Connector) listAccounts(ctx context.Context, in ListAccountsInput) (Lis
 // inbox_list_accounts and `middlebird <network> status` show it.
 func AccountInfoOf(title string, st messaging.AccountStatus) AccountInfo {
 	return AccountInfo{
-		SupportsTagAdditions: messaging.SupportsMessageTags(st.ID), SupportsMessageTags: messaging.SupportsMessageTags(st.ID), SupportsMailEnvelope: messaging.SupportsMailEnvelope(st.ID),
+		CanDownloadAttachments: st.CanDownloadAttachments,
+		SupportsTagAdditions:   messaging.SupportsMessageTags(st.ID), SupportsMessageTags: messaging.SupportsMessageTags(st.ID), SupportsMailEnvelope: messaging.SupportsMailEnvelope(st.ID),
 		Network: messaging.NetworkOf(st.ID), NetworkTitle: title, Account: st.ID, Alias: st.Alias, Name: st.Name, Handle: st.Handle,
 		State: st.State, Detail: st.Detail, LastSyncedAt: connector.RFC3339(st.LastSyncedAt), Sync: st.Sync,
 		SyncComplete: st.SyncComplete, Index: st.Index, SendAs: st.SendAs, MiddlebirdOnly: st.MiddlebirdOnly,

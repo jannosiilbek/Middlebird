@@ -54,7 +54,6 @@ func (*Connector) Manifest() connector.Manifest {
 		ID: ID, Version: "0.1.0", Title: "Outlook",
 		Description:  "Send Outlook mail and mark messages read or unread.",
 		Capabilities: []string{"email_source", "read", "write"},
-		Instructions: "Use inbox_list_accounts to select an outlook:<alias> mailbox. Use inbox_search and inbox_get_messages to find and read indexed mail. Sending requires Mail.Send at login and a Middlebird send scope. Graph acceptance is asynchronous.",
 	}
 }
 
