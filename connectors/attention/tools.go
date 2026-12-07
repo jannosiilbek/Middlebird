@@ -138,7 +138,7 @@ type AttentionFilters struct { //nolint:revive // named like ReviewFilters
 	Kinds          []string `json:"kinds,omitempty" jsonschema:"Only these kinds: reply, act or info."`
 	Contact        string   `json:"contact,omitempty" jsonschema:"Only attentions with a message from this contact: a contact ID (p_…, from contacts_list_contacts), name, phone, email or handle."`
 	ConversationID string   `json:"conversation_id,omitempty" jsonschema:"Only attentions with a message in this conversation."`
-	Sources        []string `json:"sources,omitempty" jsonschema:"Only attentions with a message on these sources: whatsapp, telegram, imessage, messenger, linkedin or gmail."`
+	Sources        []string `json:"sources,omitempty" jsonschema:"Only attentions with a message on one of the selected messaging networks."`
 }
 
 // ListAttentionsInput is the input of attention_list_attentions.

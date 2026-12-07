@@ -63,7 +63,7 @@ var tiers = []string{messaging.TierContact, messaging.TierAcquaintance, allTiers
 type ListContactsInput struct {
 	Query     string   `json:"query,omitempty" jsonschema:"Find contacts: a name (accents, case and small typos don't matter), a phone number in any format (local numbers are read as Estonian), an email address, an @username, a handle ID or a contact ID. Results are then best match first. Omit to list contacts."`
 	Sources   []string `json:"sources,omitempty" jsonschema:"Only contacts with a card in these contacts apps: applecontacts, gcontacts."`
-	Networks  []string `json:"networks,omitempty" jsonschema:"Only contacts with a handle on these networks: whatsapp, telegram, imessage, messenger, linkedin or gmail."`
+	Networks  []string `json:"networks,omitempty" jsonschema:"Only contacts with a handle on one of the selected messaging networks."`
 	After     string   `json:"after,omitempty" jsonschema:"Only contacts last in contact after this time (RFC 3339, 2026-10-31T09:00 in the user's time zone, or a date for its start)."`
 	Before    string   `json:"before,omitempty" jsonschema:"Only contacts last in contact before this time (same forms; a date means the start of that day). Leaves out contacts never in contact."`
 	Sort      string   `json:"sort,omitempty" jsonschema:"recent (default): most recent contact first, never in contact last. messages: most messages first. name: by name. With query it orders equally good matches."`
@@ -145,7 +145,7 @@ func (c *Connector) Operations() []api.Operation {
 			Route: "GET /v1/contacts",
 			Title: "Find or list contacts",
 			Description: "Finds contacts by name, phone number in any format, email, @username, handle or contact ID (query), or lists them, most recent contact first. " +
-				"A contact is one person across every contacts app and network: their address-book cards and their handles on WhatsApp, Telegram, iMessage, Messenger, LinkedIn and email, " +
+				"A contact is one person across every contacts app and network: their address-book cards and their chat and email handles, " +
 				"each with how it was linked, plus message count and last contact. Listing shows contacts the user deals with; people only seen in groups or in mail never answered are acquaintances (tier), found by query or tier all. " +
 				"Filter by sources (contacts apps), networks, after/before last contact, automated and tier; sort by recent, messages or name. " +
 				"Use it first when the user names someone, then pass the contact ID to contacts_get_contact, or as contact to inbox_get_messages for everything with them. " +

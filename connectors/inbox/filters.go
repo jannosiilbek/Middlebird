@@ -26,7 +26,7 @@ type Filters struct {
 // Where selects networks and accounts, in every inbox tool that reads more
 // than one conversation.
 type Where struct {
-	Networks []string `json:"sources,omitempty" jsonschema:"Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read."`
+	Networks []string `json:"sources,omitempty" jsonschema:"Limit to the selected messaging networks. Omit for every network your token may read."`
 	Accounts []string `json:"accounts,omitempty" jsonschema:"Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work)."`
 }
 
