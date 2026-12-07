@@ -27,9 +27,9 @@ type folderCheckpoint struct {
 	Link string `json:"link,omitempty"`
 	// Window stays fixed for the lifetime of a Graph delta token.
 	Window time.Time `json:"window,omitempty"`
-	// LiveAfter is zero during the initial listing and after cursor loss.
+	// LiveAfter stays at the baseline start once live. A later delta can
+	// contain a message received before several already-completed polls.
 	LiveAfter    time.Time `json:"live_after,omitempty"`
-	RoundStart   time.Time `json:"round_start,omitempty"`
 	BaselineRows int       `json:"baseline_rows,omitempty"`
 }
 
@@ -87,10 +87,7 @@ func syncFolderPage(ctx context.Context, store *email.Store, account email.Accou
 	now := clock.Now().UTC()
 	st := before
 	if st.Window.IsZero() {
-		st.Window = now.Add(-baselineWindow).Truncate(time.Second)
-	}
-	if st.RoundStart.IsZero() {
-		st.RoundStart = now
+		st.Window = now.Add(-baselineWindow)
 	}
 	page, err := graph.Delta(ctx, folder.name, st.Link, st.Window)
 	reset := errors.Is(err, errDeltaExpired) && st.Link != ""
@@ -145,8 +142,10 @@ func syncFolderPage(ctx context.Context, store *email.Store, account email.Accou
 					if err := b.FinishFolderBaseline(ctx, account.ID, folder.label, folder.other, st.Window.UnixMilli(), st.BaselineRows >= filteredDeltaCap); err != nil {
 						return err
 					}
+					// Keep the start of this baseline as the live cutoff across polls.
+					st.LiveAfter = st.Window.Add(baselineWindow)
 				}
-				st.Link, st.LiveAfter, st.RoundStart = page.DeltaLink, st.RoundStart, time.Time{}
+				st.Link = page.DeltaLink
 			}
 		}
 		cp.Folders[folder.name] = st

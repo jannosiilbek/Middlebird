@@ -236,60 +236,73 @@ func (e *graphHTTPError) Error() string {
 	return fmt.Sprintf("Outlook Graph returned HTTP %d (%s)", e.Status, e.Code)
 }
 
+// Receipt reservations can be released when the mail request could not
+// have reached Graph. Transport failures after dispatch remain ambiguous.
+var errNotSubmitted = errors.New("request was not submitted to Outlook")
+
+func beforeSubmission(err error) error {
+	return fmt.Errorf("%w: %w", errNotSubmitted, err)
+}
+
 func (g *graphClient) request(ctx context.Context, method, target string, body, out any) error {
 	var payload []byte
 	if body != nil {
 		var err error
 		payload, err = json.Marshal(body)
 		if err != nil {
-			return err
+			return beforeSubmission(err)
 		}
 	}
-	return g.pace.Do(ctx, 1, func() error {
-		req, err := http.NewRequestWithContext(ctx, method, target, bytes.NewReader(payload))
-		if err != nil {
-			return errors.New("invalid Outlook request")
+	req, err := http.NewRequestWithContext(ctx, method, target, bytes.NewReader(payload))
+	if err != nil {
+		return beforeSubmission(errors.New("invalid Outlook request"))
+	}
+	req.Header.Set("Prefer", `IdType="ImmutableId", outlook.body-content-type="text", odata.maxpagesize=25`)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if err := g.pace.Wait(ctx, 1); err != nil {
+		return beforeSubmission(err)
+	}
+	return g.pace.Observe(g.do(req, out))
+}
+
+func (g *graphClient) do(req *http.Request, out any) error {
+	resp, err := g.http.Do(req)
+	if err != nil {
+		// url.Error includes the full request URL, which may contain a
+		// mailbox delta token. Do not copy it into health reports or logs.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			return fmt.Errorf("request to Outlook Graph failed: %w", ue.Err)
 		}
-		req.Header.Set("Prefer", `IdType="ImmutableId", outlook.body-content-type="text", odata.maxpagesize=25`)
-		if body != nil {
-			req.Header.Set("Content-Type", "application/json")
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		var envelope struct{ Error struct{ Code string } }
+		_ = json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&envelope)
+		e := &graphHTTPError{Status: resp.StatusCode, Code: envelope.Error.Code}
+		h := resp.Header.Get("Retry-After")
+		if n, err := strconv.ParseUint(h, 10, 31); err == nil {
+			e.RetryAfter = time.Duration(n) * time.Second
+		} else if date, err := http.ParseTime(h); err == nil {
+			e.RetryAfter = clock.Until(date)
 		}
-		resp, err := g.http.Do(req)
+		return e
+	}
+	if out != nil {
+		const maxBytes = 64 << 20
+		data, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
 		if err != nil {
-			// url.Error includes the full request URL, which may contain a
-			// mailbox delta token. Do not copy it into health reports or logs.
-			var ue *url.Error
-			if errors.As(err, &ue) {
-				return fmt.Errorf("request to Outlook Graph failed: %w", ue.Err)
-			}
 			return err
 		}
-		defer resp.Body.Close()
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			var envelope struct{ Error struct{ Code string } }
-			_ = json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&envelope)
-			e := &graphHTTPError{Status: resp.StatusCode, Code: envelope.Error.Code}
-			h := resp.Header.Get("Retry-After")
-			if n, err := strconv.ParseUint(h, 10, 31); err == nil {
-				e.RetryAfter = time.Duration(n) * time.Second
-			} else if date, err := http.ParseTime(h); err == nil {
-				e.RetryAfter = clock.Until(date)
-			}
-			return e
+		if len(data) > maxBytes {
+			return errors.New("the Outlook response exceeds the size limit")
 		}
-		if out != nil {
-			const maxBytes = 64 << 20
-			data, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
-			if err != nil {
-				return err
-			}
-			if len(data) > maxBytes {
-				return errors.New("the Outlook response exceeds the size limit")
-			}
-			return json.Unmarshal(data, out)
-		}
-		return nil
-	})
+		return json.Unmarshal(data, out)
+	}
+	return nil
 }
 
 func (g *graphClient) Reply(ctx context.Context, id, text string) error {

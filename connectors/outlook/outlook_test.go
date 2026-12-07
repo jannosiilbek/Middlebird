@@ -6,12 +6,15 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/jannosiilbek/Middlebird/internal/connector"
+	"github.com/jannosiilbek/Middlebird/internal/email"
+	"github.com/jannosiilbek/Middlebird/internal/messaging"
 	"github.com/jannosiilbek/Middlebird/internal/secrets"
 	"golang.org/x/oauth2"
 )
@@ -91,5 +94,71 @@ func TestStartupRegistersMailboxAndResumesBothFolders(t *testing.T) {
 	}
 	if got, err := Accounts(dir, s); err != nil || len(got) != 0 {
 		t.Fatalf("accounts after disconnect = %v, %v", got, err)
+	}
+}
+
+type fixtureEmbedder struct{}
+
+func (fixtureEmbedder) Embed(_ context.Context, texts []string) ([][]float32, error) {
+	vectors := make([][]float32, len(texts))
+	for i := range vectors {
+		vectors[i] = []float32{1, 2}
+	}
+	return vectors, nil
+}
+
+func TestDisconnectPurgesOnlySelectedMailboxEmbeddings(t *testing.T) {
+	ctx, root := t.Context(), t.TempDir()
+	path := messaging.IndexPath(root)
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	index, err := messaging.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer index.Close()
+	store := email.On(index)
+	dir := connector.DataDir(root, ID)
+	grants := secrets.NewMemory()
+	aliases := []string{"work_a", "workxa"}
+	for _, alias := range aliases {
+		a := Account{Alias: alias, Owner: alias, Email: alias + "@example.org"}
+		if err := saveSecret(grants, grantKey(alias), grant{Account: a, App: publicApp{testClientID, "common"}, Generation: alias, Refresh: "synthetic"}); err != nil {
+			t.Fatal(err)
+		}
+		mailbox := a.indexAccount()
+		if err := store.PutAccount(ctx, mailbox); err != nil {
+			t.Fatal(err)
+		}
+		thread := email.ThreadID(mailbox.ID, "thread")
+		msg := email.Message{ID: email.MessageID(thread, "message"), ThreadID: thread, NativeID: "native", AccountID: mailbox.ID, From: email.Address{Email: "from@example.test"}, Body: "fixture mail " + alias, Date: time.Now().Add(-time.Hour), Labels: []string{email.LabelInbox}}
+		if _, err := store.PutMessage(ctx, msg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sem, err := messaging.NewSemantic(ctx, index, messaging.DefaultSpaces(), nil, func(messaging.SpaceConfig) messaging.Embedder { return fixtureEmbedder{} })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sem.Update(ctx, "email-meaning"); err != nil {
+		t.Fatal(err)
+	}
+	count := func(alias string) int {
+		t.Helper()
+		var n int
+		if err := index.Reader().QueryRowContext(ctx, "SELECT COUNT(*) FROM space_items WHERE conversation_id=?", email.ThreadID(email.AccountID(ID, alias), "thread")).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if count(aliases[0]) != 1 || count(aliases[1]) != 1 {
+		t.Fatal("both fixture messages must be semantically indexed before logout")
+	}
+	if err := Disconnect(ctx, dir, grants, aliases[0]); err != nil {
+		t.Fatal(err)
+	}
+	if count(aliases[0]) != 0 || count(aliases[1]) != 1 {
+		t.Fatal("logout failed to remove exactly the selected account's semantic data")
 	}
 }

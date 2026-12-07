@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jannosiilbek/Middlebird/internal/clock"
 	"github.com/jannosiilbek/Middlebird/internal/connector"
 	"github.com/jannosiilbek/Middlebird/internal/email"
 	"github.com/jannosiilbek/Middlebird/internal/messaging"
@@ -21,6 +22,10 @@ func (f scriptedDelta) Delta(ctx context.Context, folder, link string, since tim
 
 func TestMailboxDeltaRestartMovesAndReplay(t *testing.T) {
 	ctx := t.Context()
+	timer := clock.NewManual(time.Now().UTC())
+	originalClock := clock.Get()
+	clock.Use(timer)
+	t.Cleanup(func() { clock.Use(originalClock) })
 	path := filepath.Join(t.TempDir(), "index.db")
 	a := email.Account{ID: "outlook:fixture", Network: "outlook", Alias: "fixture", Address: "me@example.test"}
 	owner := messaging.EmailHandle("outlook", a.Address)
@@ -40,7 +45,7 @@ func TestMailboxDeltaRestartMovesAndReplay(t *testing.T) {
 	old := graphMessage{ID: "/stable+id==", ConversationID: "a/b", From: email.Address{Email: "other@example.test"}, Subject: "baseline", Body: "body", ReceivedAt: time.Now().UTC().Add(-time.Hour)}
 	fresh := old
 	fresh.ID = "fresh"
-	fresh.ReceivedAt = time.Now().UTC().Add(time.Second)
+	fresh.ReceivedAt = timer.Now().Add(time.Second)
 	fresh.Subject = "arrival"
 	own := fresh
 	own.ID = "own"
@@ -81,6 +86,8 @@ func TestMailboxDeltaRestartMovesAndReplay(t *testing.T) {
 			return deltaPage{DeltaLink: "live"}, nil
 		case "live":
 			switch phase {
+			case 1:
+				return deltaPage{DeltaLink: "live"}, nil
 			case 2:
 				return deltaPage{Messages: []graphMessage{fresh, own, draft, ancient, fresh}, DeltaLink: "live"}, nil
 			case 3:
@@ -112,6 +119,16 @@ func TestMailboxDeltaRestartMovesAndReplay(t *testing.T) {
 	if rows() != 0 {
 		t.Fatal("baseline replayed")
 	}
+	// Graph has not exposed fresh yet, although its received time is already
+	// behind the clock. Two empty delta rounds and a restart must not lose it.
+	timer.Advance(2 * pollInterval)
+	run()
+	timer.Advance(pollInterval)
+	run()
+	if err := s.Index().Close(); err != nil {
+		t.Fatal(err)
+	}
+	s = open()
 	phase = 2
 	run()
 	run()

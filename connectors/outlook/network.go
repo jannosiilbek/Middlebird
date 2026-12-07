@@ -75,7 +75,7 @@ func (n outlookNetwork) Reply(ctx context.Context, req messaging.ReplyRequest) (
 		return messaging.ReplyResult{}, err
 	}
 	if req.ReplyAll || len(req.Attachments) > 0 || strings.TrimSpace(req.Text) == "" {
-		return messaging.ReplyResult{}, api.Invalid("Outlook replies take nonempty plain text and reply to the sender only")
+		return messaging.ReplyResult{}, api.Invalid("Outlook replies require plain text and follow the message’s Reply-To addresses or its sender")
 	}
 	if req.ReplyToMessageID != "" {
 		ref, err := outlookID(req.ReplyToMessageID, true)
@@ -98,12 +98,12 @@ func (n outlookNetwork) Reply(ctx context.Context, req messaging.ReplyRequest) (
 			var err error
 			m, err = n.c.store.GetMessage(ctx, req.ReplyToMessageID)
 			if err != nil && !errors.Is(err, email.ErrNotFound) {
-				return err
+				return beforeSubmission(err)
 			}
 		} else {
 			msgs, err := n.c.store.ThreadMessages(ctx, req.ConversationID)
 			if err != nil {
-				return err
+				return beforeSubmission(err)
 			}
 			for i := len(msgs) - 1; i >= 0; i-- {
 				if !slices.Contains(msgs[i].Labels, email.LabelDraft) {

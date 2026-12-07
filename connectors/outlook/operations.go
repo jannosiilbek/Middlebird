@@ -167,7 +167,7 @@ func (c *Connector) submit(ctx context.Context, a Account, key string, input any
 	}
 	if err := dispatch(); err != nil {
 		var ge *graphHTTPError
-		rejected := api.KindOf(err) == api.KindInvalid || api.KindOf(err) == api.KindNotFound ||
+		rejected := errors.Is(err, errNotSubmitted) || api.KindOf(err) == api.KindInvalid || api.KindOf(err) == api.KindNotFound ||
 			(errors.As(err, &ge) && ge.Status >= 400 && ge.Status < 500 && ge.Status != 408)
 		if rejected {
 			if key != "" {

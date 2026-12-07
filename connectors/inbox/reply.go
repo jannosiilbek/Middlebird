@@ -38,7 +38,7 @@ func (c *Connector) replyOp() api.Operation {
 		Title: "Reply in any conversation",
 		Description: "Answers a conversation on any network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack chats, Gmail and Outlook threads) as the user, " +
 			"through that network's connector, with its checks: only send what the user asked for because it cannot be unsent through Middlebird. " +
-			"Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Outlook replies target incoming messages and accept plain text only. " +
+			"Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Outlook accepts plain text and replies to every address in the selected message's email.reply_to, or to the sender when absent. " +
 			"Needs inbox:send, or the network's own send scope (e.g. whatsapp:send). Returns the sent message when available. Outlook returns accepted=true while Graph processes the submission.",
 		Effect: api.Write(false, false),
 		Input: api.Schema[ReplyInput](func(s *jsonschema.Schema) {

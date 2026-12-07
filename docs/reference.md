@@ -3054,7 +3054,7 @@ Output:
 
 ### Tool `inbox_reply`
 
-**Reply in any conversation**. Answers a conversation on any network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack chats, Gmail and Outlook threads) as the user, through that network's connector, with its checks: only send what the user asked for because it cannot be unsent through Middlebird. Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Outlook replies target incoming messages and accept plain text only. Needs inbox:send, or the network's own send scope (e.g. whatsapp:send). Returns the sent message when available. Outlook returns accepted=true while Graph processes the submission.
+**Reply in any conversation**. Answers a conversation on any network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack chats, Gmail and Outlook threads) as the user, through that network's connector, with its checks: only send what the user asked for because it cannot be unsent through Middlebird. Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Outlook accepts plain text and replies to every address in the selected message's email.reply_to, or to the sender when absent. Needs inbox:send, or the network's own send scope (e.g. whatsapp:send). Returns the sent message when available. Outlook returns accepted=true while Graph processes the submission.
 
 - REST: `POST /v1/inbox/conversations/{conversation_id}/replies`
 - Required scope: `inbox:send`

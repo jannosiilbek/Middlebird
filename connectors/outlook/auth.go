@@ -156,11 +156,11 @@ type graphAuth struct {
 
 func (a *graphAuth) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req.URL.Scheme != "https" || req.URL.Host != "graph.microsoft.com" || req.URL.User != nil {
-		return nil, errors.New("use Outlook credentials only with Microsoft Graph")
+		return nil, beforeSubmission(errors.New("use Outlook credentials only with Microsoft Graph"))
 	}
 	token, err := a.access(req.Context())
 	if err != nil {
-		return nil, err
+		return nil, beforeSubmission(err)
 	}
 	r := req.Clone(req.Context())
 	token.SetAuthHeader(r)

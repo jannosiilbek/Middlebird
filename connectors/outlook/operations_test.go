@@ -3,6 +3,7 @@ package outlook
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -17,7 +18,9 @@ import (
 	"github.com/jannosiilbek/Middlebird/internal/email"
 	"github.com/jannosiilbek/Middlebird/internal/gateway"
 	"github.com/jannosiilbek/Middlebird/internal/messaging"
+	"github.com/jannosiilbek/Middlebird/internal/secrets"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"golang.org/x/oauth2"
 )
 
 const fixtureThread = "outlook:work/fixture-thread"
@@ -41,7 +44,7 @@ func operationsFixture(t *testing.T, h http.HandlerFunc) *Connector {
 	if err := c.store.PutAccount(t.Context(), email.Account{ID: "outlook:work", Network: ID, Alias: a.Alias, Address: a.Email}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.store.PutMessage(t.Context(), email.Message{ID: fixtureMessage, ThreadID: fixtureThread, AccountID: "outlook:work", NativeID: "native-id", Body: "Synthetic text", From: email.Address{Email: "sender@example.test"}, Subject: "Fixture", Date: time.Now(), Labels: []string{email.LabelInbox, email.LabelUnread}, Unread: true}); err != nil {
+	if _, err := c.store.PutMessage(t.Context(), email.Message{ID: fixtureMessage, ThreadID: fixtureThread, AccountID: "outlook:work", NativeID: "native-id", Body: "Synthetic text", From: email.Address{Email: "sender@example.test"}, ReplyTo: []email.Address{{Email: "desk@example.test"}, {Email: "team@example.test"}}, Subject: "Fixture", Date: time.Now(), Labels: []string{email.LabelInbox, email.LabelUnread}, Unread: true}); err != nil {
 		t.Fatal(err)
 	}
 	return c
@@ -53,6 +56,10 @@ func TestOutlookInboxAndCompose(t *testing.T) {
 		switch r.Method + " " + r.URL.Path {
 		case "POST /v1.0/me/messages/native-id/reply":
 			replies.Add(1)
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body) != 1 || body["comment"] != "Fixture reply" {
+				t.Errorf("reply must leave recipient selection to Graph: %v, %v", body, err)
+			}
 			w.WriteHeader(http.StatusAccepted)
 		case "POST /v1.0/me/sendMail":
 			sends.Add(1)
@@ -103,6 +110,11 @@ func TestOutlookInboxAndCompose(t *testing.T) {
 	rows := page["messages"].([]any)
 	if len(rows) != 1 || rows[0].(map[string]any)["text"] != "Synthetic text" {
 		t.Fatalf("messages: %v", page)
+	}
+	mail := rows[0].(map[string]any)["email"].(map[string]any)
+	targets := mail["reply_to"].([]any)
+	if len(targets) != 2 || targets[0] != "desk@example.test" || targets[1] != "team@example.test" {
+		t.Fatalf("effective reply recipients: %v", mail)
 	}
 	args := map[string]any{"conversation_id": fixtureThread, "text": "Fixture reply", "idempotency_key": "reply-key"}
 	if got := call("inbox_reply", args); got["accepted"] != true || got["message"] != nil {
@@ -238,5 +250,47 @@ func TestOutlookSendKeySurvivesConcurrentCallsAndRestart(t *testing.T) {
 	dup, err := c.submit(ctx, a, "my-key", "same request", noDispatch)
 	if err != nil || !dup {
 		t.Fatalf("after restart: duplicate %v, %v", dup, err)
+	}
+}
+
+func TestComposeRetryAfterRefreshFailure(t *testing.T) {
+	c := operationsFixture(t, func(http.ResponseWriter, *http.Request) { t.Error("unexpected fixture request") })
+	acct := c.boxes["work"].account
+	s := secrets.NewMemory()
+	dir := t.TempDir()
+	if err := saveSecret(s, grantKey(acct.Alias), grant{Account: acct, App: publicApp{testClientID, "common"}, Generation: "test", Refresh: "synthetic"}); err != nil {
+		t.Fatal(err)
+	}
+	var refreshes, sends int
+	ctx := context.WithValue(t.Context(), oauth2.HTTPClient, &http.Client{Transport: authTransport(func(r *http.Request) (*http.Response, error) {
+		switch r.URL.Host + r.URL.Path {
+		case "login.microsoftonline.com/common/oauth2/v2.0/token":
+			refreshes++
+			if refreshes == 1 {
+				return nil, errors.New("synthetic refresh outage")
+			}
+			return oauthResponse(`{"access_token":"synthetic","expires_in":3600,"scope":"User.Read Mail.ReadWrite Mail.Send"}`), nil
+		case "graph.microsoft.com/v1.0/me/sendMail":
+			sends++
+			resp := oauthResponse("")
+			resp.StatusCode = http.StatusAccepted
+			return resp, nil
+		}
+		return nil, errors.New("unexpected synthetic route")
+	})})
+	client, err := AuthorizedClient(ctx, dir, s, acct)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.boxes["work"].client = newGraphClient(client)
+	in := sendInput{Account: "work", To: []string{"fixture@example.test"}, Subject: "Test", Text: "Synthetic", IdempotencyKey: "refresh"}
+	if _, _, err = c.sendMessage(ctx, in); !errors.Is(err, errNotSubmitted) || sends != 0 {
+		t.Fatalf("first attempt reached Graph or returned ambiguous status: sends=%d err=%v", sends, err)
+	}
+	for i := range 2 {
+		out, _, err := c.sendMessage(ctx, in)
+		if err != nil || !out.Accepted || out.Duplicate != (i == 1) || sends != 1 {
+			t.Fatalf("retry %d: %+v sends=%d err=%v", i, out, sends, err)
+		}
 	}
 }
