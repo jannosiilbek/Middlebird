@@ -35,7 +35,7 @@
     .hero { grid-template-columns: 1.03fr 1fr; padding-block: clamp(3rem, 7vw, 6.5rem); }
     .lead { font: 500 clamp(1.45rem, 2.4vw, 2.15rem)/1.22 var(--serif); margin: 1.5rem 0 1rem; max-width: 24em; }
     .body-copy { max-width: 55ch; color: var(--muted); }
-    .hero .actions { margin-top: 1.6rem; }
+    .hero .actions { flex-wrap: wrap; margin-top: 1.6rem; }
     .button { display: inline-flex; align-items: center; gap: .9rem; min-height: 2.9rem; padding: .65rem 1.15rem; background: var(--ink); color: white; border: 0; border-radius: .35rem; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
     .button:hover { background: #28523f; color: white; }
     [hidden] { display: none; }
@@ -79,18 +79,18 @@
         <h1 id="why">Why Middlebird?</h1>
         <p class="lead">A client asks for a quote. A friend sends an address. A teammate moves a deadline.</p>
         <p class="body-copy">So much of what you do starts with a message from someone else. It might land in one of your Gmail accounts or Slack workspaces, or reach you through iMessage, WhatsApp, Telegram, Messenger or LinkedIn.</p>
-        <p class="lead">Middlebird connects your AI agent to those conversations, wherever they happen.</p>
-        <div class="actions"><a class="button" href="#setup">Set up with your agent <span aria-hidden="true">↓</span></a></div>
+        <p class="lead">Middlebird connects your AI agent to your messages, contacts, calendars and to-dos.</p>
+        <div class="actions"><a class="button" href="#setup">Set up with your agent <span aria-hidden="true">↓</span></a><a href="#real-time-push">See real-time push</a></div>
       </div>
       <figure class="print" aria-hidden="true"><div class="stamp"><div class="plate"><img src="carrier-pigeon.webp" alt="" width="920" height="471"></div></div></figure>
     </section>
     <section class="cases" aria-label="What you can ask your agent">
-      <div class="case"><h2>Find a conversation</h2><p class="example">“What did we promise the client?”</p><p>Ask once. Your agent can search the accounts you connect, even if you’ve forgotten which app you used.</p></div>
-      <div class="case"><h2>Follow a conversation</h2><p class="example">“Let me know when they reply.”</p><p>Choose what your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> should follow. Middlebird sends real-time updates when a matching message arrives.</p></div>
+      <div class="case"><h2>Plan a follow-up</h2><p class="example">“Find a time to call the client.”</p><p>Your agent can find the original request, look up the client, check your calendars for a free slot and add a reminder to follow up.</p></div>
+      <div class="case" id="real-time-push"><h2>Real-time inbox push</h2><p class="example">“Let me know when they reply.”</p><p>Turn on inbox push and choose a conversation for your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> to follow. When a matching reply arrives, Middlebird can trigger your dot to notify you. In Gmail, adding a chosen label to an existing email can also trigger a follow-up.</p></div>
     </section>
     <section class="architecture" id="how-it-works" aria-labelledby="architecture-title">
-      <div><h2 id="architecture-title">How it works</h2><p class="body-copy">ChatGPT reaches Middlebird through a private tunnel. Middlebird runs on your Mac, keeps the search index there, and connects to the accounts you choose. You can connect several Gmail inboxes and Slack workspaces to the same Mac.</p></div>
-      <img src="architecture.svg" width="440" height="476" alt="ChatGPT connects to Middlebird on your Mac through a private MCP tunnel. Middlebird connects to Gmail, Slack, WhatsApp, Telegram, Messenger, iMessage and LinkedIn.">
+      <div><h2 id="architecture-title">How it works</h2><p class="body-copy">ChatGPT reaches Middlebird through a private tunnel. Middlebird runs on your Mac, keeps the search index there, and connects to the accounts you choose. Alongside multiple Gmail inboxes and Slack workspaces, your agent can work with Apple and Google calendars, contacts and task lists. You choose what it can read or change.</p></div>
+      <img src="architecture.svg" width="440" height="574" alt="ChatGPT connects through a private tunnel to Middlebird on your Mac. Middlebird connects to messaging accounts, calendars, contacts and to-do lists. Opt-in inbox push sends matching events back to ChatGPT.">
     </section>
     <section class="setup" id="setup" aria-labelledby="setup-title">
       <div><h2 id="setup-title">Ask your agent to set it up.</h2><p class="body-copy">Paste the prompt into your agent’s chat on your Mac. You choose the first account and approve access. Your agent handles installation and checks the connection.</p>

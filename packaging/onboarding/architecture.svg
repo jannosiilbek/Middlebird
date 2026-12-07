@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="440" height="476" viewBox="0 0 440 476" role="img" aria-labelledby="title description">
-  <title id="title">How Middlebird connects ChatGPT to your conversations</title>
-  <desc id="description">ChatGPT connects through a private MCP tunnel to Middlebird on your Mac. Middlebird keeps a local search index and connects to the Gmail, Slack, WhatsApp, Telegram, Messenger, iMessage and LinkedIn accounts you choose.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="574" viewBox="0 0 440 574" role="img" aria-labelledby="title description">
+  <title id="title">How Middlebird connects ChatGPT to your accounts</title>
+  <desc id="description">ChatGPT reaches Middlebird on your Mac through a private MCP tunnel. A separate connection sends opt-in inbox events back to ChatGPT. Middlebird connects your messaging accounts, calendars, contacts and tasks.</desc>
   <style>
     text { font-family: system-ui, sans-serif; fill: #173a2e; }
     .label { font-size: 19px; font-weight: 600; }
@@ -8,13 +8,15 @@
     .channel { fill: #faf8f0; stroke: #8d9e8d; }
     .wire { fill: none; stroke: #7b8b76; stroke-width: 2; }
   </style>
-  <rect width="440" height="476" rx="20" fill="#eef0e5"/>
+  <rect width="440" height="574" rx="20" fill="#eef0e5"/>
   <!-- Cloud client and private connection -->
   <rect x="126" y="16" width="188" height="49" rx="24.5" fill="#faf8f0" stroke="#79927d"/>
   <path d="M151 36h17a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-9l-7 5v-5h-1a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4z" transform="translate(0 -3)" fill="none" stroke="#173a2e" stroke-width="1.8" stroke-linejoin="round"/>
   <text x="185" y="48" font-size="21" font-weight="650">ChatGPT</text>
-  <path d="M220 65v53" class="wire" stroke-dasharray="4 4"/>
-  <text x="233" y="97" class="detail">Private MCP tunnel</text>
+  <path d="M246 65v53" class="wire" stroke-dasharray="4 4"/>
+  <text x="256" y="97" class="detail">Private MCP tunnel</text>
+  <path d="M193 118V69m-5 6 5-7 5 7" fill="none" stroke="#9b432f" stroke-width="2"/>
+  <text x="182" y="97" text-anchor="end" class="detail">Inbox push</text>
   <!-- The physical boundary of the local computer -->
   <rect x="87" y="118" width="266" height="103" rx="10" fill="#173a2e"/>
   <g text-anchor="middle">
@@ -23,19 +25,28 @@
     <text x="220" y="205" class="detail" style="fill:#e2ecda">Local search index</text>
   </g>
   <path d="M72 225h296l-12 8H84z" fill="#173a2e"/>
-  <!-- Each endpoint branches independently from Middlebird -->
-  <path d="M220 233v200 M202 270h36 M202 323h36 M202 376h36" class="wire"/>
-  <g fill="#9b432f"><circle cx="220" cy="270" r="3.5"/><circle cx="220" cy="323" r="3.5"/><circle cx="220" cy="376" r="3.5"/></g>
+  <!-- Each category connects independently to the local service. -->
+  <path d="M220 233v12H118v30 M220 245h102v30 M220 245v183H118v15 M220 428h102v15" class="wire"/>
   <g class="channel">
-    <rect x="27" y="251" width="175" height="38" rx="8"/><rect x="238" y="251" width="175" height="38" rx="8"/>
-    <rect x="27" y="304" width="175" height="38" rx="8"/><rect x="238" y="304" width="175" height="38" rx="8"/>
-    <rect x="27" y="357" width="175" height="38" rx="8"/><rect x="238" y="357" width="175" height="38" rx="8"/>
-    <rect x="133" y="416" width="174" height="38" rx="8"/>
+    <rect x="22" y="261" width="192" height="152" rx="9"/>
+    <rect x="226" y="261" width="192" height="152" rx="9"/>
+    <rect x="22" y="442" width="192" height="108" rx="9"/>
+    <rect x="226" y="442" width="192" height="108" rx="9"/>
   </g>
-  <g class="label" text-anchor="middle">
-    <text x="114" y="277">Gmail</text><text x="326" y="277">Slack</text>
-    <text x="114" y="330">WhatsApp</text><text x="326" y="330">Telegram</text>
-    <text x="114" y="383">Messenger</text><text x="326" y="383">iMessage</text>
-    <text x="220" y="442">LinkedIn</text>
+  <g text-anchor="middle">
+    <text class="label" x="118" y="291">Messages</text>
+    <text class="detail" x="118" y="320">Gmail · Slack</text>
+    <text class="detail" x="118" y="345">WhatsApp · Telegram</text>
+    <text class="detail" x="118" y="370">iMessage · Messenger</text>
+    <text class="detail" x="118" y="395">LinkedIn</text>
+    <text class="label" x="322" y="291">Calendars</text>
+    <text class="detail" x="322" y="320">Apple Calendar</text>
+    <text class="detail" x="322" y="345">Google Calendar</text>
+    <text class="label" x="118" y="473">Contacts</text>
+    <text class="detail" x="118" y="502">Apple Contacts</text>
+    <text class="detail" x="118" y="527">Google Contacts</text>
+    <text class="label" x="322" y="473">To-dos</text>
+    <text class="detail" x="322" y="502">Apple Reminders</text>
+    <text class="detail" x="322" y="527">Google Tasks</text>
   </g>
 </svg>
