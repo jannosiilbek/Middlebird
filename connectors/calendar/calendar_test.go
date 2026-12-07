@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jannosiilbek/Middlebird/internal/api"
 	"github.com/jannosiilbek/Middlebird/internal/calendar"
 )
 
@@ -116,6 +117,42 @@ func TestCreateListFree(t *testing.T) {
 	}
 	if e, _ := s.GetEvent(ctx, out.Event.ID); !e.Deleted {
 		t.Error("not deleted in index")
+	}
+}
+
+func TestCollectionScope(t *testing.T) {
+	c, s := setup(t)
+	ctx := api.WithCaller(t.Context(), api.Caller{Scopes: []string{"gcal:read", "gcal:write"}})
+	event, _, err := c.createEvent(ctx, CreateEventInput{Title: "Meeting", Start: "2026-10-27", Calendar: "Home"})
+	if err != nil || event.Event.CalendarID != calendar.CalendarID("gcal:work", "home") {
+		t.Fatalf("scoped create by shared title: %+v, %v", event, err)
+	}
+	events, _, err := c.listEvents(ctx, ListEventsInput{Calendars: []string{"Home"}})
+	if err != nil || len(events.Events) != 1 || events.Events[0].ID != event.Event.ID {
+		t.Fatalf("scoped read by shared title: %+v, %v", events, err)
+	}
+	apple := calendar.CalendarID("applecal:icloud", "home")
+	if _, _, err := c.listEvents(ctx, ListEventsInput{Calendars: []string{apple}}); api.KindOf(err) != api.KindNotFound {
+		t.Errorf("hidden calendar by ID: %v", err)
+	}
+	other := calendar.Account{ID: "gcal:other", Source: "gcal", Alias: "other"}
+	if err := s.PutAccount(ctx, other); err != nil {
+		t.Fatal(err)
+	}
+	id := calendar.CalendarID(other.ID, "home")
+	if err := s.ReplaceCalendars(ctx, other.ID, []calendar.Calendar{{ID: id, NativeID: "home", Title: "Home", Writable: true}}); err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = c.createEvent(ctx, CreateEventInput{Title: "Wrong account", Start: "2026-10-27", Account: "work", Calendar: id})
+	if api.KindOf(err) != api.KindNotFound {
+		t.Errorf("account conflicts with calendar ID: %v", err)
+	}
+	if _, _, err := c.updateEvent(ctx, UpdateEventInput{EventID: event.Event.ID, Calendar: &id}); api.KindOf(err) != api.KindNotFound {
+		t.Errorf("move outside event account: %v", err)
+	}
+	src, _ := calendar.Registry.Lookup("gcal")
+	if f := src.(*fakeSource); f.n != 1 || f.updates != 0 {
+		t.Fatalf("out-of-selection requests reached fake source: %d creates, %d updates", f.n, f.updates)
 	}
 }
 

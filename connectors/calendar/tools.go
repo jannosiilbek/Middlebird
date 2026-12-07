@@ -549,7 +549,7 @@ func (c *Connector) resolve(ctx context.Context, s *calendar.Store, people *mess
 		return sc, err
 	}
 	for _, ref := range cals {
-		cal, err := resolveCalendar(ctx, s, ref, sc.q.AccountIDs)
+		cal, err := resolveCalendar(ctx, s, ref, sc.q.Sources, sc.q.AccountIDs)
 		if err != nil {
 			return sc, err
 		}
@@ -859,7 +859,7 @@ func (c *Connector) createEvent(ctx context.Context, in CreateEventInput) (Event
 	}
 	var cal calendar.Calendar
 	if in.Calendar != "" {
-		if cal, err = resolveCalendar(ctx, s, in.Calendar, accounts); err != nil {
+		if cal, err = resolveCalendar(ctx, s, in.Calendar, srcs, accounts); err != nil {
 			return EventOutput{}, "", err
 		}
 	} else if cal, err = defaultCalendar(ctx, s, srcs, accounts); err != nil {
@@ -937,7 +937,7 @@ func (c *Connector) updateEvent(ctx context.Context, in UpdateEventInput) (Event
 		ch.When = &w
 	}
 	if in.Calendar != nil {
-		cal, err := resolveCalendar(ctx, s, *in.Calendar, []string{e.AccountID})
+		cal, err := resolveCalendar(ctx, s, *in.Calendar, []string{src.Name()}, []string{e.AccountID})
 		if err != nil {
 			return EventOutput{}, "", err
 		}

@@ -406,7 +406,7 @@ func (c *Connector) listTasks(ctx context.Context, in ListTasksInput) (ListTasks
 		return ListTasksOutput{}, "", err
 	}
 	for _, ref := range in.Lists {
-		l, err := resolveList(ctx, s, ref, q.AccountIDs)
+		l, err := resolveList(ctx, s, ref, q.Sources, q.AccountIDs)
 		if err != nil {
 			return ListTasksOutput{}, "", err
 		}
@@ -532,11 +532,11 @@ func (c *Connector) createTask(ctx context.Context, in CreateTaskInput) (TaskOut
 		if err != nil {
 			return TaskOutput{}, "", err
 		}
-		if list, err = s.GetList(ctx, parent.ListID); err != nil {
+		if list, err = resolveList(ctx, s, parent.ListID, srcs, accounts); err != nil {
 			return TaskOutput{}, "", err
 		}
 	case in.List != "":
-		if list, err = resolveList(ctx, s, in.List, accounts); err != nil {
+		if list, err = resolveList(ctx, s, in.List, srcs, accounts); err != nil {
 			return TaskOutput{}, "", err
 		}
 	default:
@@ -602,7 +602,7 @@ func (c *Connector) updateTask(ctx context.Context, in UpdateTaskInput) (TaskOut
 		ch.Priority = &p
 	}
 	if in.List != nil {
-		l, err := resolveList(ctx, s, *in.List, []string{t.AccountID})
+		l, err := resolveList(ctx, s, *in.List, []string{src.Name()}, []string{t.AccountID})
 		if err != nil {
 			return TaskOutput{}, "", err
 		}

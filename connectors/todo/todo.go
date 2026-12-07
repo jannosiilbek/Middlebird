@@ -97,9 +97,9 @@ var domain = &sources.Domain[todo.Source]{
 	Sources: todo.Registry, ErrNotFound: todo.ErrNotFound,
 }
 
-// resolveList finds one list by ID or title, within accountIDs when given.
-func resolveList(ctx context.Context, s *todo.Store, ref string, accountIDs []string) (todo.List, error) {
-	return sources.ResolveCollection(ctx, domain, ref, accountIDs, s.GetList, s.FindLists, func(l todo.List) string { return l.ID })
+// resolveList finds one list within the selected sources and accounts.
+func resolveList(ctx context.Context, s *todo.Store, ref string, allowedSources, accountIDs []string) (todo.List, error) {
+	return sources.ResolveCollection(ctx, domain, ref, allowedSources, accountIDs, s.GetList, s.FindLists, func(c todo.List) string { return c.ID })
 }
 
 // defaultList is where tasks go when the caller names no list: the default

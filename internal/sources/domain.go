@@ -316,21 +316,23 @@ func an(noun string) string {
 	return ""
 }
 
-// ResolveCollection finds one collection by ID (through get) or title
-// (through find, within accountIDs when given); id returns a collection's
-// ID.
-func ResolveCollection[S App, C any](ctx context.Context, d *Domain[S], ref string, accountIDs []string,
-	get func(context.Context, string) (C, error), find func(context.Context, string, []string) ([]C, error), id func(C) string,
+// ResolveCollection finds a collection by ID or title within allowedSources
+// and, when provided, accountIDs. An out-of-selection ID is indistinguishable
+// from a missing one.
+func ResolveCollection[S App, C any](ctx context.Context, d *Domain[S], ref string, allowedSources, accountIDs []string,
+	get func(context.Context, string) (C, error), find func(context.Context, string, []string, []string) ([]C, error), id func(C) string,
 ) (C, error) {
 	var zero C
 	if p, err := d.ParseID(ref); err == nil && p.Collection != "" {
-		c, err := get(ctx, ref)
-		if errors.Is(err, d.ErrNotFound) {
-			return c, api.NotFound("no %s %q; %s lists them", d.Collection, ref, d.listTool())
+		if slices.Contains(allowedSources, p.Source) && (len(accountIDs) == 0 || slices.Contains(accountIDs, AccountID(p.Source, p.Alias))) {
+			c, err := get(ctx, ref)
+			if !errors.Is(err, d.ErrNotFound) {
+				return c, err
+			}
 		}
-		return c, err
+		return zero, api.NotFound("no %s %q; %s lists them", d.Collection, ref, d.listTool())
 	}
-	cs, err := find(ctx, ref, accountIDs)
+	cs, err := find(ctx, ref, allowedSources, accountIDs)
 	if err != nil {
 		return zero, err
 	}

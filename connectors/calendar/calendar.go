@@ -120,10 +120,9 @@ var domain = &sources.Domain[calendar.Source]{
 	Sources: calendar.Registry, ErrNotFound: calendar.ErrNotFound,
 }
 
-// resolveCalendar finds one calendar by ID or title, within accountIDs when
-// given.
-func resolveCalendar(ctx context.Context, s *calendar.Store, ref string, accountIDs []string) (calendar.Calendar, error) {
-	return sources.ResolveCollection(ctx, domain, ref, accountIDs, s.GetCalendar, s.FindCalendars, func(cal calendar.Calendar) string { return cal.ID })
+// resolveCalendar finds one calendar within the selected sources and accounts.
+func resolveCalendar(ctx context.Context, s *calendar.Store, ref string, allowedSources, accountIDs []string) (calendar.Calendar, error) {
+	return sources.ResolveCollection(ctx, domain, ref, allowedSources, accountIDs, s.GetCalendar, s.FindCalendars, func(c calendar.Calendar) string { return c.ID })
 }
 
 // defaultCalendar is where events go when the caller names no calendar:

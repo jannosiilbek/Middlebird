@@ -162,6 +162,55 @@ func TestScopes(t *testing.T) {
 	}
 }
 
+func TestCollectionScope(t *testing.T) {
+	c, rem, gt := setup(t)
+	work := as("gtasks:read", "gtasks:write")
+	task, _, err := c.createTask(work, CreateTaskInput{Title: "Scoped task", List: "Shopping"})
+	if err != nil || task.Task.Account != gt.acct.ID {
+		t.Fatalf("scoped create by shared title: %+v, %v", task, err)
+	}
+	list, _, err := c.listTasks(work, ListTasksInput{Lists: []string{"Shopping"}})
+	if err != nil || len(list.Tasks) != 1 || list.Tasks[0].ID != task.Task.ID {
+		t.Fatalf("scoped read by shared title: %+v, %v", list, err)
+	}
+	if _, _, err := c.listTasks(work, ListTasksInput{Lists: []string{todo.ListID(rem.acct.ID, "shop")}}); api.KindOf(err) != api.KindNotFound {
+		t.Errorf("hidden list by ID: %v", err)
+	}
+
+	s, err := c.open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := todo.Account{ID: "gtasks:other", Source: "gtasks", Alias: "other"}
+	if err := s.PutAccount(work, other); err != nil {
+		t.Fatal(err)
+	}
+	otherList := todo.ListID(other.ID, "shop")
+	if err := s.ReplaceLists(work, other.ID, []todo.List{{ID: otherList, NativeID: "shop", Title: "Shopping"}}); err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = c.listTasks(work, ListTasksInput{Lists: []string{"Shopping"}})
+	if api.KindOf(err) != api.KindInvalid || !strings.Contains(err.Error(), otherList) || strings.Contains(err.Error(), rem.acct.ID) {
+		t.Errorf("ambiguity must list only visible candidates: %v", err)
+	}
+	if _, _, err := c.createTask(work, CreateTaskInput{Title: "Invalid destination", Account: gt.acct.ID, List: otherList}); api.KindOf(err) != api.KindNotFound {
+		t.Errorf("account conflicts with list ID: %v", err)
+	}
+	if _, _, err := c.updateTask(work, UpdateTaskInput{TaskID: task.Task.ID, List: &otherList}); api.KindOf(err) != api.KindNotFound {
+		t.Errorf("move to another account: %v", err)
+	}
+	if _, _, err := c.createTask(work, CreateTaskInput{Title: "Invalid parent", Account: other.ID, ParentID: task.Task.ID}); api.KindOf(err) != api.KindNotFound {
+		t.Errorf("account conflicts with parent: %v", err)
+	}
+	if len(gt.tasks) != 1 || gt.tasks[task.Task.ID].ListID != task.Task.ListID || len(rem.tasks) != 0 {
+		t.Fatal("out-of-selection requests changed a fake source")
+	}
+	child, _, err := c.createTask(work, CreateTaskInput{Title: "Child", Account: gt.acct.ID, ParentID: task.Task.ID})
+	if err != nil || child.Task.ParentID != task.Task.ID || child.Task.ListID != task.Task.ListID {
+		t.Fatalf("valid parent selection: %+v, %v", child, err)
+	}
+}
+
 func ptr[T any](v T) *T { return &v }
 
 func TestFrom(t *testing.T) {
