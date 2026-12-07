@@ -90,6 +90,8 @@ type registration struct {
 	anyOf []string
 }
 
+func (r registration) scopes() []string { return append([]string{r.scope}, r.anyOf...) }
+
 func (r registration) allows(c api.Caller) bool { return c.AllowsAny(r.scope, r.anyOf) }
 
 type templateRoute struct {
