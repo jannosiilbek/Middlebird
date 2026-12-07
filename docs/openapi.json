@@ -3883,24 +3883,6 @@
         ],
         "type": "object"
       },
-      "SendMessageOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "duplicate": {
-            "description": "True if idempotency_key matched an earlier send, so nothing new was sent and message is the original.",
-            "type": "boolean"
-          },
-          "message": {
-            "$ref": "#/components/schemas/EmailMessageInfo",
-            "description": "The sent message as stored in the index."
-          }
-        },
-        "required": [
-          "message",
-          "duplicate"
-        ],
-        "type": "object"
-      },
       "ServerTimeOutput": {
         "additionalProperties": false,
         "properties": {
@@ -4010,6 +3992,34 @@
           "seq",
           "kind",
           "at"
+        ],
+        "type": "object"
+      },
+      "Submission": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "description": "The provider accepted submission for processing without a sent message receipt.",
+            "type": "boolean"
+          },
+          "duplicate": {
+            "description": "True when this idempotency key matched a previously submitted request.",
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmailMessageInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sent message when the provider returned it for indexing."
+          }
+        },
+        "required": [
+          "duplicate"
         ],
         "type": "object"
       },
@@ -4669,42 +4679,6 @@
         },
         "required": [
           "message_ids"
-        ],
-        "type": "object"
-      },
-      "markReadOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "message_id": {
-            "description": "The Outlook message whose read state was set.",
-            "type": "string"
-          },
-          "read": {
-            "description": "The new read state confirmed by Outlook.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "message_id",
-          "read"
-        ],
-        "type": "object"
-      },
-      "sendOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "accepted": {
-            "description": "Microsoft Graph accepted the request for processing.",
-            "type": "boolean"
-          },
-          "duplicate": {
-            "description": "This request was already accepted with the same key.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "accepted",
-          "duplicate"
         ],
         "type": "object"
       }
@@ -8764,7 +8738,7 @@
     },
     "/v1/email/messages": {
       "patch": {
-        "description": "Marks threads or messages read or unread, stars them, archives them or moves them back to the inbox, moves them to the trash or restores them, reports spam, and adds or removes labels, in one call for up to 100 IDs. Only the fields given change. Thread IDs change every message in the thread, as the mail app does. Each ID is changed on its own: failures are listed in failed and do not stop the others. Nothing is deleted for good. The change is made in Gmail right away and shows on the user's devices; Middlebird's index is updated with the result.",
+        "description": "Changes up to 100 message or thread IDs from one mail provider. Gmail supports read, star, archive, trash, spam and labels. Outlook supports read or unread on an indexed message or on the indexed members of a thread. Use one Outlook account per call. Changes require the target provider's write scope; email:write also grants Gmail. Per-target results appear in updated and failed.",
         "operationId": "email_update_messages",
         "requestBody": {
           "content": {
@@ -8871,11 +8845,12 @@
         "x-effect": "destructive",
         "x-scopes": [
           "email:write",
-          "gmail:write"
+          "gmail:write",
+          "outlook:write"
         ]
       },
       "post": {
-        "description": "Sends a real email from the user's own Gmail account. Recipients get it immediately as coming from the user, and it cannot be unsent through Middlebird, so only send what the user asked for; when unsure, make a draft with email_create_draft instead. Write a new email (to, subject, text) or a forward (forward_message_id with to; the original's text and attachments are included), with local files as attachments. To answer a conversation use inbox_reply; for a reply that needs other recipients, subject or sender, make a reply draft with email_create_draft and send it with email_send_draft. Pass an idempotency_key to make retries safe. Returns the sent message, which is also added to the local index right away. IDs look like gmail:\u003caccount\u003e/\u003cthread\u003e/\u003cmessage\u003e.",
+        "description": "Sends new mail from the selected account. An omitted account, bare alias or email address uses Gmail, which supports forwards, files, send-as and signatures, and returns the indexed message. For Outlook select outlook:\u003calias\u003e, supply a unique idempotency_key and plain text; Graph returns accepted while processing. An uncertain submission must be checked in Sent Items before sending again. Only send the email the user approved. Use inbox_reply to answer an existing message.",
         "operationId": "email_send_message",
         "requestBody": {
           "content": {
@@ -8884,7 +8859,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "account": {
-                    "description": "Account to write from (alias or email address). Needed for new mail when several accounts are set up; a forward or reply comes from the account of the original message.",
+                    "description": "Mailbox to send from. Omit, use a bare alias or an email address for Gmail; use outlook:\u003calias\u003e for Outlook.",
                     "type": "string"
                   },
                   "attachments": {
@@ -8937,11 +8912,10 @@
                     "type": "string"
                   },
                   "idempotency_key": {
-                    "description": "Optional unique key for this send (e.g. a UUID). Retrying with the same key returns the original message instead of sending it again.",
+                    "description": "Unique key for safe retries; required for Outlook. Reuse it with the same input.",
                     "type": "string"
                   },
                   "signature": {
-                    "default": true,
                     "description": "Add the sender's signature (as set in the mail app) below text. Default true.",
                     "type": [
                       "null",
@@ -8978,7 +8952,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SendMessageOutput"
+                  "$ref": "#/components/schemas/Submission"
                 }
               }
             },
@@ -8995,7 +8969,8 @@
         "x-effect": "write",
         "x-scopes": [
           "email:send",
-          "gmail:send"
+          "gmail:send",
+          "outlook:send"
         ]
       }
     },
@@ -10473,182 +10448,6 @@
         ]
       }
     },
-    "/v1/outlook/accounts/{account}/messages": {
-      "post": {
-        "description": "Composes and submits a plain-text email from the selected Outlook mailbox to the specified recipients. Requires sending to be enabled for that mailbox. A successful response means Microsoft Graph accepted the request for processing. Reuse the same idempotency key and input after a lost response. If the result is uncertain, check Sent Items before attempting another send.",
-        "operationId": "outlook_send_message",
-        "parameters": [
-          {
-            "description": "Explicit Outlook mailbox alias or account ID from inbox_list_accounts, such as outlook:work.",
-            "in": "path",
-            "name": "account",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "bcc": {
-                    "description": "Blind copy recipients as email addresses or Name \u003caddress\u003e.",
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": [
-                      "null",
-                      "array"
-                    ]
-                  },
-                  "cc": {
-                    "description": "Visible copy recipients as email addresses or Name \u003caddress\u003e.",
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": [
-                      "null",
-                      "array"
-                    ]
-                  },
-                  "idempotency_key": {
-                    "description": "Unique key for this send. Reuse it with the same input when retrying.",
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "subject": {
-                    "description": "Subject of the new email.",
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "text": {
-                    "description": "Plain-text body to send from the selected account.",
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "to": {
-                    "description": "Primary recipients as email addresses or Name \u003caddress\u003e.",
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": [
-                      "null",
-                      "array"
-                    ]
-                  }
-                },
-                "required": [
-                  "subject",
-                  "text",
-                  "idempotency_key"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/sendOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Send an Outlook email",
-        "tags": [
-          "outlook"
-        ],
-        "x-effect": "write",
-        "x-scopes": [
-          "outlook:send"
-        ]
-      }
-    },
-    "/v1/outlook/accounts/{account}/messages/{message_id}": {
-      "patch": {
-        "description": "Marks one indexed Outlook message read or unread in the explicitly selected mailbox and updates its local index. Requires mailbox changes to be enabled. For all indexed messages in a conversation use inbox_update_conversations.",
-        "operationId": "outlook_mark_read",
-        "parameters": [
-          {
-            "description": "Explicit Outlook mailbox alias or account ID from inbox_list_accounts.",
-            "in": "path",
-            "name": "account",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "Indexed Outlook message ID in that account, from inbox_get_messages.",
-            "in": "path",
-            "name": "message_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "read": {
-                    "description": "True to mark the message read, false to mark it unread.",
-                    "minLength": 1,
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "read"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/markReadOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Set an Outlook message's read state",
-        "tags": [
-          "outlook"
-        ],
-        "x-effect": "write",
-        "x-scopes": [
-          "outlook:write"
-        ]
-      }
-    },
     "/v1/system/audit": {
       "get": {
         "description": "Lists calls made through Middlebird, newest first: who called which operation with which arguments (secrets redacted), how it ended and how long it took. Filter by clients, tools, outcomes, transports (mcp, http, agent), an agent run, or a time window. Reads Middlebird's local audit log.",
@@ -11663,15 +11462,11 @@
       "name": "echo"
     },
     {
-      "description": "Outlook: Send Outlook mail and mark messages read or unread.",
-      "name": "outlook"
-    },
-    {
       "description": "Inbox: Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=needs_me, or read a contact's history with inbox_get_messages.",
       "name": "inbox"
     },
     {
-      "description": "Email: What only email has, in Gmail: new mail and forwards, drafts, labels, read, star, archive and trash, unsubscribe, Gmail's own search, and HTML or raw source. Read and answer mail with the inbox_* tools.",
+      "description": "Email: Compose mail and change read state in Gmail and Outlook. Gmail also supports forwards, drafts, labels, star, archive and trash, unsubscribe, Gmail's own search, and HTML or raw source. Read and answer mail with the inbox_* tools.",
       "name": "email"
     },
     {
