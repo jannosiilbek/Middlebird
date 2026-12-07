@@ -109,7 +109,7 @@ func accountPrefixes(accounts []string) ([]string, error) {
 		if a == "" || strings.ContainsAny(a, "/:") {
 			return nil, api.NotFound("account %q is not an account from inbox_list_accounts, e.g. whatsapp or gmail:work", a)
 		}
-		out = append(out, mailNetwork+":"+a+"/")
+		out = append(out, mailNetwork+":"+strings.ToLower(a)+"/")
 	}
 	return out, nil
 }

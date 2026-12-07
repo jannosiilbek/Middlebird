@@ -30,7 +30,7 @@ func TestMail(t *testing.T) {
 	relink(t, c)
 	// Keyword search finds the email, the thread is a conversation with Alice,
 	// and my reply counts as mine.
-	out, _, err := c.search(ctx, SearchInput{Query: "invoice", Mode: ModeKeyword, Filters: Filters{Networks: []string{"gmail"}}})
+	out, _, err := c.search(ctx, SearchInput{Query: "invoice", Mode: ModeKeyword, Filters: Filters{Where: Where{Networks: []string{"gmail"}}}})
 	if err != nil || len(out.Results) != 2 {
 		t.Fatalf("search = %+v, %v", out, err)
 	}
@@ -61,6 +61,35 @@ func TestMail(t *testing.T) {
 	for _, st := range c.sem.Spaces(ctx) {
 		if st.ID == "email-meaning" && st.Items != 1 {
 			t.Errorf("email-meaning items = %d, want 1", st.Items)
+		}
+	}
+}
+
+func TestSearchByGmailAlias(t *testing.T) {
+	ctx := t.Context()
+	c := start(t)
+	mail := email.On(c.store)
+	for _, alias := range []string{"work_box", "workxbox"} {
+		account := email.AccountID("gmail", alias)
+		if err := mail.PutAccount(ctx, email.Account{ID: account, Network: "gmail", Alias: alias, Address: alias + "@example.org"}); err != nil {
+			t.Fatal(err)
+		}
+		thread := account + "/ThreadA"
+		if _, err := mail.PutMessage(ctx, email.Message{ID: thread + "/MsgA", ThreadID: thread, AccountID: account, NativeID: "MsgA",
+			From: email.Address{Email: "sender@example.org"}, Subject: "Invoice", Body: "Invoice receipt", Date: t0}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.sem.Update(ctx, "email-meaning"); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{ModeKeyword, ModeSemantic} {
+		for _, account := range []string{"work_box", "WoRk_BoX", "gmail:WoRk_BoX"} {
+			out, _, err := c.search(ctx, SearchInput{Query: "invoice", Mode: mode, Spaces: []string{"email-meaning"},
+				Filters: Filters{Where: Where{Accounts: []string{account}}}})
+			if err != nil || out.Mode != mode || len(out.Results) != 1 || out.Results[0].Message.ID != "gmail:work_box/ThreadA/MsgA" {
+				t.Errorf("%s search with account %q: %+v, %v", mode, account, out, err)
+			}
 		}
 	}
 }
