@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="476" viewBox="0 0 440 476" role="img" aria-labelledby="title description">
+  <title id="title">How Middlebird connects ChatGPT to your conversations</title>
+  <desc id="description">ChatGPT connects through a private MCP tunnel to Middlebird on your Mac. Middlebird keeps a local search index and connects to the Gmail, Slack, WhatsApp, Telegram, Messenger, iMessage and LinkedIn accounts you choose.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #173a2e; }
+    .label { font-size: 19px; font-weight: 600; }
+    .detail { font-size: 16px; }
+    .channel { fill: #faf8f0; stroke: #8d9e8d; }
+    .wire { fill: none; stroke: #7b8b76; stroke-width: 2; }
+  </style>
+  <rect width="440" height="476" rx="20" fill="#eef0e5"/>
+  <!-- Cloud client and private connection -->
+  <rect x="126" y="16" width="188" height="49" rx="24.5" fill="#faf8f0" stroke="#79927d"/>
+  <path d="M151 36h17a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-9l-7 5v-5h-1a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4z" transform="translate(0 -3)" fill="none" stroke="#173a2e" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="185" y="48" font-size="21" font-weight="650">ChatGPT</text>
+  <path d="M220 65v53" class="wire" stroke-dasharray="4 4"/>
+  <text x="233" y="97" class="detail">Private MCP tunnel</text>
+  <!-- The physical boundary of the local computer -->
+  <rect x="87" y="118" width="266" height="103" rx="10" fill="#173a2e"/>
+  <g text-anchor="middle">
+    <text x="220" y="146" class="detail" style="fill:#e2ecda">Your Mac</text>
+    <text x="220" y="180" style="fill:#faf8f0;font:34px Georgia,serif">Middlebird</text>
+    <text x="220" y="205" class="detail" style="fill:#e2ecda">Local search index</text>
+  </g>
+  <path d="M72 225h296l-12 8H84z" fill="#173a2e"/>
+  <!-- Each endpoint branches independently from Middlebird -->
+  <path d="M220 233v200 M202 270h36 M202 323h36 M202 376h36" class="wire"/>
+  <g fill="#9b432f"><circle cx="220" cy="270" r="3.5"/><circle cx="220" cy="323" r="3.5"/><circle cx="220" cy="376" r="3.5"/></g>
+  <g class="channel">
+    <rect x="27" y="251" width="175" height="38" rx="8"/><rect x="238" y="251" width="175" height="38" rx="8"/>
+    <rect x="27" y="304" width="175" height="38" rx="8"/><rect x="238" y="304" width="175" height="38" rx="8"/>
+    <rect x="27" y="357" width="175" height="38" rx="8"/><rect x="238" y="357" width="175" height="38" rx="8"/>
+    <rect x="133" y="416" width="174" height="38" rx="8"/>
+  </g>
+  <g class="label" text-anchor="middle">
+    <text x="114" y="277">Gmail</text><text x="326" y="277">Slack</text>
+    <text x="114" y="330">WhatsApp</text><text x="326" y="330">Telegram</text>
+    <text x="114" y="383">Messenger</text><text x="326" y="383">iMessage</text>
+    <text x="220" y="442">LinkedIn</text>
+  </g>
+</svg>

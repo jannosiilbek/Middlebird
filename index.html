@@ -50,6 +50,9 @@
     .example { font-size: clamp(1.65rem, 2.7vw, 2.55rem); line-height: 1.14; letter-spacing: -.04em; margin: .6rem 0; }
     .case p:last-child { color: var(--muted); max-width: 42ch; }
     .setup { grid-template-columns: .85fr 1.15fr; padding-block: clamp(3rem, 6vw, 5rem); }
+    .architecture { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; padding-block: clamp(3rem, 6vw, 5rem); border-bottom: 1px solid var(--rule); }
+    .architecture h2 { margin-bottom: 1rem; }
+    .architecture img { display: block; width: min(100%, 30rem); height: auto; margin: auto; }
     .setup h2 { max-width: 14ch; margin-bottom: 1rem; }
     .note { min-width: 0; padding: clamp(1.3rem, 3vw, 2.35rem); background: #e8edde; border-radius: .45rem; }
     .note blockquote { font: 1.15rem/1.48 var(--serif); overflow-wrap: anywhere; }
@@ -58,7 +61,7 @@
     .plugin { margin-top: 1rem; font-size: .94rem; }
     footer { border-top: 1px solid var(--ink); padding-block: 1.25rem 2rem; font-size: .9rem; color: var(--muted); }
     @media (max-width: 48rem) {
-      .hero, .setup { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+      .hero, .setup, .architecture { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
       .print { width: min(90%, 28rem); margin: .25rem auto; }
       .cases { grid-template-columns: 1fr; gap: 1.65rem; }
       .case, .case + .case { border: 0; padding: 0; }
@@ -84,6 +87,10 @@
     <section class="cases" aria-label="What you can ask your agent">
       <div class="case"><h2>Find a conversation</h2><p class="example">“What did we promise the client?”</p><p>Ask once. Your agent can search the accounts you connect, even if you’ve forgotten which app you used.</p></div>
       <div class="case"><h2>Follow a conversation</h2><p class="example">“Let me know when they reply.”</p><p>Choose what your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> should follow. Middlebird sends real-time updates when a matching message arrives.</p></div>
+    </section>
+    <section class="architecture" id="how-it-works" aria-labelledby="architecture-title">
+      <div><h2 id="architecture-title">How it works</h2><p class="body-copy">ChatGPT reaches Middlebird through a private tunnel. Middlebird runs on your Mac, keeps the search index there, and connects to the accounts you choose. You can connect several Gmail inboxes and Slack workspaces to the same Mac.</p></div>
+      <img src="architecture.svg" width="440" height="476" alt="ChatGPT connects to Middlebird on your Mac through a private MCP tunnel. Middlebird connects to Gmail, Slack, WhatsApp, Telegram, Messenger, iMessage and LinkedIn.">
     </section>
     <section class="setup" id="setup" aria-labelledby="setup-title">
       <div><h2 id="setup-title">Ask your agent to set it up.</h2><p class="body-copy">Paste the prompt into your agent’s chat on your Mac. You choose the first account and approve access. Your agent handles installation and checks the connection.</p>
