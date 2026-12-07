@@ -52,26 +52,16 @@ func newTasksAPI(ctx context.Context, _ google.Account, hc *http.Client, p *conn
 }
 
 func (a *tasksAPI) Lists(ctx context.Context) ([]*gt.TaskList, error) {
-	return google.AllPages(ctx, a.pace, func(token string) (*gt.TaskLists, error) {
-		c := a.svc.Tasklists.List().MaxResults(pageSize).Context(ctx)
-		if token != "" {
-			c = c.PageToken(token)
-		}
-		return c.Do()
-	}, func(r *gt.TaskLists) ([]*gt.TaskList, string) { return r.Items, r.NextPageToken })
+	c := a.svc.Tasklists.List().MaxResults(pageSize).Context(ctx)
+	return google.AllPages(ctx, a.pace, c.Do, func(r *gt.TaskLists) ([]*gt.TaskList, string) { return r.Items, r.NextPageToken })
 }
 
 func (a *tasksAPI) Tasks(ctx context.Context, listID, updatedMin string) ([]*gt.Task, error) {
-	return google.AllPages(ctx, a.pace, func(token string) (*gt.Tasks, error) {
-		c := a.svc.Tasks.List(listID).MaxResults(pageSize).ShowCompleted(true).ShowHidden(true).Context(ctx)
-		if updatedMin != "" {
-			c = c.UpdatedMin(updatedMin).ShowDeleted(true)
-		}
-		if token != "" {
-			c = c.PageToken(token)
-		}
-		return c.Do()
-	}, func(r *gt.Tasks) ([]*gt.Task, string) { return r.Items, r.NextPageToken })
+	c := a.svc.Tasks.List(listID).MaxResults(pageSize).ShowCompleted(true).ShowHidden(true).Context(ctx)
+	if updatedMin != "" {
+		c = c.UpdatedMin(updatedMin).ShowDeleted(true)
+	}
+	return google.AllPages(ctx, a.pace, c.Do, func(r *gt.Tasks) ([]*gt.Task, string) { return r.Items, r.NextPageToken })
 }
 
 func (a *tasksAPI) Insert(ctx context.Context, listID, parent string, t *gt.Task) (*gt.Task, error) {

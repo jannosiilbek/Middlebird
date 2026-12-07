@@ -1,8 +1,10 @@
 package google
 
 import (
-	"context"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,6 +13,8 @@ import (
 
 	"golang.org/x/oauth2"
 	"google.golang.org/api/googleapi"
+	"google.golang.org/api/option"
+	gt "google.golang.org/api/tasks/v1"
 
 	"github.com/jannosiilbek/Middlebird/internal/secrets"
 )
@@ -103,24 +107,46 @@ func TestRateLimited(t *testing.T) {
 }
 
 func TestAllPages(t *testing.T) {
-	type page struct {
-		items []int
-		next  string
-	}
-	pages := map[string]page{"": {[]int{1, 2}, "b"}, "b": {[]int{3}, ""}}
-	items := func(p page) ([]int, string) { return p.items, p.next }
-	got, err := AllPages(context.Background(), nil, func(token string) (page, error) { return pages[token], nil }, items)
-	if err != nil || len(got) != 3 || got[0] != 1 || got[2] != 3 {
-		t.Errorf("AllPages = %v %v", got, err)
-	}
-	boom := errors.New("boom")
-	_, err = AllPages(context.Background(), nil, func(token string) (page, error) {
-		if token == "b" {
-			return page{}, boom
-		}
-		return pages[token], nil
-	}, items)
-	if !errors.Is(err, boom) {
-		t.Errorf("page 2 error = %v", err)
+	for _, tc := range []struct {
+		name             string
+		secondPageStatus int
+	}{
+		{"all pages", http.StatusOK},
+		{"second page fails", http.StatusNotFound},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				q := r.URL.Query()
+				if q.Get("maxResults") != "17" || q.Get("showDeleted") != "true" {
+					t.Errorf("list parameters changed: %s", r.URL.RawQuery)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch {
+				case !q.Has("pageToken"):
+					_, _ = io.WriteString(w, `{"items":[{"id":"a"}],"nextPageToken":"continue+/="}`)
+				case q.Get("pageToken") == "continue+/=":
+					w.WriteHeader(tc.secondPageStatus)
+					_, _ = io.WriteString(w, `{"items":[{"id":"b"}]}`)
+				default:
+					t.Errorf("unexpected page token: %v", q["pageToken"])
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			defer srv.Close()
+			ctx := t.Context()
+			svc, err := gt.NewService(ctx, option.WithEndpoint(srv.URL+"/"), option.WithHTTPClient(srv.Client()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := svc.Tasks.List("list").MaxResults(17).ShowDeleted(true).Context(ctx)
+			got, err := AllPages(ctx, nil, req.Do, func(r *gt.Tasks) ([]*gt.Task, string) { return r.Items, r.NextPageToken })
+			if tc.secondPageStatus != http.StatusOK {
+				if !IsNotFound(err) || got != nil {
+					t.Errorf("partial list on failure: %v, %v", got, err)
+				}
+			} else if err != nil || len(got) != 2 || got[0].Id != "a" || got[1].Id != "b" {
+				t.Errorf("AllPages = %v, %v", got, err)
+			}
+		})
 	}
 }
