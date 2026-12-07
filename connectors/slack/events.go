@@ -75,15 +75,47 @@ func (c *Connector) ingest(ctx context.Context, data []byte) error {
 	if e.Event.Type == "app_uninstalled" || (e.Event.Type == "tokens_revoked" && slices.Contains(e.Event.Tokens.OAuth, w.User)) {
 		return c.disable(w)
 	}
-	if e.Event.Type != "message" || !slices.Contains(w.Channels, e.Event.Channel) {
+	if e.Event.Type != "message" || !channelID.MatchString(e.Event.Channel) {
 		return nil
 	}
 	for _, a := range e.Authorizations {
 		if a.Team == w.Team && !a.Bot && a.User == w.User {
+			if !w.AllConversations {
+				if !slices.Contains(w.Channels, e.Event.Channel) {
+					return nil
+				}
+			} else {
+				ok, err := c.memberAtEvent(w, e.Event)
+				if err != nil || !ok {
+					return err
+				}
+			}
 			return c.record(ctx, w, e.Event, true)
 		}
 	}
 	return nil
+}
+
+// Keep a new channel's first event retryable until discovery has checked
+// membership after it arrived. Other installations never trigger this lookup.
+func (c *Connector) memberAtEvent(w workspace, event message) (bool, error) {
+	v, ok := c.memberships.Load(w.Team)
+	if ok {
+		s := v.(*memberSnapshot)
+		if s.user == w.User && s.app == w.AppID && time.Since(s.checked) < 3*time.Minute {
+			if _, found := slices.BinarySearch(s.channels, event.Channel); found {
+				return true, nil
+			}
+			ts, valid := timestamp(event.EventTS)
+			if !valid {
+				ts, valid = timestamp(event.TS)
+			}
+			if !valid || !ts.After(s.checked) {
+				return false, nil
+			}
+		}
+	}
+	return false, errors.New("awaiting Slack membership refresh")
 }
 
 func (c *Connector) record(ctx context.Context, w workspace, event message, live bool) error {

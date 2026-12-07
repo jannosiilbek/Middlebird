@@ -21,13 +21,16 @@ import (
 const desktopAddr = "127.0.0.1:18674"
 
 // Login grants user scopes for a single workspace. The callback never prints tokens.
-func Login(ctx context.Context, dir string, s secrets.Store, channels []string, write bool, out io.Writer, open func(string) error) error {
-	return login(ctx, dir, s, channels, write, out, open, desktopAddr, "https://slack.com/api/")
+func Login(ctx context.Context, dir string, s secrets.Store, channels []string, all, write bool, out io.Writer, open func(string) error) error {
+	return login(ctx, dir, s, channels, all, write, out, open, desktopAddr, "https://slack.com/api/")
 }
 
-func login(ctx context.Context, dir string, s secrets.Store, channels []string, write bool, out io.Writer, open func(string) error, addr, endpoint string) error {
-	if len(channels) == 0 || len(channels) > 32 {
-		return errors.New("select 1 to 32 Slack conversation IDs with --channel")
+func login(ctx context.Context, dir string, s secrets.Store, channels []string, all, write bool, out io.Writer, open func(string) error, addr, endpoint string) error {
+	if all && len(channels) > 0 {
+		return errors.New("choose --all-conversations or --channel")
+	}
+	if !all && (len(channels) == 0 || len(channels) > 32) {
+		return errors.New("choose --all-conversations or select 1 to 32 Slack conversation IDs with --channel")
 	}
 	for _, ch := range channels {
 		if !channelID.MatchString(ch) {
@@ -47,6 +50,9 @@ func login(ctx context.Context, dir string, s secrets.Store, channels []string, 
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	scopes := []string{"channels:history", "groups:history", "im:history", "mpim:history"}
+	if all {
+		scopes = append(scopes, "channels:read", "groups:read", "im:read", "mpim:read")
+	}
 	if write {
 		scopes = append(scopes, "chat:write")
 	}
@@ -111,13 +117,13 @@ func login(ctx context.Context, dir string, s secrets.Store, channels []string, 
 			return fmt.Errorf("missing Slack user scope %s", scope)
 		}
 	}
-	w := workspace{AllowSend: write, Team: resp.Team.ID, Name: resp.Team.Name, User: user.ID, AppID: resp.AppID, ClientID: app.ClientID, Token: user.AccessToken, Refresh: user.RefreshToken, Scope: user.Scope, Channels: channels}
+	w := workspace{AllConversations: all, AllowSend: write, Team: resp.Team.ID, Name: resp.Team.Name, User: user.ID, AppID: resp.AppID, ClientID: app.ClientID, Token: user.AccessToken, Refresh: user.RefreshToken, Scope: user.Scope, Channels: channels}
 	if user.ExpiresIn > 0 {
 		w.Expires = time.Now().Add(time.Duration(user.ExpiresIn) * time.Second)
 	}
 	if err := saveLogin(dir, s, w); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "Connected %s (%s) as %s for %d selected conversations.\n", w.Name, w.account(), w.User, len(channels))
+	_, err = fmt.Fprintf(out, "Connected %s (%s) as %s for %s.\n", w.Name, w.account(), w.User, w.coverage())
 	return err
 }

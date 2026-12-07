@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -31,6 +32,7 @@ type Connector struct {
 	lock            *flock.Lock
 	socket, history connector.Background
 	online          atomic.Bool
+	memberships     sync.Map // team ID to immutable *memberSnapshot
 	client          func(workspace) *sdk.Client
 }
 
@@ -45,7 +47,7 @@ func New() *Connector {
 
 // Manifest describes the Slack source.
 func (*Connector) Manifest() connector.Manifest {
-	return connector.Manifest{ID: ID, Title: "Slack", Version: "0.1.0", Description: "Selected Slack conversations across authorized workspaces, read and answered as the signed-in member.", Capabilities: []string{"read", "send"}}
+	return connector.Manifest{ID: ID, Title: "Slack", Version: "0.1.0", Description: "Slack conversations across authorized workspaces, read and answered as the signed-in member.", Capabilities: []string{"read", "send"}}
 }
 
 // Start opens the index and starts Socket Mode and history catch-up.
@@ -121,9 +123,9 @@ func (c *Connector) AccountIdentity(_ context.Context, id string) (messaging.Acc
 		return messaging.AccountStatus{}, err
 	}
 	state := sources.AccountOK
-	detail := fmt.Sprintf("%d selected conversations; read only", len(w.Channels))
+	detail := w.coverage() + "; read only"
 	if w.writable() {
-		detail = fmt.Sprintf("%d selected conversations; replies as %s", len(w.Channels), w.User)
+		detail = w.coverage() + "; replies as " + w.User
 	}
 	if !c.online.Load() {
 		state = sources.AccountStarting
@@ -202,7 +204,14 @@ func (c *Connector) send(ctx context.Context, req messaging.SendRequest) (messag
 	if err != nil {
 		return messaging.Message{}, err
 	}
-	if !w.writable() || !slices.Contains(w.Channels, channel) {
+	if !w.writable() {
+		return messaging.Message{}, api.PermissionDenied("this Slack workspace has not authorized replies")
+	}
+	channels, err := c.conversationIDs(ctx, w)
+	if err != nil {
+		return messaging.Message{}, err
+	}
+	if !slices.Contains(channels, channel) {
 		return messaging.Message{}, api.PermissionDenied("this Slack workspace has not authorized sending to this conversation")
 	}
 	options := []sdk.MsgOption{sdk.MsgOptionText(req.Text, true), sdk.MsgOptionDisableLinkUnfurl(), sdk.MsgOptionDisableMediaUnfurl()}

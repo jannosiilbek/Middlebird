@@ -26,15 +26,17 @@ func newSlackCmd(f *rootFlags) *cobra.Command {
 	setup.Flags().StringVar(&client, "client-id", "", "Slack app Client ID")
 	_ = setup.MarkFlagRequired("client-id")
 	var channels []string
-	var write bool
-	login := &cobra.Command{Use: "login", Short: "Authorize a workspace and select conversations by Slack ID", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+	var write, all bool
+	login := &cobra.Command{Use: "login", Short: "Authorize a workspace as yourself and choose which conversations to follow", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		dir, err := connectorDir(f, slack.ID)
 		if err != nil {
 			return err
 		}
-		return slack.Login(cmd.Context(), dir, keychainOf(dir), channels, write, cmd.OutOrStdout(), func(u string) error { return openSlackConsent(cmd.Context(), u) })
+		return slack.Login(cmd.Context(), dir, keychainOf(dir), channels, all, write, cmd.OutOrStdout(), func(u string) error { return openSlackConsent(cmd.Context(), u) })
 	}}
 	login.Flags().StringSliceVar(&channels, "channel", nil, "Slack conversation ID(s), e.g. C123,D456")
+	login.Flags().BoolVar(&all, "all-conversations", false, "follow the signed-in member's channels, direct messages and group DMs in this workspace")
+	login.MarkFlagsMutuallyExclusive("channel", "all-conversations")
 	login.Flags().BoolVar(&write, "allow-send", false, "request permission to send text as your user")
 	logout := &cobra.Command{Use: "logout TEAM_ID", Short: "Disconnect one workspace and delete its local message index (stop serve first)", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		dir, err := connectorDir(f, slack.ID)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/jannosiilbek/Middlebird/internal/clock"
@@ -60,6 +61,47 @@ func (c *Connector) page(ctx context.Context, w workspace, channel string) error
 	return c.net.Store.SetMeta(ctx, key, string(data))
 }
 
+type memberSnapshot struct {
+	user, app string
+	checked   time.Time
+	channels  []string // sorted; only published after a complete enumeration
+}
+
+// conversationIDs returns the selection or the current memberships of this
+// installation's user. Do not query another user or use an app-level token.
+func (c *Connector) conversationIDs(ctx context.Context, w workspace) ([]string, error) {
+	if !w.AllConversations {
+		return w.Channels, nil
+	}
+	client := c.client(w)
+	params := &sdk.GetConversationsForUserParameters{Limit: 200, ExcludeArchived: true, Types: []string{"public_channel", "private_channel", "im", "mpim"}}
+	var ids []string
+	seen := map[string]bool{}
+	for {
+		page, next, err := client.GetConversationsForUserContext(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		for _, ch := range page {
+			if channelID.MatchString(ch.ID) && !ch.IsArchived {
+				ids = append(ids, ch.ID)
+			}
+		}
+		if next == "" {
+			slices.Sort(ids)
+			return slices.Compact(ids), nil
+		}
+		if seen[next] {
+			return nil, errors.New("repeated Slack membership cursor")
+		}
+		seen[next] = true
+		params.Cursor = next
+		if !pause(ctx, 1250*time.Millisecond) {
+			return nil, ctx.Err()
+		}
+	}
+}
+
 func (c *Connector) reconcile(ctx context.Context) {
 	type budget struct {
 		next    time.Time
@@ -77,15 +119,22 @@ func (c *Connector) reconcile(ctx context.Context) {
 				continue
 			}
 			w, err := authorized(ctx, c.dir, c.keys, team)
-			if err == nil && len(w.Channels) > 0 {
-				err = c.page(ctx, w, w.Channels[b.channel%len(w.Channels)])
+			if err == nil {
+				var ids []string
+				ids, err = c.conversationIDs(ctx, w)
+				if err == nil && w.AllConversations {
+					c.memberships.Store(w.Team, &memberSnapshot{user: w.User, app: w.AppID, checked: time.Now(), channels: ids})
+				}
+				if err == nil && len(ids) > 0 {
+					err = c.page(ctx, w, ids[b.channel%len(ids)])
+					b.channel++
+				}
 				var rejected sdk.SlackErrorResponse
 				if errors.As(err, &rejected) && (rejected.Err == "token_revoked" || rejected.Err == "invalid_auth" || rejected.Err == "account_inactive") {
 					if e := c.disable(w); e != nil {
 						c.log.Warn("Slack authorization invalidation deferred", "workspace", team)
 					}
 				}
-				b.channel++
 			}
 			delay := time.Minute + time.Second
 			var limit *sdk.RateLimitedError

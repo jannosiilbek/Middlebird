@@ -30,12 +30,20 @@ var userID = regexp.MustCompile("^[UW][A-Z0-9]{1,63}$")
 
 type settings struct{ ClientID, AppToken string }
 type workspace struct {
+	AllConversations                  bool // False for existing, explicitly selected workspaces.
 	AllowSend                         bool
 	Disabled                          bool
 	Team, User, Name, AppID, ClientID string
 	Channels                          []string
 	Token, Refresh, Scope             string
 	Expires                           time.Time
+}
+
+func (w workspace) coverage() string {
+	if w.AllConversations {
+		return "all conversations this member belongs to"
+	}
+	return fmt.Sprintf("%d selected conversations", len(w.Channels))
 }
 
 func (w workspace) account() string { return ID + ":" + w.Team }
@@ -124,7 +132,10 @@ func saveLogin(dir string, s secrets.Store, w workspace) error {
 	if err != nil && !errors.Is(err, secrets.ErrNotFound) {
 		return err
 	}
-	if err == nil {
+	if err == nil && !w.AllConversations {
+		if old.AllConversations {
+			return errors.New("disconnect and clear the workspace before narrowing its conversation coverage")
+		}
 		for _, ch := range old.Channels {
 			if !slices.Contains(w.Channels, ch) {
 				return errors.New("disconnect and clear the workspace before narrowing its selected conversations")
