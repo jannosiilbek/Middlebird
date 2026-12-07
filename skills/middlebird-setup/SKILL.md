@@ -42,6 +42,8 @@ middlebird service status
 curl -fsS http://127.0.0.1:7777/healthz
 ```
 
+For a branded macOS privacy-settings entry, run `make macos-app` in the checkout and install the service with `bin/Middlebird.app/Contents/MacOS/middlebird service install`. Select `bin/Middlebird.app` in Full Disk Access. Rebuild that bundle with `make macos-app` for updates.
+
 Keep the default loopback listener. The LaunchAgent runs in the user's login session. Remote access needs the Mac awake and connected.
 
 ## Connect the agent

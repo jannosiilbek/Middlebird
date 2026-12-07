@@ -10,7 +10,7 @@ endif
 SIGN_KEYCHAIN ?= $(if $(MIDDLEBIRD_SIGN_KEYCHAIN),$(MIDDLEBIRD_SIGN_KEYCHAIN),$(HOME)/.middlebird/codesign.keychain-db)
 SIGN_ID := Middlebird Local Code Signing
 
-.PHONY: all build install mcpb sign-setup test e2e sim lint vuln docs check clean
+.PHONY: all build macos-app install mcpb sign-setup test e2e sim lint vuln docs check clean
 
 all: check build
 
@@ -28,6 +28,10 @@ build:
 		echo "note: bin/middlebird is ad-hoc signed; run \`make sign-setup\` once so macOS permissions survive rebuilds"; \
 	fi
 	mv -f bin/middlebird.new bin/middlebird
+
+# AppKit uses the bundle icon in Finder and privacy settings.
+macos-app: build
+	python3 packaging/macos/bundle.py bin/middlebird "$(SIGN_KEYCHAIN)" "$(SIGN_ID)"
 
 # Puts `middlebird` on PATH as a symlink to bin/middlebird, so rebuilds need no
 # reinstall and macOS permissions stay with bin/middlebird.
