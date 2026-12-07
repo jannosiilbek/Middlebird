@@ -40,9 +40,6 @@ func worldSteps(sc stepper) {
 	sc.Step(`^(\w[\w ]*?) works at (.+)$`, func(ctx context.Context, name, org string) error {
 		return current(ctx).describe(name, func(p *sim.Person) { p.Org = org })
 	})
-	sc.Step(`^(\w[\w ]*?) is an automated sender$`, func(ctx context.Context, name string) error {
-		return current(ctx).describe(name, func(p *sim.Person) { p.Automated = true })
-	})
 
 	// History: what was said before Middlebird starts.
 	sc.Step(`^(\w[\w ]*?) wrote(?: to `+whoRe+`)? on (\S+)(?: about "([^"]*)")? (\d+ \w+) ago: "([^"]*)"$`, func(ctx context.Context, name, who, on, subject, when, text string) error {

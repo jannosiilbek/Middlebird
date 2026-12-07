@@ -7,26 +7,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"reflect"
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/jannosiilbek/Middlebird/internal/gateway"
 )
-
-// Run the production StdioTransport on real subprocess pipes, isolated from the
-// test runner's own stdin/stdout. Only the loopback fixture accepts this bearer.
-func TestEventProxyProcess(t *testing.T) {
-	endpoint := os.Getenv("MIDDLEBIRD_TEST_EVENT_PROXY")
-	if endpoint == "" {
-		return
-	}
-	if err := gateway.RunStdioProxy(t.Context(), gateway.ProxyOptions{Endpoint: endpoint, Token: "fixture-token"}); err != nil {
-		t.Fatal(err)
-	}
-}
 
 func TestStdioEventBridge(t *testing.T) {
 	for _, name := range []string{"inbox.message.created", "inbox.message.tag_added"} {
@@ -151,8 +136,7 @@ func testStdioEventBridge(t *testing.T, initiallyEnabled bool, name string) {
 
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestEventProxyProcess$")
-	cmd.Env = append(os.Environ(), "MIDDLEBIRD_TEST_EVENT_PROXY="+fixture.URL)
+	cmd := stdioProxyCommand(ctx, fixture.URL, "fixture-token")
 	input, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)

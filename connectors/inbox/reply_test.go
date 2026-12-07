@@ -2,6 +2,7 @@ package inbox
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -155,5 +156,35 @@ func TestListAccounts(t *testing.T) {
 	}
 	if _, _, err := c.listAccounts(ctx, ListAccountsInput{Networks: []string{"gmail"}}); err == nil {
 		t.Error("listed a network the token may not read")
+	}
+}
+
+type acceptedOutlook struct{ fakeNetwork }
+
+func (*acceptedOutlook) Name() string { return "outlook" }
+func (*acceptedOutlook) Reply(_ context.Context, req messaging.ReplyRequest) (messaging.ReplyResult, error) {
+	return messaging.ReplyResult{Accepted: true, Duplicate: req.IdempotencyKey == "duplicate", Summary: "Accepted by Outlook."}, nil
+}
+
+func TestReplyReturnsAsyncAcceptanceWithoutMessage(t *testing.T) {
+	n := &acceptedOutlook{}
+	messaging.Networks.Register(n)
+	t.Cleanup(func() { messaging.Networks.Unregister(n) })
+	op := New().replyOp()
+	call := api.Call{Op: &op, Owner: ID, Caller: api.Caller{Scopes: []string{"outlook:send"}}, Args: json.RawMessage(`{"conversation_id":"outlook:work/th","text":"fixture","idempotency_key":"duplicate"}`)}
+	raw, _, err := new(api.Invoker).Invoke(t.Context(), call)
+	var out map[string]any
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := out["message"]; ok || out["accepted"] != true || out["duplicate"] != true {
+		t.Fatalf("asynchronous reply: %s", raw)
+	}
+	call.Caller.Scopes = []string{"gmail:send"}
+	if _, _, err := new(api.Invoker).Invoke(t.Context(), call); api.KindOf(err) != api.KindDenied {
+		t.Fatalf("Gmail scope sending via Outlook: %v", err)
 	}
 }

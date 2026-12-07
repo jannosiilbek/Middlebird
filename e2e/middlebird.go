@@ -293,16 +293,14 @@ func asAPIError(err error) (*apiError, bool) {
 }
 
 // keep lists the files a failed scenario leaves for debugging.
-var keep = []string{"world.yaml", "middlebird.log", "outbox.json", "llm-calls.json", "screen.png"}
+var keep = []string{"world.yaml", "middlebird.log", "outbox.json"}
 
-// snapshot saves the simulation's outbox and model calls next to the log.
+// snapshot saves the simulation's outbox next to the log.
 func (g *middlebird) snapshot(ctx context.Context) {
-	for name, path := range map[string]string{"outbox.json": "outbox", "llm-calls.json": "llm/calls"} {
-		var v any
-		if err := g.sim(ctx, http.MethodGet, path, nil, &v); err == nil {
-			b, _ := json.MarshalIndent(v, "", "  ")
-			_ = os.WriteFile(filepath.Join(g.dir, name), b, 0o600)
-		}
+	var v any
+	if err := g.sim(ctx, http.MethodGet, "outbox", nil, &v); err == nil {
+		b, _ := json.MarshalIndent(v, "", "  ")
+		_ = os.WriteFile(filepath.Join(g.dir, "outbox.json"), b, 0o600)
 	}
 }
 

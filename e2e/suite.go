@@ -8,21 +8,18 @@ import (
 	"path/filepath"
 
 	"github.com/cucumber/godog"
-
-	"github.com/jannosiilbek/Middlebird/internal/sim"
 )
 
 // suite is what every scenario shares: the middlebird binary under test, where
-// scenarios leave their files, and the shared scripted answers.
+// scenarios leave their files.
 type suite struct {
-	root    string // the e2e directory
-	bin     string
-	out     string
-	answers []sim.Answer
+	root string // the e2e directory
+	bin  string
+	out  string
 }
 
 // newSuite builds middlebird into a temporary directory (never bin/middlebird, the
-// binary a live service may run) and loads the shared fixtures.
+// binary a live service may run).
 func newSuite(ctx context.Context, root string) (*suite, func(), error) {
 	tmp, err := os.MkdirTemp("", "middlebird-e2e-")
 	if err != nil {
@@ -41,10 +38,6 @@ func newSuite(ctx context.Context, root string) (*suite, func(), error) {
 		done()
 		return nil, nil, err
 	}
-	if s.answers, err = sim.LoadAnswers(filepath.Join(root, "fixtures", "llm.yaml")); err != nil {
-		done()
-		return nil, nil, err
-	}
 	return s, done, nil
 }
 
@@ -53,7 +46,7 @@ type scenarioKey struct{}
 func current(ctx context.Context) *scenario { return ctx.Value(scenarioKey{}).(*scenario) }
 
 // initScenario registers the steps and the per-scenario lifecycle: a
-// fresh world before, and after it Middlebird stopped, strict-model and log
+// fresh world before, and after it Middlebird stopped, action and log
 // checks, and the scenario's files removed (kept under out/ on failure).
 func (s *suite) initScenario(sc *godog.ScenarioContext) {
 	sc.Before(func(ctx context.Context, p *godog.Scenario) (context.Context, error) {
@@ -70,7 +63,7 @@ func (s *suite) initScenario(sc *godog.ScenarioContext) {
 		}
 		if st.g != nil {
 			if err == nil {
-				err = st.strict(ctx)
+				err = st.strict()
 			}
 			st.g.snapshot(ctx)
 			st.g.stop()
@@ -88,4 +81,4 @@ func (s *suite) initScenario(sc *godog.ScenarioContext) {
 type stepper interface{ Step(expr, stepFunc any) }
 
 // steps register every step, a file of them each.
-var steps = []func(stepper){worldSteps, inboxSteps, agentSteps, appSteps}
+var steps = []func(stepper){worldSteps, inboxSteps, appSteps}

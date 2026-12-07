@@ -74,7 +74,7 @@ type SearchOutput struct {
 type FindSimilarInput struct {
 	MessageID      string   `json:"message_id" jsonschema:"A message ID from any search or listing."`
 	Space          string   `json:"space,omitempty" jsonschema:"Embedding space to compare in. Omit for the first default space."`
-	Networks       []string `json:"sources,omitempty" jsonschema:"Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read."`
+	Networks       []string `json:"sources,omitempty" jsonschema:"Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read."`
 	OtherChatsOnly bool     `json:"other_chats_only,omitempty" jsonschema:"Leave out the message's own conversation, to find the same topic elsewhere."`
 	Limit          int      `json:"limit,omitempty" jsonschema:"Maximum results, 1 to 50. Default 10."`
 }

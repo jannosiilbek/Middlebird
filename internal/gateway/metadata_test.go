@@ -47,6 +47,12 @@ func TestMetadata(t *testing.T) {
 		t.Fatalf("expected the combined server plus at least one connector, got %d", len(descs))
 	}
 
+	for _, op := range g.Operations() {
+		want := append([]string{op.Scope}, op.AnyOf...)
+		if got := descs[0].Scopes[op.Name]; !slices.Equal(got, want) {
+			t.Errorf("%s documents scopes %v, want %v", op.Name, got, want)
+		}
+	}
 	toolOwner := map[string]string{}
 	connectors := map[string]bool{}
 	for _, d := range descs {
@@ -127,6 +133,18 @@ func lintServer(t *testing.T, d gateway.ServerDescription) {
 	}
 }
 
+func lintScopes(t *testing.T, scopes []string) {
+	t.Helper()
+	if len(scopes) == 0 {
+		t.Fatal("missing discovery scopes")
+	}
+	for _, scope := range scopes {
+		if !scopeRE.MatchString(scope) {
+			t.Errorf("invalid scope %q", scope)
+		}
+	}
+}
+
 func lintTool(t *testing.T, d gateway.ServerDescription, tool *mcp.Tool) {
 	if !snakeCase.MatchString(tool.Name) {
 		t.Errorf("name %q is not snake_case", tool.Name)
@@ -146,9 +164,7 @@ func lintTool(t *testing.T, d gateway.ServerDescription, tool *mcp.Tool) {
 	if len(tool.Description) < minToolDescription {
 		t.Errorf("description too short (%d < %d chars): %q", len(tool.Description), minToolDescription, tool.Description)
 	}
-	if !scopeRE.MatchString(d.Scopes[tool.Name]) {
-		t.Errorf("scope %q is not of the form <connector>:<access>", d.Scopes[tool.Name])
-	}
+	lintScopes(t, d.Scopes[tool.Name])
 
 	if a := tool.Annotations; a == nil {
 		t.Error("missing annotations")
@@ -198,9 +214,7 @@ func lintResource(t *testing.T, d gateway.ServerDescription, r *mcp.Resource) {
 	if r.MIMEType == "" {
 		t.Error("missing mimeType")
 	}
-	if !scopeRE.MatchString(d.Scopes[r.URI]) {
-		t.Errorf("scope %q is not of the form <connector>:<access>", d.Scopes[r.URI])
-	}
+	lintScopes(t, d.Scopes[r.URI])
 }
 
 // lintSchema checks that a schema is an object and every property, at any
@@ -252,9 +266,7 @@ func lintTemplate(t *testing.T, d gateway.ServerDescription, rt *mcp.ResourceTem
 	if rt.MIMEType == "" {
 		t.Error("missing mimeType")
 	}
-	if !scopeRE.MatchString(d.Scopes[rt.URITemplate]) {
-		t.Errorf("scope %q is not of the form <connector>:<access>", d.Scopes[rt.URITemplate])
-	}
+	lintScopes(t, d.Scopes[rt.URITemplate])
 }
 
 // fieldDescriptions returns the description of every property in a JSON

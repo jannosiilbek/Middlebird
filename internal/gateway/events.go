@@ -219,7 +219,7 @@ func (g *Gateway) eventsHandler(w http.ResponseWriter, req *http.Request) {
 func (g *Gateway) domainsOf(caller api.Caller) map[string]bool {
 	out := map[string]bool{}
 	for _, r := range g.ops {
-		if !out[r.owner] && g.allowsKey(caller, r.op.Name) {
+		if !out[r.owner] && r.op.Allows(caller) {
 			out[r.owner] = true
 		}
 	}

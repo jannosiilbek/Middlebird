@@ -1,6 +1,9 @@
 package messaging
 
-import "context"
+import (
+	"context"
+	"slices"
+)
 
 // Each receipt records the first positive evidence that an indexed message arrived.
 // Historical imports never call RecordArrival. The message sequence survives edits.
@@ -91,9 +94,12 @@ func receiptQuery(after, head int64, f ArrivalFilter) (string, []any) {
 	query := `SELECT a.seq,a.event_id,a.observed,` + stamp + ` AS ts,m.conversation_id,m.id,m.sender_id,a.tag_ids,` + facts + ` AS facts
  FROM ` + table + ` a JOIN messages m ON m.seq=a.message_seq JOIN conversations c ON c.id=m.conversation_id
  WHERE a.seq>? AND a.seq<=? AND a.owner=? AND c.network=?
- AND (? != 'gmail' OR EXISTS(SELECT 1 FROM email_messages em WHERE em.id=m.id AND em.account_id=?))
  AND ` + stamp + `>=? AND ` + fromOthers + ` AND ` + notDraft
-	args := []any{after, head, f.Owner, network, network, f.Account, f.Started / 1000 * 1000}
+	args := []any{after, head, f.Owner, network, f.Started / 1000 * 1000}
+	if slices.Contains(EmailNetworks, network) {
+		query += " AND EXISTS(SELECT 1 FROM email_messages em WHERE em.id=m.id AND em.account_id=?)"
+		args = append(args, f.Account)
+	}
 	if network == "slack" {
 		query += " AND substr(c.id,1,length(?))=?"
 		args = append(args, f.Account+"/", f.Account+"/")

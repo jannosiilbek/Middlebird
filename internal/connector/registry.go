@@ -16,6 +16,9 @@ import (
 
 var idRE = regexp.MustCompile(`^[a-z][a-z0-9]*$`)
 
+// ValidID reports whether id can name a connector and its MCP endpoint.
+func ValidID(id string) bool { return idRE.MatchString(id) }
+
 // Registry holds connectors and supervises their lifecycle.
 type Registry struct {
 	mu         sync.Mutex
@@ -32,7 +35,7 @@ func NewRegistry() *Registry {
 // Register adds c. IDs must be unique, lowercase and alphanumeric.
 func (r *Registry) Register(c Connector) error {
 	id := c.Manifest().ID
-	if !idRE.MatchString(id) {
+	if !ValidID(id) {
 		return fmt.Errorf("invalid connector id %q", id)
 	}
 	r.mu.Lock()

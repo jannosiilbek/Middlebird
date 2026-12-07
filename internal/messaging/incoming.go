@@ -13,10 +13,6 @@ import (
 	"github.com/jannosiilbek/Middlebird/internal/sqlindex"
 )
 
-// Messages as they come in, for code that reads each one once (the
-// attention connector): what arrived after a cursor, how far the index
-// got, what the user left unanswered and the facts a filter decides on.
-
 // Arrival is a message as the index received it.
 type Arrival struct {
 	// Seq is the message's place in the order the index received messages,
@@ -112,10 +108,7 @@ func (s *Store) Unanswered(ctx context.Context, since time.Time, per int) ([]Arr
 // MessageFacts); no person has it.
 const TierNone = "none"
 
-// MessageFacts is a message with what a filter decides on (the attention
-// connector's): where it is, who sent it and whether they read replies,
-// and for email its subject and labels. Its FromMe is also true for a
-// message from one of the user's handles.
+// MessageFacts describes a message, its sender and its conversation for index queries.
 type MessageFacts struct {
 	Message
 	// Network is the conversation's network; Account is the account it is

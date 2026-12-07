@@ -9,13 +9,11 @@ import (
 	"sync"
 	"time"
 
-	agentsconn "github.com/jannosiilbek/Middlebird/connectors/agents"
 	"github.com/jannosiilbek/Middlebird/connectors/gcal"
 	"github.com/jannosiilbek/Middlebird/connectors/gcontacts"
 	"github.com/jannosiilbek/Middlebird/connectors/gmail"
 	"github.com/jannosiilbek/Middlebird/connectors/gtasks"
 	"github.com/jannosiilbek/Middlebird/connectors/inbox"
-	"github.com/jannosiilbek/Middlebird/internal/agents"
 	"github.com/jannosiilbek/Middlebird/internal/clock"
 	"github.com/jannosiilbek/Middlebird/internal/connector"
 	"github.com/jannosiilbek/Middlebird/internal/google/googlefake"
@@ -29,7 +27,6 @@ type Sim struct {
 	World   *World
 	Clock   *clock.Manual
 	Secrets *secrets.Memory
-	Model   *Model
 
 	// settling serializes Settle: one moves the clock at a time.
 	settling sync.Mutex
@@ -40,7 +37,7 @@ type Sim struct {
 	effects []Effect
 	faults  []*Fault
 
-	progress func(context.Context) (string, bool)
+	progress func(context.Context) string
 }
 
 // New returns the simulation of world w. Its clock starts at w.Now and
@@ -49,10 +46,6 @@ type Sim struct {
 func New(w *World) (*Sim, error) {
 	s := &Sim{World: w, Clock: clock.NewManual(w.Now), Secrets: secrets.NewMemory(), chats: map[string]*Chat{}, google: map[string]*googleAccount{}}
 	clock.Use(s.Clock)
-	s.Model = NewModel(w, s.Clock)
-	if err := s.Model.Add(w.LLM...); err != nil {
-		return nil, err
-	}
 	if err := s.seedGoogle(); err != nil {
 		return nil, err
 	}
@@ -61,8 +54,7 @@ func New(w *World) (*Sim, error) {
 
 // Wire plugs a connector into the simulation (see connectors.Wire): chat
 // networks are replaced by Chat, the Google connectors get fake accounts
-// (see googleAccount), the inbox the
-// hash embedder and the agents the scripted model. Middlebird's own connectors
+// (see googleAccount), the inbox a hash embedder. Middlebird's own connectors
 // run as they are. Any other connector reaches the outside world, so the
 // simulation refuses to run it: Wire panics, at startup.
 func (s *Sim) Wire(c connector.Connector) connector.Connector {
@@ -84,8 +76,7 @@ func (s *Sim) Wire(c connector.Connector) connector.Connector {
 		return c.UseFakes(func(alias string) *gcontacts.Fake { return s.google[alias].contacts })
 	case *inbox.Connector:
 		return c.UseEmbedder(func(messaging.SpaceConfig) messaging.Embedder { return messaging.HashEmbedder{} })
-	case *agentsconn.Connector:
-		return c.UseModel(agents.Simulated(s.Model))
+
 	}
 	if slices.Contains(Internal, id) {
 		return c
@@ -98,12 +89,10 @@ func (s *Sim) Wire(c connector.Connector) connector.Connector {
 
 // Internal are the connectors that only work on Middlebird's own data, which
 // run in the simulation as they are.
-var Internal = []string{"echo", "email", "todo", "calendar", "contacts", "attention"}
+var Internal = []string{"echo", "email", "todo", "calendar", "contacts"}
 
-// Unsimulated are the connectors the simulation has no fake for: Apple's
-// apps, which Middlebird reaches through macOS. It runs them switched off (see
-// Off).
-var Unsimulated = []string{"reminders", "applecal", "applecontacts", "slack"}
+// Unsimulated connectors stay off in a simulated world (see Off).
+var Unsimulated = []string{"reminders", "applecal", "applecontacts", "slack", "outlook"}
 
 // Effect is something Middlebird did on a network: a message sent, a
 // conversation marked read or unread, archived or moved out of it; or on

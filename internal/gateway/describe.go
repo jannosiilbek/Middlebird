@@ -19,8 +19,8 @@ type ServerDescription struct {
 	Resources    []*mcp.Resource
 	Templates    []*mcp.ResourceTemplate
 	// Scopes maps tool names, resource URIs and URI templates to their
-	// required scope.
-	Scopes map[string]string
+	// accepted scopes. Any one grants discovery; individual targets may require additional checks.
+	Scopes map[string][]string
 }
 
 // Describe connects an in-memory client to every server and returns what it
@@ -46,7 +46,7 @@ func (g *Gateway) describe(ctx context.Context, id string) (ServerDescription, e
 	defer closeFn()
 
 	init := cs.InitializeResult()
-	d := ServerDescription{ConnectorID: id, Path: "/mcp", Info: init.ServerInfo, Instructions: init.Instructions, Scopes: map[string]string{}}
+	d := ServerDescription{ConnectorID: id, Path: "/mcp", Info: init.ServerInfo, Instructions: init.Instructions, Scopes: map[string][]string{}}
 	if id != "" {
 		d.Path = "/mcp/" + id
 	}
@@ -55,21 +55,21 @@ func (g *Gateway) describe(ctx context.Context, id string) (ServerDescription, e
 			return d, err
 		}
 		d.Tools = append(d.Tools, t)
-		d.Scopes[t.Name] = g.scopes[t.Name]
+		d.Scopes[t.Name] = g.registrations[t.Name].scopes()
 	}
 	for r, err := range cs.Resources(ctx, nil) {
 		if err != nil {
 			return d, err
 		}
 		d.Resources = append(d.Resources, r)
-		d.Scopes[r.URI] = g.scopes[r.URI]
+		d.Scopes[r.URI] = g.registrations[r.URI].scopes()
 	}
 	for rt, err := range cs.ResourceTemplates(ctx, nil) {
 		if err != nil {
 			return d, err
 		}
 		d.Templates = append(d.Templates, rt)
-		d.Scopes[rt.URITemplate] = g.scopes[rt.URITemplate]
+		d.Scopes[rt.URITemplate] = g.registrations[rt.URITemplate].scopes()
 	}
 	return d, nil
 }

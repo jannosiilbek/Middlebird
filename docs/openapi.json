@@ -13,196 +13,6 @@
       }
     },
     "schemas": {
-      "AgentInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "corrections": {
-            "description": "The kinds of correction of its work it learns from, which clients record with agents_create_example; empty when it learns from none.",
-            "items": {
-              "$ref": "#/components/schemas/CorrectionInfo"
-            },
-            "type": "array"
-          },
-          "description": {
-            "description": "What the agent does.",
-            "type": "string"
-          },
-          "detail": {
-            "description": "Why it is not ready, and what to do.",
-            "type": "string"
-          },
-          "effort": {
-            "description": "How thoroughly it works, from low to max (more thinking and more lookups cost more and take longer).",
-            "type": "string"
-          },
-          "enabled": {
-            "description": "False while the user has paused the agent: a background agent does not run on its own (agents_start_run still runs it); an on-request agent refuses requests.",
-            "type": "boolean"
-          },
-          "guides": {
-            "description": "The kinds of work it does that the user instructs on their own (how they write replies, what a task holds), each with its current instructions; empty for none.",
-            "items": {
-              "$ref": "#/components/schemas/GuideInfo"
-            },
-            "type": "array"
-          },
-          "instructions": {
-            "description": "Its current instructions (Markdown): the prompt it follows, which the user can rewrite with agents_update_agent. Empty when it takes none.",
-            "type": "string"
-          },
-          "instructions_custom": {
-            "description": "True when the user rewrote its instructions; false while they are its defaults.",
-            "type": "boolean"
-          },
-          "kind": {
-            "description": "background: runs on its own when new data needs it, and by agents_start_run, steered by its instructions, rules and the user's corrections; on_request: the assistant, which answers agents_ask, steered by its instructions, guides and the user's corrections.",
-            "type": "string"
-          },
-          "last_run": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RunInfo"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Its latest run."
-          },
-          "model": {
-            "description": "The Claude model it uses.",
-            "type": "string"
-          },
-          "name": {
-            "description": "The agent's ID, e.g. attention. Pass it as agent to the other agents tools.",
-            "type": "string"
-          },
-          "ready": {
-            "description": "True if it can run now; false when Middlebird has no working Claude API key (see detail).",
-            "type": "boolean"
-          },
-          "rules": {
-            "description": "How many rules it has (enabled or not); background agents only.",
-            "type": "integer"
-          },
-          "running_run_id": {
-            "description": "ID of the run in progress, if one is.",
-            "type": "string"
-          },
-          "title": {
-            "description": "The agent's name for people.",
-            "type": "string"
-          },
-          "watch_seconds": {
-            "description": "How often, in seconds, a background agent checks for new data that needs a run; 0 never.",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "name",
-          "title",
-          "description",
-          "kind",
-          "enabled",
-          "model",
-          "watch_seconds",
-          "effort",
-          "ready",
-          "instructions",
-          "instructions_custom",
-          "guides",
-          "rules",
-          "corrections"
-        ],
-        "type": "object"
-      },
-      "AgentOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "agent": {
-            "$ref": "#/components/schemas/AgentInfo",
-            "description": "The agent as it is now."
-          }
-        },
-        "required": [
-          "agent"
-        ],
-        "type": "object"
-      },
-      "AnswerCallOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "call": {
-            "$ref": "#/components/schemas/StepInfo",
-            "description": "The call as it ended: ran, failed or skipped."
-          },
-          "chat": {
-            "$ref": "#/components/schemas/ChatInfo",
-            "description": "The chat as it is now."
-          }
-        },
-        "required": [
-          "call",
-          "chat"
-        ],
-        "type": "object"
-      },
-      "AskOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "answer": {
-            "description": "What the assistant says to the user (Markdown).",
-            "type": "string"
-          },
-          "chat": {
-            "$ref": "#/components/schemas/ChatInfo",
-            "description": "The chat with this ask, step by step; the calls the assistant wants to make that change something wait there (steps with held true; run or skip each with agents_answer_call)."
-          },
-          "draft": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReplyDraft"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The message it wrote in the composer, for the conversation on screen: send it with inbox_reply, or edit it; nothing is sent."
-          },
-          "event": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EventDraft"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The whole event it wrote in the editor, not saved: save it with calendar_create_event, or for event_id the fields that differ with calendar_update_event."
-          },
-          "run": {
-            "$ref": "#/components/schemas/RunInfo",
-            "description": "The run that answered, with its cost."
-          },
-          "task": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TaskDraft"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The task it wrote in the editor, not saved: create it with todo_create_task (or, with existing, update that task with todo_update_task), passing from; for task_id, update that task."
-          }
-        },
-        "required": [
-          "answer",
-          "run",
-          "chat"
-        ],
-        "type": "object"
-      },
       "AttachmentInfo": {
         "additionalProperties": false,
         "properties": {
@@ -259,142 +69,6 @@
         },
         "type": "object"
       },
-      "AttentionInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "conversations": {
-            "description": "The conversations its messages are in, the most recent first; only those on networks your token may read.",
-            "items": {
-              "$ref": "#/components/schemas/ConversationInfo"
-            },
-            "type": "array"
-          },
-          "created_at": {
-            "description": "When it was created, RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "created_by": {
-            "description": "agent (the attention agent) or user.",
-            "type": "string"
-          },
-          "done_reason": {
-            "description": "Why it is done: user (the user marked it done), agent (the attention agent closed it, see note) or tasked (it became the to-do task task_id).",
-            "type": "string"
-          },
-          "due": {
-            "description": "When it is due: YYYY-MM-DD for a day, or RFC 3339 for a time of day. Omitted when it has no due date.",
-            "type": "string"
-          },
-          "id": {
-            "description": "Attention ID (at_…), for attention_get_attention and attention_update_attention.",
-            "type": "string"
-          },
-          "kind": {
-            "description": "reply: someone waits for the user's answer or decision; act: something for the user to do, pay or send; info: worth knowing, with nothing to do.",
-            "type": "string"
-          },
-          "last_message_at": {
-            "description": "When its newest incoming message was sent, RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "messages": {
-            "description": "The messages that carry it (the ask, its follow-ups, the user's replies), oldest first.",
-            "items": {
-              "$ref": "#/components/schemas/LinkInfo"
-            },
-            "type": "array"
-          },
-          "note": {
-            "description": "Why it was closed, in the words of whoever closed it.",
-            "type": "string"
-          },
-          "overdue": {
-            "description": "True once its due day or time has passed.",
-            "type": "boolean"
-          },
-          "person": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ContactRef"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Who it is about: the sender of its newest incoming message, with their contact when linked. Omitted when it holds only the user's own messages."
-          },
-          "run_id": {
-            "description": "The attention agent's run that created it, for agents_get_run: why it is here.",
-            "type": "string"
-          },
-          "snoozed_until": {
-            "description": "When a snoozed attention opens again, RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "status": {
-            "description": "open: needs the user; snoozed: hidden until snoozed_until; done: dealt with; dismissed: the user said it needs nothing.",
-            "type": "string"
-          },
-          "summary": {
-            "description": "What it is about, in a sentence or two.",
-            "type": "string"
-          },
-          "task_id": {
-            "description": "The to-do task it became, for todo_get_task.",
-            "type": "string"
-          },
-          "title": {
-            "description": "The ask or topic, in a few words.",
-            "type": "string"
-          },
-          "updated_at": {
-            "description": "When it last changed, RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "urgency": {
-            "description": "How urgent, from 0 (whenever) to 3 (today).",
-            "type": "integer"
-          },
-          "urgent": {
-            "description": "True when urgency is 2 or more, or it is overdue.",
-            "type": "boolean"
-          },
-          "why": {
-            "description": "Why it needs the user.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "title",
-          "summary",
-          "why",
-          "urgency",
-          "urgent",
-          "overdue",
-          "status",
-          "conversations",
-          "messages",
-          "created_by",
-          "created_at",
-          "updated_at"
-        ],
-        "type": "object"
-      },
-      "AttentionOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "attention": {
-            "$ref": "#/components/schemas/AttentionInfo",
-            "description": "The attention as it is now, with its messages."
-          }
-        },
-        "required": [
-          "attention"
-        ],
-        "type": "object"
-      },
       "AuditEntry": {
         "additionalProperties": false,
         "properties": {
@@ -402,7 +76,7 @@
             "description": "The arguments, with secrets redacted."
           },
           "client": {
-            "description": "Who called: a token name, or agent:\u003cname\u003e for Middlebird's agents.",
+            "description": "Client name recorded at the time of the call.",
             "type": "string"
           },
           "connector": {
@@ -430,7 +104,7 @@
             "type": "string"
           },
           "run": {
-            "description": "The agent run that made the call, for agents_get_run.",
+            "description": "Historical built-in agent run ID, when present.",
             "type": "string"
           },
           "time": {
@@ -635,182 +309,6 @@
         ],
         "type": "object"
       },
-      "CallInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "args": {
-            "description": "Its arguments, with secrets redacted."
-          },
-          "duration_ms": {
-            "description": "How long it took.",
-            "type": "integer"
-          },
-          "error": {
-            "description": "The error, if any.",
-            "type": "string"
-          },
-          "outcome": {
-            "description": "ok, error or denied.",
-            "type": "string"
-          },
-          "time": {
-            "description": "When the call started, RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "tool": {
-            "description": "The operation called.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "time",
-          "tool",
-          "outcome",
-          "duration_ms"
-        ],
-        "type": "object"
-      },
-      "ChatInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "agent": {
-            "description": "The agent: assistant for the user's chats, a background agent for a case it worked on.",
-            "type": "string"
-          },
-          "created_at": {
-            "description": "RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "id": {
-            "description": "Chat ID. Pass it as chat_id to continue it (agents_ask), delete it, or answer its calls.",
-            "type": "string"
-          },
-          "steps": {
-            "description": "Every step, oldest first.",
-            "items": {
-              "$ref": "#/components/schemas/StepInfo"
-            },
-            "type": "array"
-          },
-          "subject": {
-            "description": "What it started about: task:\u003ctask ID\u003e, event:\u003cevent ID\u003e, conversation:\u003cconversation ID\u003e, contact:\u003ccontact ID\u003e, or new: for nothing saved.",
-            "type": "string"
-          },
-          "title": {
-            "description": "What the user asked first, or the case a background agent worked on.",
-            "type": "string"
-          },
-          "updated_at": {
-            "description": "When it last changed, RFC 3339 in UTC.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "agent",
-          "subject",
-          "title",
-          "steps",
-          "created_at",
-          "updated_at"
-        ],
-        "type": "object"
-      },
-      "ChatOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "chat": {
-            "$ref": "#/components/schemas/ChatInfo",
-            "description": "The chat as it is now."
-          }
-        },
-        "required": [
-          "chat"
-        ],
-        "type": "object"
-      },
-      "ChatSummaryInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "agent": {
-            "description": "The agent.",
-            "type": "string"
-          },
-          "asks": {
-            "description": "How many times the user asked in it.",
-            "type": "integer"
-          },
-          "calls": {
-            "description": "How many tool calls the model made in it.",
-            "type": "integer"
-          },
-          "created_at": {
-            "description": "RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "id": {
-            "description": "Chat ID, for agents_get_chat or agents_ask chat_id.",
-            "type": "string"
-          },
-          "pending": {
-            "description": "Calls waiting for the user to run or skip.",
-            "type": "integer"
-          },
-          "subject": {
-            "description": "What it started about (see ChatInfo.subject).",
-            "type": "string"
-          },
-          "title": {
-            "description": "What the user asked first, or the case.",
-            "type": "string"
-          },
-          "updated_at": {
-            "description": "When it last changed, RFC 3339 in UTC.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "agent",
-          "subject",
-          "title",
-          "asks",
-          "calls",
-          "pending",
-          "created_at",
-          "updated_at"
-        ],
-        "type": "object"
-      },
-      "ClaimReviewsOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "conversation_id": {
-            "description": "The conversation of the batch; omitted when nothing waits.",
-            "type": "string"
-          },
-          "decided": {
-            "description": "Queued reviews decided while claiming instead: a rule made since skips them, or their message is gone.",
-            "type": "integer"
-          },
-          "lease_until": {
-            "description": "When the claim runs out and the reviews are queued again, RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "reviews": {
-            "description": "The claimed reviews, oldest message first, with their messages; empty when nothing waits.",
-            "items": {
-              "$ref": "#/components/schemas/ReviewInfo"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "reviews",
-          "decided"
-        ],
-        "type": "object"
-      },
       "CompleteTasksOutput": {
         "additionalProperties": false,
         "properties": {
@@ -832,32 +330,6 @@
         "required": [
           "tasks",
           "failed"
-        ],
-        "type": "object"
-      },
-      "ConditionInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "field": {
-            "description": "What it tests, one of the fields attention_list_filters lists.",
-            "type": "string"
-          },
-          "op": {
-            "description": "is, is_not, contains, not_contains or matches (an RE2 expression); each field takes some (see attention_list_filters). Text compares without case.",
-            "type": "string"
-          },
-          "values": {
-            "description": "Any-of values: is holds when the field equals one, is_not when it equals none, contains when it contains one, not_contains when it contains none, matches when one matches.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "field",
-          "op",
-          "values"
         ],
         "type": "object"
       },
@@ -1218,75 +690,6 @@
         ],
         "type": "object"
       },
-      "CorrectionInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "about": {
-            "description": "When a client records one and what its detail holds, as the agent reads it.",
-            "type": "string"
-          },
-          "kind": {
-            "description": "The kind, as agents_create_example takes it.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "about"
-        ],
-        "type": "object"
-      },
-      "CountsInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "open": {
-            "description": "Open attentions.",
-            "type": "integer"
-          },
-          "overdue": {
-            "description": "Open ones past their due day or time.",
-            "type": "integer"
-          },
-          "snoozed": {
-            "description": "Snoozed ones.",
-            "type": "integer"
-          },
-          "urgent": {
-            "description": "Open ones with urgency 2 or more, or overdue.",
-            "type": "integer"
-          },
-          "waiting": {
-            "description": "Messages the intake took that the attention agent has not reviewed yet: settling, queued or being reviewed.",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "open",
-          "urgent",
-          "overdue",
-          "snoozed",
-          "waiting"
-        ],
-        "type": "object"
-      },
-      "CreateAttentionOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "attention": {
-            "$ref": "#/components/schemas/AttentionInfo",
-            "description": "The attention as it is now, with its messages."
-          },
-          "created": {
-            "description": "False when an active attention with the same title and messages already existed: it is returned and nothing new was made.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "attention",
-          "created"
-        ],
-        "type": "object"
-      },
       "CreateDraftOutput": {
         "additionalProperties": false,
         "properties": {
@@ -1346,19 +749,6 @@
         ],
         "type": "object"
       },
-      "DeleteChatOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "deleted": {
-            "description": "True when the chat existed and is gone.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "deleted"
-        ],
-        "type": "object"
-      },
       "DeleteDraftOutput": {
         "additionalProperties": false,
         "properties": {
@@ -1378,19 +768,6 @@
           "deleted": {
             "$ref": "#/components/schemas/EventInfo",
             "description": "The event as it was before it was deleted."
-          }
-        },
-        "required": [
-          "deleted"
-        ],
-        "type": "object"
-      },
-      "DeleteExampleOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "deleted": {
-            "description": "True when the example existed and is gone.",
-            "type": "boolean"
           }
         },
         "required": [
@@ -1671,67 +1048,6 @@
         ],
         "additionalProperties": false
       },
-      "EventDraft": {
-        "additionalProperties": false,
-        "properties": {
-          "all_day": {
-            "description": "True for an all-day event.",
-            "type": "boolean"
-          },
-          "calendar": {
-            "description": "ID of the calendar it is in (calendar_list_accounts).",
-            "type": "string"
-          },
-          "description": {
-            "description": "Its notes, plain text.",
-            "type": "string"
-          },
-          "end": {
-            "description": "End in the same form; for an all-day event the last day, included.",
-            "type": "string"
-          },
-          "free": {
-            "description": "True if it does not block the user's time.",
-            "type": "boolean"
-          },
-          "guests": {
-            "description": "Guests' email addresses.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "location": {
-            "description": "Where it is; empty for nowhere.",
-            "type": "string"
-          },
-          "recurrence": {
-            "description": "Repeat rule as an iCalendar RRULE, e.g. FREQ=WEEKLY;BYDAY=MO; empty when it does not repeat.",
-            "type": "string"
-          },
-          "start": {
-            "description": "Start: YYYY-MM-DDTHH:MM in the user's time zone, or YYYY-MM-DD for an all-day event.",
-            "type": "string"
-          },
-          "title": {
-            "description": "The event's title.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "all_day",
-          "start",
-          "end",
-          "location",
-          "description",
-          "calendar",
-          "guests",
-          "recurrence",
-          "free"
-        ],
-        "type": "object"
-      },
       "EventInfo": {
         "additionalProperties": false,
         "properties": {
@@ -1874,124 +1190,6 @@
         ],
         "type": "object"
       },
-      "ExampleInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "agent": {
-            "description": "The agent that learns from it.",
-            "type": "string"
-          },
-          "at": {
-            "description": "When the user made the correction, RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "detail": {
-            "description": "The case as the agent recorded it."
-          },
-          "id": {
-            "description": "Example ID. Pass it as example_id to delete the example.",
-            "type": "string"
-          },
-          "kind": {
-            "description": "What the user did: one of the agent's corrections (agents_list_agents).",
-            "type": "string"
-          },
-          "subject": {
-            "description": "What it is about, e.g. a contact ID.",
-            "type": "string"
-          },
-          "title": {
-            "description": "One-line summary of the case.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "agent",
-          "kind",
-          "title",
-          "at"
-        ],
-        "type": "object"
-      },
-      "ExampleOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "example": {
-            "$ref": "#/components/schemas/ExampleInfo",
-            "description": "The example as recorded."
-          }
-        },
-        "required": [
-          "example"
-        ],
-        "type": "object"
-      },
-      "Existing": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "description": "The task's ID, for todo_update_task.",
-            "type": "string"
-          },
-          "title": {
-            "description": "Its title now.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "title"
-        ],
-        "type": "object"
-      },
-      "FieldInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "about": {
-            "description": "What it holds.",
-            "type": "string"
-          },
-          "applies": {
-            "description": "Which messages have it; a condition on it holds for no other. Omitted when every message has it.",
-            "type": "string"
-          },
-          "choices": {
-            "description": "The values of a choice field.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "name": {
-            "description": "The field, as a condition's field.",
-            "type": "string"
-          },
-          "ops": {
-            "description": "The operators it takes.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "title": {
-            "description": "Its name for people.",
-            "type": "string"
-          },
-          "type": {
-            "description": "text, choice (one of choices) or flag (true or false).",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "title",
-          "type",
-          "ops",
-          "about"
-        ],
-        "type": "object"
-      },
       "File": {
         "additionalProperties": false,
         "properties": {
@@ -2018,79 +1216,6 @@
           "mime_type",
           "size_bytes",
           "data"
-        ],
-        "type": "object"
-      },
-      "FilterInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "action": {
-            "description": "skip: no agent reads what it matches; review: what it matches goes to the attention agent, whatever later rules say.",
-            "type": "string"
-          },
-          "conditions": {
-            "description": "What a message must all meet for the rule to match.",
-            "items": {
-              "$ref": "#/components/schemas/ConditionInfo"
-            },
-            "type": "array"
-          },
-          "created_at": {
-            "description": "When it was added, RFC 3339 in UTC; omitted for the rules Middlebird ships.",
-            "type": "string"
-          },
-          "enabled": {
-            "description": "False while it decides nothing: a dry run its preview shows.",
-            "type": "boolean"
-          },
-          "id": {
-            "description": "Rule ID (f_…), for attention_update_filter and attention_delete_filter.",
-            "type": "string"
-          },
-          "position": {
-            "description": "Its place, from 0; the first enabled rule that matches decides.",
-            "type": "integer"
-          },
-          "preview": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PreviewInfo"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What it would decide over the latest messages, in attention_list_filters."
-          },
-          "title": {
-            "description": "Its name, shown as the reason of what it skips.",
-            "type": "string"
-          },
-          "updated_at": {
-            "description": "When it last changed, RFC 3339 in UTC; omitted for shipped rules never changed.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "action",
-          "conditions",
-          "enabled",
-          "position"
-        ],
-        "type": "object"
-      },
-      "FilterOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "filter": {
-            "$ref": "#/components/schemas/FilterInfo",
-            "description": "The rule as it is now (as it was, for attention_delete_filter)."
-          }
-        },
-        "required": [
-          "filter"
         ],
         "type": "object"
       },
@@ -2278,35 +1403,6 @@
         ],
         "type": "object"
       },
-      "GetRunOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "calls": {
-            "description": "Every operation it called, in order (up to 500), its own code's calls included, from the audit log.",
-            "items": {
-              "$ref": "#/components/schemas/CallInfo"
-            },
-            "type": "array"
-          },
-          "chats": {
-            "description": "The chats it worked in: its conversations with the model, step by step (agents_get_chat).",
-            "items": {
-              "$ref": "#/components/schemas/ChatSummaryInfo"
-            },
-            "type": "array"
-          },
-          "run": {
-            "$ref": "#/components/schemas/RunInfo",
-            "description": "The run with its outcome and cost."
-          }
-        },
-        "required": [
-          "run",
-          "chats",
-          "calls"
-        ],
-        "type": "object"
-      },
       "GetStatusOutput": {
         "additionalProperties": false,
         "properties": {
@@ -2359,39 +1455,6 @@
         ],
         "type": "object"
       },
-      "GuideInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "about": {
-            "description": "When the agent follows it.",
-            "type": "string"
-          },
-          "instructions": {
-            "description": "Its current instructions (Markdown).",
-            "type": "string"
-          },
-          "instructions_custom": {
-            "description": "True when the user rewrote them; false while they are the default.",
-            "type": "boolean"
-          },
-          "name": {
-            "description": "The guide's ID, e.g. reply. Pass it as guide to agents_update_agent.",
-            "type": "string"
-          },
-          "title": {
-            "description": "The work it covers, e.g. Replies.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "title",
-          "about",
-          "instructions",
-          "instructions_custom"
-        ],
-        "type": "object"
-      },
       "HandleInfo": {
         "additionalProperties": false,
         "properties": {
@@ -2423,7 +1486,7 @@
             "type": "string"
           },
           "source": {
-            "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+            "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
             "type": "string"
           }
         },
@@ -2459,7 +1522,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Account ID: slack:\u003cteam ID\u003e for Slack, gmail:\u003calias\u003e for mailboxes, or the network for single-account chats. Pass it as accounts to inbox_list_conversations.",
+            "description": "Account ID: slack:\u003cteam ID\u003e for Slack, gmail:\u003calias\u003e or outlook:\u003calias\u003e for mailboxes, or the network for single-account chats. Pass it as accounts to inbox_list_conversations.",
             "type": "string"
           },
           "alias": {
@@ -2501,7 +1564,7 @@
             "type": "array"
           },
           "source": {
-            "description": "Source: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail.",
+            "description": "Source: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook.",
             "type": "string"
           },
           "source_title": {
@@ -2685,91 +1748,6 @@
         ],
         "type": "object"
       },
-      "LinkInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "conversation_id": {
-            "description": "The conversation it is in, for inbox_get_messages.",
-            "type": "string"
-          },
-          "from_me": {
-            "description": "True for the user's own message.",
-            "type": "boolean"
-          },
-          "id": {
-            "description": "The message's ID.",
-            "type": "string"
-          },
-          "message": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MessagingMessageInfo"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The message itself, where one attention is returned (not in lists), when your token may read its network and the index still holds it."
-          },
-          "sender_id": {
-            "description": "Handle ID of its sender.",
-            "type": "string"
-          },
-          "time": {
-            "description": "When it was sent, RFC 3339 in UTC.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "conversation_id",
-          "sender_id",
-          "from_me",
-          "time"
-        ],
-        "type": "object"
-      },
-      "ListAgentsOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "agents": {
-            "description": "Every agent.",
-            "items": {
-              "$ref": "#/components/schemas/AgentInfo"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "agents"
-        ],
-        "type": "object"
-      },
-      "ListAttentionsOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "attentions": {
-            "description": "Active ones first, the most urgent (overdue counts as urgency 2) and then the newest; then closed ones, the most recently closed first.",
-            "items": {
-              "$ref": "#/components/schemas/AttentionInfo"
-            },
-            "type": "array"
-          },
-          "counts": {
-            "$ref": "#/components/schemas/CountsInfo",
-            "description": "The badge numbers, with kinds, contact, conversation_id and sources applied but not statuses."
-          },
-          "next_cursor": {
-            "description": "Pass as cursor for the next page. Omitted on the last page.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "attentions",
-          "counts"
-        ],
-        "type": "object"
-      },
       "ListAuditOutput": {
         "additionalProperties": false,
         "properties": {
@@ -2787,26 +1765,6 @@
         },
         "required": [
           "entries"
-        ],
-        "type": "object"
-      },
-      "ListChatsOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "chats": {
-            "description": "The chats, the one that changed last first.",
-            "items": {
-              "$ref": "#/components/schemas/ChatSummaryInfo"
-            },
-            "type": "array"
-          },
-          "next_cursor": {
-            "description": "Pass as cursor for the next page. Omitted on the last page.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "chats"
         ],
         "type": "object"
       },
@@ -2897,50 +1855,6 @@
         ],
         "type": "object"
       },
-      "ListExamplesOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "examples": {
-            "description": "Examples, newest first. Runs see the newest 40.",
-            "items": {
-              "$ref": "#/components/schemas/ExampleInfo"
-            },
-            "type": "array"
-          },
-          "next_cursor": {
-            "description": "Pass as cursor for the next page. Omitted on the last page.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "examples"
-        ],
-        "type": "object"
-      },
-      "ListFiltersOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "fields": {
-            "description": "What conditions can test, with each field's operators.",
-            "items": {
-              "$ref": "#/components/schemas/FieldInfo"
-            },
-            "type": "array"
-          },
-          "filters": {
-            "description": "The rules in order, disabled ones included, each with its preview.",
-            "items": {
-              "$ref": "#/components/schemas/FilterInfo"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "filters",
-          "fields"
-        ],
-        "type": "object"
-      },
       "ListInfo": {
         "additionalProperties": false,
         "properties": {
@@ -2987,70 +1901,6 @@
         },
         "required": [
           "labels"
-        ],
-        "type": "object"
-      },
-      "ListReviewsOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "counts": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "description": "Reviews per status, with conversation_id, filter_id, message_ids and from_me applied but not statuses.",
-            "type": "object"
-          },
-          "next_cursor": {
-            "description": "Pass as cursor for the next page. Omitted on the last page.",
-            "type": "string"
-          },
-          "reviews": {
-            "description": "The reviews, the newest messages first. Decided ones are kept for 30 days.",
-            "items": {
-              "$ref": "#/components/schemas/ReviewInfo"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "reviews",
-          "counts"
-        ],
-        "type": "object"
-      },
-      "ListRulesOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "rules": {
-            "description": "The agent's rules in order, disabled ones included.",
-            "items": {
-              "$ref": "#/components/schemas/RuleInfo"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "rules"
-        ],
-        "type": "object"
-      },
-      "ListRunsOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "next_cursor": {
-            "description": "Pass as cursor for the next page. Omitted on the last page.",
-            "type": "string"
-          },
-          "runs": {
-            "description": "Runs, newest first.",
-            "items": {
-              "$ref": "#/components/schemas/RunInfo"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "runs"
         ],
         "type": "object"
       },
@@ -3316,32 +2166,6 @@
         ],
         "type": "object"
       },
-      "PreviewInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "decides": {
-            "description": "How many of them it would decide: it matches and no enabled rule before it does.",
-            "type": "integer"
-          },
-          "messages": {
-            "description": "How many of the latest messages from others it tried (up to 200).",
-            "type": "integer"
-          },
-          "samples": {
-            "description": "The newest of those, at most 5.",
-            "items": {
-              "$ref": "#/components/schemas/SampleInfo"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "messages",
-          "decides",
-          "samples"
-        ],
-        "type": "object"
-      },
       "ReactionInfo": {
         "additionalProperties": false,
         "properties": {
@@ -3411,81 +2235,16 @@
         ],
         "type": "object"
       },
-      "ReplyDraft": {
-        "additionalProperties": false,
-        "properties": {
-          "text": {
-            "description": "The message to send, exactly as it should be sent: no quotes, subject line or commentary.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "text"
-        ],
-        "type": "object"
-      },
       "ReplyOutput": {
         "additionalProperties": false,
         "properties": {
+          "accepted": {
+            "description": "True when the provider accepted submission asynchronously without confirming delivery.",
+            "type": "boolean"
+          },
           "duplicate": {
-            "description": "True if idempotency_key matched an earlier send, so nothing new was sent and message is the original.",
+            "description": "True if idempotency_key matched an earlier send.",
             "type": "boolean"
-          },
-          "message": {
-            "$ref": "#/components/schemas/MessagingMessageInfo",
-            "description": "The sent message as inbox_get_messages shows it."
-          }
-        },
-        "required": [
-          "message",
-          "duplicate"
-        ],
-        "type": "object"
-      },
-      "ReviewInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "attention_ids": {
-            "description": "The attentions that link it, for attention_get_attention.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "conversation": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ConversationInfo"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The conversation it is in, when your token may read its network and the index still holds it."
-          },
-          "conversation_id": {
-            "description": "The conversation it is in.",
-            "type": "string"
-          },
-          "decided_at": {
-            "description": "When it was decided, RFC 3339 in UTC; omitted while it waits.",
-            "type": "string"
-          },
-          "filter_id": {
-            "description": "The deciding rule's ID, for attention_update_filter.",
-            "type": "string"
-          },
-          "forced": {
-            "description": "True when the user sent it back to the agent: it passes the filter and goes first.",
-            "type": "boolean"
-          },
-          "from_me": {
-            "description": "True for the user's own message, reviewed for what it settles in a conversation with an active attention.",
-            "type": "boolean"
-          },
-          "lease_until": {
-            "description": "While reviewing: when the claim runs out and it is queued again, RFC 3339 in UTC.",
-            "type": "string"
           },
           "message": {
             "anyOf": [
@@ -3496,57 +2255,11 @@
                 "type": "null"
               }
             ],
-            "description": "The message itself, its text shortened, when your token may read its network and the index still holds it."
-          },
-          "message_id": {
-            "description": "The message's ID.",
-            "type": "string"
-          },
-          "reason": {
-            "description": "Why: the deciding rule's title (for skipped, and for queued when a review rule sent it); deleted (the message is gone), stale (it waited too long) or mine (the user's own, with nothing to settle) for skipped without a rule; or the agent's words.",
-            "type": "string"
-          },
-          "run_id": {
-            "description": "The agent run that claimed or decided it, for agents_get_run.",
-            "type": "string"
-          },
-          "seen_at": {
-            "description": "When the intake took it, or it was sent back to the agent, RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "status": {
-            "description": "pending: its conversation's burst is settling; queued: waits for the attention agent; reviewing: an agent run holds it; skipped: a filter rule skipped it, or see reason; attention: an attention links it; no_attention: the agent found nothing that needs the user; failed: the agent could not review it.",
-            "type": "string"
-          },
-          "time": {
-            "description": "When the message was sent, RFC 3339 in UTC.",
-            "type": "string"
+            "description": "The sent message when the provider returned a receipt."
           }
         },
         "required": [
-          "message_id",
-          "conversation_id",
-          "time",
-          "from_me",
-          "status",
-          "forced",
-          "seen_at"
-        ],
-        "type": "object"
-      },
-      "ReviewsOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "reviews": {
-            "description": "The reviews of the messages as they are now, the newest messages first.",
-            "items": {
-              "$ref": "#/components/schemas/ReviewInfo"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "reviews"
+          "duplicate"
         ],
         "type": "object"
       },
@@ -3560,176 +2273,6 @@
         },
         "required": [
           "device"
-        ],
-        "type": "object"
-      },
-      "RuleInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "agent": {
-            "description": "The agent that follows the rule.",
-            "type": "string"
-          },
-          "created_at": {
-            "description": "When the rule was added, RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "enabled": {
-            "description": "False if the agent ignores the rule for now.",
-            "type": "boolean"
-          },
-          "id": {
-            "description": "Rule ID. Pass it as rule_id to change or delete the rule.",
-            "type": "string"
-          },
-          "position": {
-            "description": "Place in the agent's rules, from 0; the agent reads them in this order.",
-            "type": "integer"
-          },
-          "text": {
-            "description": "The instruction, in plain language (Markdown).",
-            "type": "string"
-          },
-          "title": {
-            "description": "Short name of the rule.",
-            "type": "string"
-          },
-          "updated_at": {
-            "description": "When the rule last changed, RFC 3339 in UTC.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "agent",
-          "title",
-          "text",
-          "enabled",
-          "position",
-          "created_at",
-          "updated_at"
-        ],
-        "type": "object"
-      },
-      "RuleOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "rule": {
-            "$ref": "#/components/schemas/RuleInfo",
-            "description": "The rule as it is now (as it was, for agents_delete_rule)."
-          }
-        },
-        "required": [
-          "rule"
-        ],
-        "type": "object"
-      },
-      "RunInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "agent": {
-            "description": "The agent that ran.",
-            "type": "string"
-          },
-          "counts": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "description": "The agent's own tallies of what it did, e.g. linked and no_attention for attention.",
-            "type": "object"
-          },
-          "error": {
-            "description": "Why the run failed.",
-            "type": "string"
-          },
-          "finished_at": {
-            "description": "RFC 3339 in UTC; omitted while running.",
-            "type": "string"
-          },
-          "id": {
-            "description": "Run ID. Pass it as run_id to agents_get_run.",
-            "type": "string"
-          },
-          "model": {
-            "description": "The Claude model it used.",
-            "type": "string"
-          },
-          "started_at": {
-            "description": "RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "status": {
-            "description": "running, ok or error.",
-            "type": "string"
-          },
-          "summary": {
-            "description": "What the run did, in a sentence.",
-            "type": "string"
-          },
-          "trigger": {
-            "description": "change: new data needed it; manual: someone started it (agents_start_run); request: a client asked an on-request agent.",
-            "type": "string"
-          },
-          "usage": {
-            "$ref": "#/components/schemas/UsageInfo",
-            "description": "What its model calls cost."
-          }
-        },
-        "required": [
-          "id",
-          "agent",
-          "trigger",
-          "status",
-          "started_at",
-          "model",
-          "counts",
-          "usage"
-        ],
-        "type": "object"
-      },
-      "RunOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "run": {
-            "$ref": "#/components/schemas/RunInfo",
-            "description": "The run, which continues in the background; follow it with agents_get_run."
-          }
-        },
-        "required": [
-          "run"
-        ],
-        "type": "object"
-      },
-      "SampleInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "conversation_id": {
-            "description": "The conversation it is in.",
-            "type": "string"
-          },
-          "message_id": {
-            "description": "The message's ID.",
-            "type": "string"
-          },
-          "sender_name": {
-            "description": "Its sender's best-known name.",
-            "type": "string"
-          },
-          "text": {
-            "description": "Its subject (email) or text, shortened.",
-            "type": "string"
-          },
-          "time": {
-            "description": "When it was sent, RFC 3339 in UTC.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "message_id",
-          "conversation_id",
-          "sender_name",
-          "text",
-          "time"
         ],
         "type": "object"
       },
@@ -3873,24 +2416,6 @@
         ],
         "type": "object"
       },
-      "SendMessageOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "duplicate": {
-            "description": "True if idempotency_key matched an earlier send, so nothing new was sent and message is the original.",
-            "type": "boolean"
-          },
-          "message": {
-            "$ref": "#/components/schemas/EmailMessageInfo",
-            "description": "The sent message as stored in the index."
-          }
-        },
-        "required": [
-          "message",
-          "duplicate"
-        ],
-        "type": "object"
-      },
       "ServerTimeOutput": {
         "additionalProperties": false,
         "properties": {
@@ -3937,126 +2462,31 @@
         ],
         "type": "object"
       },
-      "StepInfo": {
+      "Submission": {
         "additionalProperties": false,
         "properties": {
-          "at": {
-            "description": "RFC 3339 in UTC.",
-            "type": "string"
-          },
-          "call_id": {
-            "description": "A call's ID. Pass it as call_id to agents_answer_call for a held call.",
-            "type": "string"
-          },
-          "cost_usd": {
-            "description": "What a reply cost, in US dollars at list prices.",
-            "type": "number"
-          },
-          "held": {
-            "description": "True for a call held for the user, who runs or skips it.",
+          "accepted": {
+            "description": "The provider accepted submission for processing without a sent message receipt.",
             "type": "boolean"
           },
-          "input": {
-            "description": "A call's input, or the case of a user step."
-          },
-          "is_error": {
-            "description": "True when the call failed or did not run.",
+          "duplicate": {
+            "description": "True when this idempotency key matched a previously submitted request.",
             "type": "boolean"
           },
-          "kind": {
-            "description": "user: what the model was given (text: the user's words, input: the case it read); reply: one reply of the model (with its cost), its parts the steps after it; thinking: the model's reasoning; text: what it said; call: a tool call (tool, input, output, status); server: a tool the API ran itself (tool search); error: what ended a run.",
-            "type": "string"
-          },
-          "outcome": {
-            "description": "What a held call returned once the user ran it, or its error.",
-            "type": "string"
-          },
-          "output": {
-            "description": "What the model read back for a call.",
-            "type": "string"
-          },
-          "run_id": {
-            "description": "The run it belongs to (agents_get_run).",
-            "type": "string"
-          },
-          "seq": {
-            "description": "Its place in the chat.",
-            "type": "integer"
-          },
-          "status": {
-            "description": "A call's state: ran, failed, refused (the background write policy), not_run; a held call pending (waits for the user), ran, failed (can be run again or skipped) or skipped.",
-            "type": "string"
-          },
-          "text": {
-            "description": "The user's words, the reasoning, what the model said, or the error.",
-            "type": "string"
-          },
-          "tool": {
-            "description": "The tool called.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "seq",
-          "kind",
-          "at"
-        ],
-        "type": "object"
-      },
-      "TaskDraft": {
-        "additionalProperties": false,
-        "properties": {
-          "due": {
-            "description": "Due date (YYYY-MM-DD), or date and time (YYYY-MM-DDTHH:MM in the user's time zone) where the list's task app stores times. Omitted when there is none.",
-            "type": "string"
-          },
-          "existing": {
+          "message": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Existing"
+                "$ref": "#/components/schemas/EmailMessageInfo"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "An open task that already covers this ask. Title and notes are then that task updated: save them with todo_update_task."
-          },
-          "from": {
-            "$ref": "#/components/schemas/From",
-            "description": "The message it is made from; pass it to todo_create_task (or todo_update_task) as from."
-          },
-          "list": {
-            "description": "ID of the list to save it in: the one the instructions pick, else the user's default list.",
-            "type": "string"
-          },
-          "notes": {
-            "description": "What the user needs to do it without reopening the thread, ending with links back to it.",
-            "type": "string"
-          },
-          "priority": {
-            "description": "none, low, medium or high; none where the list's task app has no priorities.",
-            "type": "string"
-          },
-          "title": {
-            "description": "The task's title: one concrete action.",
-            "type": "string"
-          },
-          "url": {
-            "description": "Link to the source conversation, where the list's task app has a URL field (Reminders).",
-            "type": "string"
-          },
-          "why": {
-            "description": "What the agent read and decided, in a line, for the user reviewing the task; not part of it.",
-            "type": "string"
+            "description": "The sent message when the provider returned it for indexing."
           }
         },
         "required": [
-          "title",
-          "notes",
-          "priority",
-          "list",
-          "from",
-          "why"
+          "duplicate"
         ],
         "type": "object"
       },
@@ -4533,44 +2963,6 @@
         ],
         "type": "object"
       },
-      "UsageInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "cache_read_tokens": {
-            "description": "Input tokens read from the prompt cache.",
-            "type": "integer"
-          },
-          "cache_write_tokens": {
-            "description": "Input tokens written to the prompt cache.",
-            "type": "integer"
-          },
-          "calls": {
-            "description": "Model calls made.",
-            "type": "integer"
-          },
-          "cost_usd": {
-            "description": "Estimated cost in US dollars at list prices.",
-            "type": "number"
-          },
-          "input_tokens": {
-            "description": "Uncached input tokens.",
-            "type": "integer"
-          },
-          "output_tokens": {
-            "description": "Output tokens, thinking included.",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "calls",
-          "input_tokens",
-          "output_tokens",
-          "cache_read_tokens",
-          "cache_write_tokens",
-          "cost_usd"
-        ],
-        "type": "object"
-      },
       "Window": {
         "additionalProperties": false,
         "properties": {
@@ -4678,2111 +3070,6 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/v1/agents": {
-      "get": {
-        "description": "Lists Middlebird's agents with whether they run on their own, their model, number of rules, the run in progress and the latest run, and whether they can run (ready is false without a working Claude API key). Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_list_agents",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListAgentsOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "List agents",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "agents:read"
-        ]
-      }
-    },
-    "/v1/agents/ask": {
-      "post": {
-        "description": "Has the assistant do what the user asks (text) about what they are looking at (the subject IDs and current: what is on screen), following its instructions, its guides and the user's past corrections, and returns its answer. It works with every Middlebird tool: it reads the subject and looks up what bears on it (the calendar on a proposed day, the person's other conversations, open tasks). What it proposes for the screen comes back unsaved: the reply in the composer (draft), the task or event in the editor (task, event). Calls that would change something do not run: they are held for the user in the chat (steps with held true; run or skip each with agents_answer_call), and the chat goes on with chat_id. Every step (the model's reasoning, what it said, each tool call with its result) is kept in the chat as it happens. Each call is one run (agents_list_runs). Calls the Claude API, which costs money and can take a minute.",
-        "operationId": "agents_ask",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "attention_id": {
-                    "description": "The attention the user is looking at (at_…).",
-                    "type": "string"
-                  },
-                  "chat_id": {
-                    "description": "The chat to continue (from an earlier answer or agents_list_chats). A new ID the client picked (ch_ and 8 to 64 letters, digits, - or _) starts a chat with it, so the client can follow its steps with agents_get_chat while the assistant works. Omit to start one.",
-                    "type": "string"
-                  },
-                  "contact_id": {
-                    "description": "The contact the user is looking at (contacts_list_contacts).",
-                    "type": "string"
-                  },
-                  "conversation_id": {
-                    "description": "The conversation the user is looking at.",
-                    "type": "string"
-                  },
-                  "current": {
-                    "description": "What is on screen, as a JSON object the model reads as it is: the page (page, path), what its list shows (view), what is written in the composer (draft), and the task or event open in its editor with the user's unsaved edits (task, event: in the shape of this tool's task and event outputs; {} for a new one). The assistant writes those with its own tools."
-                  },
-                  "event_id": {
-                    "description": "The saved calendar event the user is looking at (calendar_list_events).",
-                    "type": "string"
-                  },
-                  "message_id": {
-                    "description": "The message in it the user picked. Omit for the latest message the user got.",
-                    "type": "string"
-                  },
-                  "task_id": {
-                    "description": "The saved task the user is looking at; it brings the conversation it was made from.",
-                    "type": "string"
-                  },
-                  "text": {
-                    "description": "What the user asks, in their words.",
-                    "minLength": 1,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "text"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AskOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Ask the assistant",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "write",
-        "x-scopes": [
-          "agents:write"
-        ]
-      }
-    },
-    "/v1/agents/{agent}": {
-      "patch": {
-        "description": "Pauses or resumes an agent (enabled), sets its Claude model, its effort, its instructions (the prompt it follows) or, with guide, the instructions of one of its guides; empty instructions restore the defaults. Fields left out stay as they are. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_update_agent",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "effort": {
-                    "description": "How thoroughly it works: low, medium, high, xhigh or max; empty restores its default.",
-                    "enum": [
-                      "",
-                      "low",
-                      "medium",
-                      "high",
-                      "xhigh",
-                      "max"
-                    ],
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  },
-                  "enabled": {
-                    "description": "false pauses the agent's own runs; true resumes them.",
-                    "type": [
-                      "null",
-                      "boolean"
-                    ]
-                  },
-                  "guide": {
-                    "description": "With instructions: the guide they are for (guides[].name in agents_list_agents), instead of the agent's own.",
-                    "type": "string"
-                  },
-                  "instructions": {
-                    "description": "Its new instructions (Markdown), replacing the current ones whole; empty restores its defaults. With guide, the instructions of that guide.",
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  },
-                  "model": {
-                    "description": "Claude model ID, e.g. claude-opus-5-5 or claude-sonnet-5-5.",
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  }
-                },
-                "required": [],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Change an agent's settings",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "destructive",
-        "x-scopes": [
-          "agents:write"
-        ]
-      }
-    },
-    "/v1/agents/{agent}/chats": {
-      "get": {
-        "description": "Lists an agent's chats, the one that changed last first: the user's chats with the assistant (agents_ask), or the cases a background agent worked on, each with its title, how many asks and tool calls it holds and the calls waiting for the user. conversation_id, task_id, event_id or run_id keep the chats about that item or of that run. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_list_chats",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "Only the chats about this conversation.",
-            "in": "query",
-            "name": "conversation_id",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "next_cursor from the previous page.",
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Only the chats about this calendar event.",
-            "in": "query",
-            "name": "event_id",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Max chats (1-200, default 50).",
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "default": 50,
-              "maximum": 200,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Only the chats this run worked in.",
-            "in": "query",
-            "name": "run_id",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Only the chats about this task.",
-            "in": "query",
-            "name": "task_id",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListChatsOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "List an agent's chats",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "agents:read"
-        ]
-      }
-    },
-    "/v1/agents/{agent}/chats/{chat_id}": {
-      "delete": {
-        "description": "Deletes a chat with all its steps; a pending call can then no longer run. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_delete_chat",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "The chat's ID.",
-            "in": "path",
-            "name": "chat_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DeleteChatOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Delete a chat",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "destructive",
-        "x-scopes": [
-          "agents:write"
-        ]
-      },
-      "get": {
-        "description": "Returns a chat step by step: what the model was given, its reasoning, what it said, every tool call with its input and result, the calls it held for the user and how they ended, and what ended a run. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_get_chat",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "The chat's ID.",
-            "in": "path",
-            "name": "chat_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Get a chat",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "agents:read"
-        ]
-      }
-    },
-    "/v1/agents/{agent}/chats/{chat_id}/calls/{call_id}": {
-      "post": {
-        "description": "Answers a call an agent held for the user in a chat: run=true runs the operation now, once, as the caller of this tool and within its scopes (so the caller needs the operation's scope too), with input in place of the held one when the user edited it, and records what it returned; run=false skips it. The assistant reads the outcome with the next ask. A failed call can be answered again: run=true tries it again (with the edited input), run=false drops it. Fails with a conflict when the call already ran or was skipped.",
-        "operationId": "agents_answer_call",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "The chat's ID.",
-            "in": "path",
-            "name": "chat_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "The held call's ID.",
-            "in": "path",
-            "name": "call_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "input": {
-                    "description": "With run=true: the call's input as the user edited it (e.g. a reply's text), a JSON object in place of the held one; the same operation runs with it. Omit to run it as held."
-                  },
-                  "run": {
-                    "description": "true runs the call now, as the caller of this tool and within its scopes; false skips it.",
-                    "minLength": 1,
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "run"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AnswerCallOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Run or skip a held call",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "write",
-        "x-scopes": [
-          "agents:write"
-        ]
-      }
-    },
-    "/v1/agents/{agent}/examples": {
-      "get": {
-        "description": "Lists the corrections the user made to an agent's work, newest first; the agent sees the newest 40 with its rules. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_list_examples",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "next_cursor from the previous call, for the next page. Keep the other arguments the same.",
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Only these kinds.",
-            "explode": true,
-            "in": "query",
-            "name": "kinds",
-            "schema": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "null",
-                "array"
-              ]
-            },
-            "style": "form"
-          },
-          {
-            "description": "Maximum examples to return, 1 to 200. Default 50.",
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "default": 50,
-              "maximum": 200,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Only examples about this subject, e.g. a contact ID.",
-            "in": "query",
-            "name": "subject",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListExamplesOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "List an agent's examples",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "agents:read"
-        ]
-      },
-      "post": {
-        "description": "Records a correction the user made to an agent's work, which the agent learns from on its next runs; one of the same kind about the same subject replaces the older one. Each agent lists the kinds it learns from in agents_list_agents (corrections), with when to record each. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_create_example",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "detail": {
-                    "description": "The case, as a JSON object holding what the kind's about names."
-                  },
-                  "kind": {
-                    "description": "What the user did: one of the agent's corrections (agents_list_agents), e.g. edited for task.",
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "subject": {
-                    "description": "What it is about, e.g. a conversation ID. An example of the same kind about the same subject replaces the older one.",
-                    "type": "string"
-                  },
-                  "title": {
-                    "description": "One-line summary of the case.",
-                    "minLength": 1,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "kind",
-                  "title"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExampleOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Add an example",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "write",
-        "x-scopes": [
-          "agents:write"
-        ]
-      }
-    },
-    "/v1/agents/{agent}/examples/{example_id}": {
-      "delete": {
-        "description": "Deletes a correction so the agent stops learning from it. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_delete_example",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "The example's ID.",
-            "in": "path",
-            "name": "example_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DeleteExampleOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Delete an example",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "destructive",
-        "x-scopes": [
-          "agents:write"
-        ]
-      }
-    },
-    "/v1/agents/{agent}/rules": {
-      "get": {
-        "description": "Lists the rules an agent follows, in order, with their title, text and whether each is enabled. Rules are the user's instructions to the agent in plain language; each can be edited, moved, disabled or deleted on its own. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_list_rules",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListRulesOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "List an agent's rules",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "agents:read"
-        ]
-      },
-      "post": {
-        "description": "Adds a rule to an agent, last unless position says otherwise. It applies from the agent's next run. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_create_rule",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "enabled": {
-                    "description": "false adds it disabled. Default true.",
-                    "type": [
-                      "null",
-                      "boolean"
-                    ]
-                  },
-                  "position": {
-                    "description": "Where to put it, from 0. Default last.",
-                    "type": [
-                      "null",
-                      "integer"
-                    ]
-                  },
-                  "text": {
-                    "description": "The instruction, in plain language (Markdown).",
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "title": {
-                    "description": "Short name of the rule, e.g. 'Newsletters are noise'.",
-                    "minLength": 1,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "title",
-                  "text"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RuleOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Add a rule",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "write",
-        "x-scopes": [
-          "agents:write"
-        ]
-      }
-    },
-    "/v1/agents/{agent}/rules/{rule_id}": {
-      "delete": {
-        "description": "Deletes a rule for good; disable it with agents_update_rule to keep it for later instead. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_delete_rule",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "The rule's ID.",
-            "in": "path",
-            "name": "rule_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RuleOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Delete a rule",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "destructive",
-        "x-scopes": [
-          "agents:write"
-        ]
-      },
-      "patch": {
-        "description": "Changes a rule's title or text, enables or disables it, or moves it (position). Fields left out stay as they are. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_update_rule",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "The rule's ID.",
-            "in": "path",
-            "name": "rule_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "enabled": {
-                    "description": "false makes the agent ignore it; true again follows it.",
-                    "type": [
-                      "null",
-                      "boolean"
-                    ]
-                  },
-                  "position": {
-                    "description": "Move it to this place, from 0, shifting the others.",
-                    "type": [
-                      "null",
-                      "integer"
-                    ]
-                  },
-                  "text": {
-                    "description": "New instruction text.",
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  },
-                  "title": {
-                    "description": "New title.",
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  }
-                },
-                "required": [],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RuleOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Change a rule",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "destructive",
-        "x-scopes": [
-          "agents:write"
-        ]
-      }
-    },
-    "/v1/agents/{agent}/runs": {
-      "get": {
-        "description": "Lists an agent's runs, newest first, with how each started, how it ended, what it did and what it cost. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_list_runs",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "next_cursor from the previous call, for the next page. Keep the other arguments the same.",
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Maximum runs to return, 1 to 100. Default 20.",
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "default": 20,
-              "maximum": 100,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Only runs in these states: running, ok, error.",
-            "explode": true,
-            "in": "query",
-            "name": "statuses",
-            "schema": {
-              "items": {
-                "enum": [
-                  "running",
-                  "ok",
-                  "error"
-                ],
-                "type": "string"
-              },
-              "type": [
-                "null",
-                "array"
-              ]
-            },
-            "style": "form"
-          },
-          {
-            "description": "Only runs started this way: change, manual or request.",
-            "explode": true,
-            "in": "query",
-            "name": "triggers",
-            "schema": {
-              "items": {
-                "enum": [
-                  "change",
-                  "manual",
-                  "request"
-                ],
-                "type": "string"
-              },
-              "type": [
-                "null",
-                "array"
-              ]
-            },
-            "style": "form"
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListRunsOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "List an agent's runs",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "agents:read"
-        ]
-      },
-      "post": {
-        "description": "Starts a full run of a background agent now, even while it is paused, and returns at once; the run continues in the background. Fails while the agent is already running or when Middlebird has no working Claude API key. Runs call the Claude API, which costs money.",
-        "operationId": "agents_start_run",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {},
-                "required": [],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RunOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Run an agent now",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "write",
-        "x-scopes": [
-          "agents:write"
-        ]
-      }
-    },
-    "/v1/agents/{agent}/runs/{run_id}": {
-      "get": {
-        "description": "Returns one run with the chats it worked in (its conversations with the model, step by step: agents_get_chat) and every operation call it made (from the audit log), in order. Reads and writes only Middlebird's own agents database.",
-        "operationId": "agents_get_run",
-        "parameters": [
-          {
-            "description": "The agent's name, e.g. attention.",
-            "in": "path",
-            "name": "agent",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          {
-            "description": "The run's ID.",
-            "in": "path",
-            "name": "run_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetRunOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Get a run",
-        "tags": [
-          "agents"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "agents:read"
-        ]
-      }
-    },
-    "/v1/attention/attentions": {
-      "get": {
-        "description": "Lists attentions: each is one ask or topic that needs the user, across any conversations and networks, with its kind, urgency, due date and the messages that carry it. The attention agent makes them from new messages; the user closes them. Lists the open ones by default, the most urgent first (overdue counts as urgency 2), then the newest. counts gives the badge numbers. You see the attentions with a message on a network your token may read, and only such messages. Reads Middlebird's attention database and index; contacts nobody.",
-        "operationId": "attention_list_attentions",
-        "parameters": [
-          {
-            "description": "Only attentions with a message from this contact: a contact ID (p_…, from contacts_list_contacts), name, phone, email or handle.",
-            "in": "query",
-            "name": "contact",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Only attentions with a message in this conversation.",
-            "in": "query",
-            "name": "conversation_id",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "next_cursor from the previous call, for the next page. Keep the other arguments the same.",
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Only these kinds: reply, act or info.",
-            "explode": true,
-            "in": "query",
-            "name": "kinds",
-            "schema": {
-              "items": {
-                "enum": [
-                  "reply",
-                  "act",
-                  "info"
-                ],
-                "type": "string"
-              },
-              "type": [
-                "null",
-                "array"
-              ]
-            },
-            "style": "form"
-          },
-          {
-            "description": "Maximum attentions, 1 to 100. Default 30.",
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "default": 30,
-              "maximum": 100,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Only attentions with a message on these sources: whatsapp, telegram, imessage, messenger, linkedin or gmail.",
-            "explode": true,
-            "in": "query",
-            "name": "sources",
-            "schema": {
-              "items": {
-                "enum": [
-                  "whatsapp",
-                  "telegram",
-                  "imessage",
-                  "messenger",
-                  "linkedin",
-                  "gmail",
-                  "slack"
-                ],
-                "type": "string"
-              },
-              "type": [
-                "null",
-                "array"
-              ]
-            },
-            "style": "form"
-          },
-          {
-            "description": "Only these statuses: open, snoozed, done or dismissed. Default open.",
-            "explode": true,
-            "in": "query",
-            "name": "statuses",
-            "schema": {
-              "items": {
-                "enum": [
-                  "open",
-                  "snoozed",
-                  "done",
-                  "dismissed"
-                ],
-                "type": "string"
-              },
-              "type": [
-                "null",
-                "array"
-              ]
-            },
-            "style": "form"
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListAttentionsOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "List attentions",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "attention:read"
-        ]
-      },
-      "post": {
-        "description": "Records a new open attention: one ask or topic that needs the user, linked to the messages that carry it by their exact IDs. When an attention already covers the ask, change it with attention_update_attention instead. An active attention with the same title and the same messages is returned instead, so a repeated call makes nothing new. Changes only Middlebird's attention database.",
-        "operationId": "attention_create_attention",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "due": {
-                    "description": "When it is due: a date (YYYY-MM-DD) or a date and time (2026-11-02T09:00 in the user's time zone, or RFC 3339).",
-                    "type": "string"
-                  },
-                  "kind": {
-                    "description": "reply: someone waits for the user's answer or decision; act: something for the user to do, pay or send; info: worth knowing, with nothing to do.",
-                    "enum": [
-                      "reply",
-                      "act",
-                      "info"
-                    ],
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "message_ids": {
-                    "description": "The messages that carry it, as exact message IDs from inbox_get_messages: the ask and its follow-ups (sent messages, no drafts).",
-                    "items": {
-                      "type": "string"
-                    },
-                    "maxItems": 50,
-                    "minItems": 1,
-                    "type": [
-                      "null",
-                      "array"
-                    ]
-                  },
-                  "summary": {
-                    "description": "What it is about, in a sentence or two.",
-                    "maxLength": 2000,
-                    "type": "string"
-                  },
-                  "title": {
-                    "description": "The ask or topic in a few words, naming who it is from, e.g. 'Mari: sign the lease by Friday'.",
-                    "maxLength": 200,
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "urgency": {
-                    "default": 1,
-                    "description": "How urgent, from 0 (whenever) to 3 (today). Default 1.",
-                    "maximum": 3,
-                    "minimum": 0,
-                    "type": [
-                      "null",
-                      "integer"
-                    ]
-                  },
-                  "why": {
-                    "description": "Why it needs the user.",
-                    "maxLength": 1000,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "kind",
-                  "title",
-                  "message_ids"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreateAttentionOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Create an attention",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "write",
-        "x-scopes": [
-          "attention:write"
-        ]
-      }
-    },
-    "/v1/attention/attentions/{attention_id}": {
-      "get": {
-        "description": "Returns one attention with its person, its conversations and its messages in full (those on networks your token may read). Read more of a conversation with inbox_get_messages and answer with inbox_reply. Reads Middlebird's attention database and index; contacts nobody.",
-        "operationId": "attention_get_attention",
-        "parameters": [
-          {
-            "description": "The attention's ID (at_…).",
-            "in": "path",
-            "name": "attention_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttentionOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Get an attention",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "attention:read"
-        ]
-      },
-      "patch": {
-        "description": "Changes an attention: its kind, text, urgency or due date; links more messages (a message from others sent after it was snoozed or closed opens it again); or moves it: open again, snoozed until a time, done (with a note, or the task_id of the to-do task it became) or dismissed. The attention agent only closes one: done, with a note. Changes only Middlebird's attention database.",
-        "operationId": "attention_update_attention",
-        "parameters": [
-          {
-            "description": "The attention's ID (at_…).",
-            "in": "path",
-            "name": "attention_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "add_message_ids": {
-                    "description": "More messages that carry it (exact message IDs, no drafts). A newer message from others opens it again when it is news since it was closed: sent after the user snoozed or closed it, or, after the agent's close, newer than every message of its conversation that the agent was deciding about or that the attention held then.",
-                    "items": {
-                      "type": "string"
-                    },
-                    "maxItems": 50,
-                    "minItems": 0,
-                    "type": [
-                      "null",
-                      "array"
-                    ]
-                  },
-                  "due": {
-                    "description": "New due date or date and time (as for attention_create_attention); empty clears it.",
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  },
-                  "kind": {
-                    "description": "New kind: reply, act or info.",
-                    "enum": [
-                      "reply",
-                      "act",
-                      "info"
-                    ],
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  },
-                  "note": {
-                    "description": "For done and dismissed: why, e.g. what the user's reply settled. The attention agent always gives one.",
-                    "maxLength": 1000,
-                    "type": "string"
-                  },
-                  "status": {
-                    "description": "Move it: open (reopen), snoozed (with until), done (with a note, or with task_id when it became a to-do task) or dismissed (it needs nothing).",
-                    "enum": [
-                      "open",
-                      "snoozed",
-                      "done",
-                      "dismissed"
-                    ],
-                    "type": "string"
-                  },
-                  "summary": {
-                    "description": "New summary.",
-                    "maxLength": 2000,
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  },
-                  "task_id": {
-                    "description": "For done: the to-do task it became, from todo_create_task.",
-                    "type": "string"
-                  },
-                  "title": {
-                    "description": "New title.",
-                    "maxLength": 200,
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  },
-                  "until": {
-                    "description": "For snoozed: when it opens again (RFC 3339, a local time like 2026-11-02T09:00, or a date for 07:00 that day).",
-                    "type": "string"
-                  },
-                  "urgency": {
-                    "description": "New urgency, 0 to 3.",
-                    "maximum": 3,
-                    "minimum": 0,
-                    "type": [
-                      "null",
-                      "integer"
-                    ]
-                  },
-                  "why": {
-                    "description": "New reason it needs the user.",
-                    "maxLength": 1000,
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  }
-                },
-                "required": [],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttentionOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Update an attention",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "destructive",
-        "x-scopes": [
-          "attention:write"
-        ]
-      }
-    },
-    "/v1/attention/filters": {
-      "get": {
-        "description": "Lists the attention filter: the ordered rules every new message meets before the attention agent reads it. The first enabled rule whose conditions all hold decides, skip (no agent reads it) or review; no match means review. Each rule shows what it would decide over the latest 200 messages (on networks your token may read), and fields lists what conditions test. Reads Middlebird's attention database and index; contacts nobody.",
-        "operationId": "attention_list_filters",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListFiltersOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "List the attention filter",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "attention:read"
-        ]
-      },
-      "post": {
-        "description": "Adds a rule to the attention filter, at the top unless position says otherwise: a title, skip or review, and conditions that must all hold (see attention_list_filters for the fields). A rule added disabled is a dry run whose preview shows what it would decide. Changes only Middlebird's attention database.",
-        "operationId": "attention_create_filter",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "action": {
-                    "description": "skip: no agent reads what it matches; review: what it matches goes to the attention agent, whatever later rules say.",
-                    "enum": [
-                      "skip",
-                      "review"
-                    ],
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "conditions": {
-                    "description": "What a message must all meet, 1 to 10 conditions; for either of two cases make two rules.",
-                    "items": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "field": {
-                          "description": "What it tests, one of the fields attention_list_filters lists.",
-                          "type": "string"
-                        },
-                        "op": {
-                          "description": "is, is_not, contains, not_contains or matches (an RE2 expression); each field takes some (see attention_list_filters). Text compares without case.",
-                          "type": "string"
-                        },
-                        "values": {
-                          "description": "Any-of values: is holds when the field equals one, is_not when it equals none, contains when it contains one, not_contains when it contains none, matches when one matches.",
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": [
-                            "null",
-                            "array"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "field",
-                        "op",
-                        "values"
-                      ],
-                      "type": "object"
-                    },
-                    "maxItems": 10,
-                    "minItems": 1,
-                    "type": [
-                      "null",
-                      "array"
-                    ]
-                  },
-                  "enabled": {
-                    "description": "false adds it as a dry run that decides nothing. Default true.",
-                    "type": [
-                      "null",
-                      "boolean"
-                    ]
-                  },
-                  "position": {
-                    "description": "Where to put it, from 0. Default 0, the top, where it decides before every other rule.",
-                    "type": [
-                      "null",
-                      "integer"
-                    ]
-                  },
-                  "title": {
-                    "description": "Its name, shown as the reason of what it skips, e.g. 'Newsletters'.",
-                    "maxLength": 120,
-                    "minLength": 1,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "title",
-                  "action",
-                  "conditions"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FilterOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Add a filter rule",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "write",
-        "x-scopes": [
-          "attention:write"
-        ]
-      }
-    },
-    "/v1/attention/filters/{filter_id}": {
-      "delete": {
-        "description": "Removes a rule from the attention filter. What it skipped stays skipped and keeps its title as the reason; send messages to the agent again with attention_update_reviews. Changes only Middlebird's attention database.",
-        "operationId": "attention_delete_filter",
-        "parameters": [
-          {
-            "description": "The rule's ID (f_…).",
-            "in": "path",
-            "name": "filter_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FilterOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Delete a filter rule",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "destructive",
-        "x-scopes": [
-          "attention:write"
-        ]
-      },
-      "patch": {
-        "description": "Changes a rule of the attention filter: its title, action or conditions; switches it on or off; or moves it, since the first enabled rule that matches decides. Changes only Middlebird's attention database.",
-        "operationId": "attention_update_filter",
-        "parameters": [
-          {
-            "description": "The rule's ID (f_…).",
-            "in": "path",
-            "name": "filter_id",
-            "required": true,
-            "schema": {
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "action": {
-                    "description": "New action: skip or review.",
-                    "enum": [
-                      "skip",
-                      "review"
-                    ],
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  },
-                  "conditions": {
-                    "description": "New conditions, replacing them all.",
-                    "items": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "field": {
-                          "description": "What it tests, one of the fields attention_list_filters lists.",
-                          "type": "string"
-                        },
-                        "op": {
-                          "description": "is, is_not, contains, not_contains or matches (an RE2 expression); each field takes some (see attention_list_filters). Text compares without case.",
-                          "type": "string"
-                        },
-                        "values": {
-                          "description": "Any-of values: is holds when the field equals one, is_not when it equals none, contains when it contains one, not_contains when it contains none, matches when one matches.",
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": [
-                            "null",
-                            "array"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "field",
-                        "op",
-                        "values"
-                      ],
-                      "type": "object"
-                    },
-                    "type": [
-                      "null",
-                      "array"
-                    ]
-                  },
-                  "enabled": {
-                    "description": "false makes it a dry run; true lets it decide again.",
-                    "type": [
-                      "null",
-                      "boolean"
-                    ]
-                  },
-                  "position": {
-                    "description": "Move it to this place, from 0, shifting the others.",
-                    "type": [
-                      "null",
-                      "integer"
-                    ]
-                  },
-                  "title": {
-                    "description": "New title.",
-                    "maxLength": 120,
-                    "type": [
-                      "null",
-                      "string"
-                    ]
-                  }
-                },
-                "required": [],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FilterOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Change a filter rule",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "destructive",
-        "x-scopes": [
-          "attention:write"
-        ]
-      }
-    },
-    "/v1/attention/reviews": {
-      "get": {
-        "description": "Lists what became of each message the intake took: a filter rule skipped it (which one), an attention links it, the attention agent found nothing (and why), it failed, or it still waits (pending, queued, reviewing). Status skipped is what the filter held back. counts gives the number per status. Only messages on networks your token may read. Reads Middlebird's attention database and index; contacts nobody.",
-        "operationId": "attention_list_reviews",
-        "parameters": [
-          {
-            "description": "Only messages in this conversation.",
-            "in": "query",
-            "name": "conversation_id",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "next_cursor from the previous call, for the next page. Keep the other arguments the same.",
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Only messages this rule decided.",
-            "in": "query",
-            "name": "filter_id",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "true: only the user's own messages; false: only others'. Default both.",
-            "in": "query",
-            "name": "from_me",
-            "schema": {
-              "type": [
-                "null",
-                "boolean"
-              ]
-            }
-          },
-          {
-            "description": "Maximum reviews, 1 to 200. Default 50.",
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "default": 50,
-              "maximum": 200,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Only these messages.",
-            "explode": true,
-            "in": "query",
-            "name": "message_ids",
-            "schema": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "null",
-                "array"
-              ]
-            },
-            "style": "form"
-          },
-          {
-            "description": "Only these statuses: pending, queued, reviewing, skipped, attention, no_attention or failed. Default all.",
-            "explode": true,
-            "in": "query",
-            "name": "statuses",
-            "schema": {
-              "items": {
-                "enum": [
-                  "pending",
-                  "queued",
-                  "reviewing",
-                  "skipped",
-                  "attention",
-                  "no_attention",
-                  "failed"
-                ],
-                "type": "string"
-              },
-              "type": [
-                "null",
-                "array"
-              ]
-            },
-            "style": "form"
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListReviewsOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "List message reviews",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "read",
-        "x-scopes": [
-          "attention:read"
-        ]
-      },
-      "patch": {
-        "description": "Records what became of reviews: no_attention (the messages need nothing) or failed (they could not be reviewed), each with a reason, for reviews the caller claimed; release (queue claimed ones again); or review_again (send any sent messages, no drafts, to the attention agent again, first in line and past the filter). Changes only Middlebird's attention database.",
-        "operationId": "attention_update_reviews",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "action": {
-                    "description": "no_attention: the messages need nothing (with reason); failed: they could not be reviewed (with reason); both only for reviews the caller claimed and still holds. release: queue reviews the caller claimed again. review_again: send any sent messages (no drafts) to the attention agent again, first in line and past the filter.",
-                    "enum": [
-                      "no_attention",
-                      "failed",
-                      "release",
-                      "review_again"
-                    ],
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "message_ids": {
-                    "description": "The messages whose reviews change.",
-                    "items": {
-                      "type": "string"
-                    },
-                    "maxItems": 200,
-                    "minItems": 1,
-                    "type": [
-                      "null",
-                      "array"
-                    ]
-                  },
-                  "reason": {
-                    "description": "For no_attention and failed: why, shown with each message.",
-                    "maxLength": 2000,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "message_ids",
-                  "action"
-                ],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReviewsOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Update message reviews",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "destructive",
-        "x-scopes": [
-          "attention:write"
-        ]
-      }
-    },
-    "/v1/attention/reviews/claim": {
-      "post": {
-        "description": "Claims the next batch of queued reviews for the caller: one conversation's queued messages (on a network your token may read), at most 50, held for 30 minutes. Each is judged by the filter again first, so a rule made since it was queued still skips it. The attention agent's own code calls this; record the outcome with attention_update_reviews. Changes only Middlebird's attention database.",
-        "operationId": "attention_claim_reviews",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": null,
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClaimReviewsOutput"
-                }
-              }
-            },
-            "description": "The operation's output (the MCP tool's structuredContent)."
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "summary": "Claim reviews",
-        "tags": [
-          "attention"
-        ],
-        "x-effect": "write",
-        "x-scopes": [
-          "attention:write"
-        ]
-      }
-    },
     "/v1/calendar/accounts": {
       "get": {
         "description": "Lists the user's calendar apps (Apple Calendar, Google Calendar), each account with its connection state and what Middlebird can do there, and its calendars (default first, read-only ones marked), plus the user's time zone. Call it first to learn calendar names and IDs, and when other calendar tools return nothing or fail: its detail says when the user has to grant access or log in again. Reads Middlebird's local index of the user's calendars, which Middlebird keeps in sync, so it is fast and contacts nobody.",
@@ -7627,7 +3914,8 @@
                   "messenger",
                   "linkedin",
                   "gmail",
-                  "slack"
+                  "slack",
+                  "outlook"
                 ],
                 "type": "string"
               },
@@ -7887,7 +4175,7 @@
         ]
       },
       "patch": {
-        "description": "Sets what Middlebird knows about a contact beyond their cards: their organisation, which then shows on the contact everywhere, Attention included. Only the fields given change; an empty organisation goes back to the one on their address-book card. It changes only Middlebird's local index, never a contacts app. Returns the contact.",
+        "description": "Sets what Middlebird knows about a contact beyond their cards: their organisation, which then shows on the contact everywhere. Only the fields given change; an empty organisation goes back to the one on their address-book card. It changes only Middlebird's local index, never a contacts app. Returns the contact.",
         "operationId": "contacts_update_contact",
         "parameters": [
           {
@@ -8716,7 +5004,7 @@
     },
     "/v1/email/messages": {
       "patch": {
-        "description": "Marks threads or messages read or unread, stars them, archives them or moves them back to the inbox, moves them to the trash or restores them, reports spam, and adds or removes labels, in one call for up to 100 IDs. Only the fields given change. Thread IDs change every message in the thread, as the mail app does. Each ID is changed on its own: failures are listed in failed and do not stop the others. Nothing is deleted for good. The change is made in Gmail right away and shows on the user's devices; Middlebird's index is updated with the result.",
+        "description": "Changes up to 100 message or thread IDs from one mail provider. Gmail supports read, star, archive, trash, spam and labels. Outlook supports read or unread on an indexed message or on the indexed members of a thread. Use one Outlook account per call. Changes require the target provider's write scope; email:write also grants Gmail. Per-target results appear in updated and failed.",
         "operationId": "email_update_messages",
         "requestBody": {
           "content": {
@@ -8823,11 +5111,12 @@
         "x-effect": "destructive",
         "x-scopes": [
           "email:write",
-          "gmail:write"
+          "gmail:write",
+          "outlook:write"
         ]
       },
       "post": {
-        "description": "Sends a real email from the user's own Gmail account. Recipients get it immediately as coming from the user, and it cannot be unsent through Middlebird, so only send what the user asked for; when unsure, make a draft with email_create_draft instead. Write a new email (to, subject, text) or a forward (forward_message_id with to; the original's text and attachments are included), with local files as attachments. To answer a conversation use inbox_reply; for a reply that needs other recipients, subject or sender, make a reply draft with email_create_draft and send it with email_send_draft. Pass an idempotency_key to make retries safe. Returns the sent message, which is also added to the local index right away. IDs look like gmail:\u003caccount\u003e/\u003cthread\u003e/\u003cmessage\u003e.",
+        "description": "Sends new mail from the selected account. An omitted account, bare alias or email address uses Gmail, which supports forwards, files, send-as and signatures, and returns the indexed message. For Outlook select outlook:\u003calias\u003e, supply a unique idempotency_key and plain text; Graph returns accepted while processing. An uncertain submission must be checked in Sent Items before sending again. Only send the email the user approved. Use inbox_reply to answer an existing message.",
         "operationId": "email_send_message",
         "requestBody": {
           "content": {
@@ -8836,7 +5125,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "account": {
-                    "description": "Account to write from (alias or email address). Needed for new mail when several accounts are set up; a forward or reply comes from the account of the original message.",
+                    "description": "Mailbox to send from. Omit, use a bare alias or an email address for Gmail; use outlook:\u003calias\u003e for Outlook.",
                     "type": "string"
                   },
                   "attachments": {
@@ -8889,11 +5178,10 @@
                     "type": "string"
                   },
                   "idempotency_key": {
-                    "description": "Optional unique key for this send (e.g. a UUID). Retrying with the same key returns the original message instead of sending it again.",
+                    "description": "Unique key for safe retries; required for Outlook. Reuse it with the same input.",
                     "type": "string"
                   },
                   "signature": {
-                    "default": true,
                     "description": "Add the sender's signature (as set in the mail app) below text. Default true.",
                     "type": [
                       "null",
@@ -8930,7 +5218,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SendMessageOutput"
+                  "$ref": "#/components/schemas/Submission"
                 }
               }
             },
@@ -8947,7 +5235,8 @@
         "x-effect": "write",
         "x-scopes": [
           "email:send",
-          "gmail:send"
+          "gmail:send",
+          "outlook:send"
         ]
       }
     },
@@ -9162,11 +5451,11 @@
     },
     "/v1/inbox/accounts": {
       "get": {
-        "description": "Lists the user's messaging accounts on every network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, each Slack workspace and each Gmail mailbox): whether Middlebird is connected (state, and what the user must do when it is not), how far history sync has got, what the local index holds (conversations, messages, oldest and newest), the user's own handle and, for email, the addresses they can send from. Check it when results look incomplete or a network seems missing. Reads Middlebird's own state and contacts nobody.",
+        "description": "Lists the user's messaging accounts on every network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, each Slack workspace and each Gmail or Outlook mailbox): whether Middlebird is connected (state, and what the user must do when it is not), how far history sync has got, what the local index holds (conversations, messages, oldest and newest), the user's own handle and, for email, the addresses they can send from. Check it when results look incomplete or a network seems missing. Reads Middlebird's own state and contacts nobody.",
         "operationId": "inbox_list_accounts",
         "parameters": [
           {
-            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
             "explode": true,
             "in": "query",
             "name": "sources",
@@ -9179,7 +5468,8 @@
                   "messenger",
                   "linkedin",
                   "gmail",
-                  "slack"
+                  "slack",
+                  "outlook"
                 ],
                 "type": "string"
               },
@@ -9219,17 +5509,18 @@
           "messenger:read",
           "linkedin:read",
           "gmail:read",
-          "slack:read"
+          "slack:read",
+          "outlook:read"
         ]
       }
     },
     "/v1/inbox/conversations": {
       "get": {
-        "description": "Lists chats and email threads across WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack and Gmail in one call, most recently active first, with each one's unread count, whether someone awaits the user's reply (and how many messages, since when), who is on the other side (contact ID) and the last message. Combine filters freely: status (unread, awaiting_reply, needs_me), contact, sources, accounts, types, after/before, name_contains, archived, email tab and email labels; contact, sources, accounts, types, after and before mean the same as in inbox_search and inbox_get_messages. Use status=needs_me for 'what's unread or unanswered', contact for every conversation with someone. A status filter defaults to direct chats and email, unarchived, Gmail Primary tab; set types, archived or email to widen it. Unread counts are as each network last reported them and may lag; awaiting_reply is computed from the indexed messages. Reads Middlebird's local index of all messaging networks, so it is fast and contacts nobody. Fails on unknown filter values, an ambiguous contact, or a cursor from different filters. Results are paged with cursor.",
+        "description": "Lists chats and email threads across WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack, Gmail and Outlook in one call, most recently active first, with each one's unread count, whether someone awaits the user's reply (and how many messages, since when), who is on the other side (contact ID) and the last message. Combine filters freely: status (unread, awaiting_reply, needs_me), contact, sources, accounts, types, after/before, name_contains, archived, email tab and email labels; contact, sources, accounts, types, after and before mean the same as in inbox_search and inbox_get_messages. Use status=needs_me for 'what's unread or unanswered', contact for every conversation with someone. A status filter defaults to direct chats and email, unarchived, Gmail Primary tab; set types, archived or email to widen it. Unread counts are as each network last reported them and may lag; awaiting_reply is computed from the indexed messages. Reads Middlebird's local index of all messaging networks, so it is fast and contacts nobody. Fails on unknown filter values, an ambiguous contact, or a cursor from different filters. Results are paged with cursor.",
         "operationId": "inbox_list_conversations",
         "parameters": [
           {
-            "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work).",
+            "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail).",
             "explode": true,
             "in": "query",
             "name": "accounts",
@@ -9290,7 +5581,7 @@
             }
           },
           {
-            "description": "Which email threads: all, inbox (any inbox tab) or primary (Gmail's Primary tab, no Promotions, Social, Updates or Forums). Spam and trash are left out unless named in labels. Default all, or primary with a status filter.",
+            "description": "Which email threads: all, inbox (any inbox tab) or primary (Gmail Primary or the Outlook inbox). Spam and trash are left out unless named in labels. Default all, or primary with a status filter.",
             "in": "query",
             "name": "email",
             "schema": {
@@ -9303,7 +5594,7 @@
             }
           },
           {
-            "description": "Only email threads with all of these labels, by name or ID (see email_list_labels), e.g. [STARRED], [IMPORTANT, UNREAD] or [Clients/Acme]. Chats have no labels, so this lists email only.",
+            "description": "Only Gmail threads with all of these labels, by name or ID (see email_list_labels), e.g. [STARRED], [IMPORTANT, UNREAD] or [Clients/Acme]. Chats have no labels, so this lists email only.",
             "explode": true,
             "in": "query",
             "name": "labels",
@@ -9338,7 +5629,7 @@
             }
           },
           {
-            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
             "explode": true,
             "in": "query",
             "name": "sources",
@@ -9351,7 +5642,8 @@
                   "messenger",
                   "linkedin",
                   "gmail",
-                  "slack"
+                  "slack",
+                  "outlook"
                 ],
                 "type": "string"
               },
@@ -9427,11 +5719,12 @@
           "messenger:read",
           "linkedin:read",
           "gmail:read",
-          "slack:read"
+          "slack:read",
+          "outlook:read"
         ]
       },
       "patch": {
-        "description": "Marks conversations on any network read or unread and archives them or moves them back out of the archive, for up to 100 IDs in one call, on the network itself, so the user's phone and other devices show it too. Only the fields given change. A change the network has no way to make (its account's middlebird_only in inbox_list_accounts, e.g. archiving on iMessage) is kept in Middlebird only: Middlebird's inbox and the other tools show it, the phone does not, and a Middlebird-only archive ends when someone writes again. Each ID is changed on its own: failures, such as a network that is offline, are listed in failed and do not stop the others. For single email messages, stars, labels, trash and spam use email_update_messages. Needs inbox:write, or the network's own write scope (e.g. whatsapp:write).",
+        "description": "Marks conversations on any network read or unread and archives them or moves them back out of the archive, for up to 100 IDs in one call, on the network itself, so the user's phone and other devices show it too. Only the fields given change. Outlook applies read or unread to indexed members of the thread and does not support archive. A change the network has no way to make (its account's middlebird_only in inbox_list_accounts, e.g. archiving on iMessage) is kept in Middlebird only: Middlebird's inbox and the other tools show it, the phone does not, and a Middlebird-only archive ends when someone writes again. Each ID is changed on its own: failures, such as a network that is offline, are listed in failed and do not stop the others. For single email messages, stars, labels, trash and spam use email_update_messages. Needs inbox:write, or the network's own write scope (e.g. whatsapp:write).",
         "operationId": "inbox_update_conversations",
         "requestBody": {
           "content": {
@@ -9504,13 +5797,14 @@
           "messenger:write",
           "linkedin:write",
           "gmail:write",
-          "slack:write"
+          "slack:write",
+          "outlook:write"
         ]
       }
     },
     "/v1/inbox/conversations/{conversation_id}/replies": {
       "post": {
-        "description": "Answers a conversation on any network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack chats and Gmail threads) as the user, through that network's connector, with its checks: recipients get it immediately and it cannot be unsent through Middlebird, so only send what the user asked for. Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Email replies are threaded, quoted and signed like email_send_message. Needs inbox:send, or the network's own send scope (e.g. whatsapp:send). Returns the sent message, which is added to the index right away.",
+        "description": "Answers a conversation on any network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack chats, Gmail and Outlook threads) as the user, through that network's connector, with its checks: only send what the user asked for because it cannot be unsent through Middlebird. Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Outlook accepts plain text and replies to every address in the selected message's email.reply_to, or to the sender when absent. Needs inbox:send, or the network's own send scope (e.g. whatsapp:send). Returns the sent message when available. Outlook returns accepted=true while Graph processes the submission.",
         "operationId": "inbox_reply",
         "parameters": [
           {
@@ -9531,7 +5825,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "attachments": {
-                    "description": "Local files to send: several with email, one per message in chats (its caption is text).",
+                    "description": "Local files to send with Gmail or supported chats. Outlook supports plain text only.",
                     "items": {
                       "additionalProperties": false,
                       "properties": {
@@ -9552,11 +5846,11 @@
                     ]
                   },
                   "idempotency_key": {
-                    "description": "Optional unique key for this reply (e.g. a UUID). Retrying with the same key returns the original message instead of sending again.",
+                    "description": "Optional unique key for this reply (e.g. a UUID). Retry with the same key to avoid sending again. Outlook can confirm acceptance without a message ID.",
                     "type": "string"
                   },
                   "reply_all": {
-                    "description": "Email only: answer everyone on the message, not only its sender. Chat messages always reach the whole conversation.",
+                    "description": "Gmail only: answer everyone on the message, not only its sender. Chat messages always reach the whole conversation.",
                     "type": "boolean"
                   },
                   "reply_to_message_id": {
@@ -9603,7 +5897,8 @@
           "messenger:send",
           "linkedin:send",
           "gmail:send",
-          "slack:send"
+          "slack:send",
+          "outlook:send"
         ]
       }
     },
@@ -9749,7 +6044,8 @@
           "messenger:read",
           "linkedin:read",
           "gmail:read",
-          "slack:read"
+          "slack:read",
+          "outlook:read"
         ]
       }
     },
@@ -9759,7 +6055,7 @@
         "operationId": "inbox_get_messages",
         "parameters": [
           {
-            "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work).",
+            "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail).",
             "explode": true,
             "in": "query",
             "name": "accounts",
@@ -9853,7 +6149,7 @@
             }
           },
           {
-            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
             "explode": true,
             "in": "query",
             "name": "sources",
@@ -9866,7 +6162,8 @@
                   "messenger",
                   "linkedin",
                   "gmail",
-                  "slack"
+                  "slack",
+                  "outlook"
                 ],
                 "type": "string"
               },
@@ -9928,13 +6225,14 @@
           "messenger:read",
           "linkedin:read",
           "gmail:read",
-          "slack:read"
+          "slack:read",
+          "outlook:read"
         ]
       }
     },
     "/v1/inbox/messages/{message_id}/attachment": {
       "get": {
-        "description": "Downloads the file of a message on any network: a chat message's photo, video, voice message or document (its media), or an email's attachment by index. It is fetched from the network at once (iMessage reads it from the Mac's disk), up to 50 MB. MCP clients get images and audio as such and other files as an embedded resource; the HTTP API answers with the file itself. Messenger and LinkedIn attachments cannot be downloaded through Middlebird.",
+        "description": "Downloads the file of a message on any network: a chat message's photo, video, voice message or document (its media), or an email's attachment by index. It is fetched from the network at once (iMessage reads it from the Mac's disk), up to 50 MB. MCP clients get images and audio as such and other files as an embedded resource; the HTTP API answers with the file itself. Messenger, LinkedIn, Slack and Outlook attachments cannot be downloaded through Middlebird.",
         "operationId": "inbox_get_attachment",
         "parameters": [
           {
@@ -9988,7 +6286,8 @@
           "messenger:read",
           "linkedin:read",
           "gmail:read",
-          "slack:read"
+          "slack:read",
+          "outlook:read"
         ]
       }
     },
@@ -9998,7 +6297,7 @@
         "operationId": "inbox_search",
         "parameters": [
           {
-            "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work).",
+            "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail).",
             "explode": true,
             "in": "query",
             "name": "accounts",
@@ -10108,7 +6407,7 @@
             }
           },
           {
-            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
             "explode": true,
             "in": "query",
             "name": "sources",
@@ -10121,7 +6420,8 @@
                   "messenger",
                   "linkedin",
                   "gmail",
-                  "slack"
+                  "slack",
+                  "outlook"
                 ],
                 "type": "string"
               },
@@ -10199,7 +6499,8 @@
           "messenger:read",
           "linkedin:read",
           "gmail:read",
-          "slack:read"
+          "slack:read",
+          "outlook:read"
         ]
       }
     },
@@ -10238,7 +6539,7 @@
             }
           },
           {
-            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
             "explode": true,
             "in": "query",
             "name": "sources",
@@ -10251,7 +6552,8 @@
                   "messenger",
                   "linkedin",
                   "gmail",
-                  "slack"
+                  "slack",
+                  "outlook"
                 ],
                 "type": "string"
               },
@@ -10299,7 +6601,8 @@
           "messenger:read",
           "linkedin:read",
           "gmail:read",
-          "slack:read"
+          "slack:read",
+          "outlook:read"
         ]
       }
     },
@@ -10309,7 +6612,7 @@
         "operationId": "inbox_get_updates",
         "parameters": [
           {
-            "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work).",
+            "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail).",
             "explode": true,
             "in": "query",
             "name": "accounts",
@@ -10352,7 +6655,7 @@
             }
           },
           {
-            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+            "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
             "explode": true,
             "in": "query",
             "name": "sources",
@@ -10365,7 +6668,8 @@
                   "messenger",
                   "linkedin",
                   "gmail",
-                  "slack"
+                  "slack",
+                  "outlook"
                 ],
                 "type": "string"
               },
@@ -10405,13 +6709,14 @@
           "messenger:read",
           "linkedin:read",
           "gmail:read",
-          "slack:read"
+          "slack:read",
+          "outlook:read"
         ]
       }
     },
     "/v1/system/audit": {
       "get": {
-        "description": "Lists calls made through Middlebird, newest first: who called which operation with which arguments (secrets redacted), how it ended and how long it took. Filter by clients, tools, outcomes, transports (mcp, http, agent), an agent run, or a time window. Reads Middlebird's local audit log.",
+        "description": "Lists calls made through Middlebird, newest first: who called which operation with which arguments (secrets redacted), how it ended and how long it took. Filter by clients, tools, outcomes, transports (mcp, http, or historical agent calls), a historical run, or a time window. Reads Middlebird's local audit log.",
         "operationId": "system_list_audit",
         "parameters": [
           {
@@ -10487,7 +6792,7 @@
             "style": "form"
           },
           {
-            "description": "Only calls of this agent run.",
+            "description": "Only calls recorded for this historical agent run.",
             "in": "query",
             "name": "run",
             "schema": {
@@ -11423,11 +7728,11 @@
       "name": "echo"
     },
     {
-      "description": "Inbox: Chats (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack) and Gmail threads as one inbox: unread and awaiting-reply state, a contact's history across networks, search, reading, following and replying. Start with inbox_list_conversations status=needs_me, or inbox_get_messages contact=….",
+      "description": "Inbox: Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=needs_me, or read a contact's history with inbox_get_messages.",
       "name": "inbox"
     },
     {
-      "description": "Email: What only email has, in Gmail: new mail and forwards, drafts, labels, read, star, archive and trash, unsubscribe, Gmail's own search, and HTML or raw source. Read and answer mail with the inbox_* tools.",
+      "description": "Email: Compose mail and change read state in Gmail and Outlook. Gmail also supports forwards, drafts, labels, star, archive and trash, unsubscribe, Gmail's own search, and HTML or raw source. Read and answer mail with the inbox_* tools.",
       "name": "email"
     },
     {
@@ -11441,14 +7746,6 @@
     {
       "description": "Contacts: One address book of everyone the user knows: Apple and Google Contacts cards and every chat and email handle, one contact per person with their phones, emails and handles on every network. Start with contacts_list_contacts query=… when the user names someone.",
       "name": "contacts"
-    },
-    {
-      "description": "Attention: What needs the user across chats and email, as the attention agent found it.",
-      "name": "attention"
-    },
-    {
-      "description": "Agents: Middlebird's own agents (attention, assistant): settings, instructions, guides, rules, corrections, chats, runs.",
-      "name": "agents"
     },
     {
       "description": "System: Middlebird's status, audit log and paired devices.",

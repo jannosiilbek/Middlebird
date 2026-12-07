@@ -26,8 +26,8 @@ type Filters struct {
 // Where selects networks and accounts, in every inbox tool that reads more
 // than one conversation.
 type Where struct {
-	Networks []string `json:"sources,omitempty" jsonschema:"Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read."`
-	Accounts []string `json:"accounts,omitempty" jsonschema:"Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work)."`
+	Networks []string `json:"sources,omitempty" jsonschema:"Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read."`
+	Accounts []string `json:"accounts,omitempty" jsonschema:"Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail)."`
 }
 
 // scope is Filters resolved for one caller.
@@ -83,10 +83,6 @@ func (w Where) filter(ctx context.Context) (messaging.ConversationFilter, error)
 	return messaging.ConversationFilter{Networks: nets, IDPrefixes: prefixes}, nil
 }
 
-// mailNetwork is the email network whose accounts are named
-// <network>:<alias> (Gmail).
-const mailNetwork = "gmail"
-
 // accountPrefixes turns accounts as inbox_list_accounts names them into
 // conversation ID prefixes.
 func accountPrefixes(accounts []string) ([]string, error) {
@@ -101,15 +97,18 @@ func accountPrefixes(accounts []string) ([]string, error) {
 			out = append(out, prefix)
 			continue
 		}
-		if a != "slack" && slices.Contains(messaging.NetworkOrder, a) { // a chat network's one account
+		if a != "slack" && a != "outlook" && slices.Contains(messaging.NetworkOrder, a) { // Legacy network-wide filter, including bare gmail.
 			out = append(out, a+":")
 			continue
 		}
-		a = strings.TrimPrefix(a, mailNetwork+":")
-		if a == "" || strings.ContainsAny(a, "/:") {
+		network, alias, qualified := strings.Cut(a, ":")
+		if !qualified {
+			network, alias = "gmail", a // legacy unqualified aliases select Gmail only
+		}
+		if !slices.Contains(messaging.EmailNetworks, network) || alias == "" || strings.ContainsAny(alias, "/:") {
 			return nil, api.NotFound("account %q is not an account from inbox_list_accounts, e.g. whatsapp or gmail:work", a)
 		}
-		out = append(out, mailNetwork+":"+a+"/")
+		out = append(out, network+":"+strings.ToLower(alias)+"/")
 	}
 	return out, nil
 }

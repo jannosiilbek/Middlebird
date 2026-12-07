@@ -1,7 +1,6 @@
 package inbox
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -42,8 +41,8 @@ type ListConversationsInput struct {
 	Status       string   `json:"status,omitempty" jsonschema:"all (default): no state filter. unread: the network reports unread messages. awaiting_reply: the newest message is someone else's, so they wait for the user (in a group: someone replied to the user or named them since the user last wrote there). needs_me: unread or awaiting_reply."`
 	NameContains string   `json:"name_contains,omitempty" jsonschema:"Only conversations whose name (contact, group name or email subject) contains this text."`
 	Archived     string   `json:"archived,omitempty" jsonschema:"include, exclude or only archived conversations; for email, archived means out of the inbox. Default include, or exclude with a status filter."`
-	Email        string   `json:"email,omitempty" jsonschema:"Which email threads: all, inbox (any inbox tab) or primary (Gmail's Primary tab, no Promotions, Social, Updates or Forums). Spam and trash are left out unless named in labels. Default all, or primary with a status filter."`
-	Labels       []string `json:"labels,omitempty" jsonschema:"Only email threads with all of these labels, by name or ID (see email_list_labels), e.g. [STARRED], [IMPORTANT, UNREAD] or [Clients/Acme]. Chats have no labels, so this lists email only."`
+	Email        string   `json:"email,omitempty" jsonschema:"Which email threads: all, inbox (any inbox tab) or primary (Gmail Primary or the Outlook inbox). Spam and trash are left out unless named in labels. Default all, or primary with a status filter."`
+	Labels       []string `json:"labels,omitempty" jsonschema:"Only Gmail threads with all of these labels, by name or ID (see email_list_labels), e.g. [STARRED], [IMPORTANT, UNREAD] or [Clients/Acme]. Chats have no labels, so this lists email only."`
 	Limit        int      `json:"limit,omitempty" jsonschema:"Maximum conversations, 1 to 100. Default 20."`
 	connector.Page
 }
@@ -71,7 +70,7 @@ func (c *Connector) listOp(read []string) api.Operation {
 		Name:  "inbox_list_conversations",
 		Route: "GET /v1/inbox/conversations",
 		Title: "List conversations on all networks",
-		Description: "Lists chats and email threads across WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack and Gmail in one call, most recently active first, " +
+		Description: "Lists chats and email threads across WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack, Gmail and Outlook in one call, most recently active first, " +
 			"with each one's unread count, whether someone awaits the user's reply (and how many messages, since when), who is on the other side (contact ID) and the last message. " +
 			"Combine filters freely: status (unread, awaiting_reply, needs_me), contact, sources, accounts, types, after/before, name_contains, archived, email tab and email labels; " +
 			"contact, sources, accounts, types, after and before mean the same as in inbox_search and inbox_get_messages. " +
@@ -131,7 +130,7 @@ func (c *Connector) listConversations(ctx context.Context, in ListConversationsI
 			return ListConversationsOutput{}, "", api.Invalid("labels only match email threads; add email to types or leave types out")
 		}
 		q.Conversations.Types = []messaging.ConversationType{messaging.Email}
-		if f.want, err = f.resolveLabels(ctx, in.Labels); err != nil {
+		if err := f.resolveLabels(ctx, sc.conversations, in.Labels); err != nil {
 			return ListConversationsOutput{}, "", err
 		}
 	}
@@ -214,25 +213,54 @@ func itemText(b *strings.Builder, it ConversationItem) {
 // labels and spam (email's labels in the index).
 type convFilter struct {
 	tab string
-	// want are labels a thread must all carry, each as the native label IDs
-	// that count as it.
-	want [][]string
+	// Native label IDs are meaningful only in their own mailbox.
+	want map[string][][]string
 	mail *email.Store
 }
 
-func (f *convFilter) resolveLabels(ctx context.Context, refs []string) ([][]string, error) {
-	if as, err := f.mail.Accounts(ctx, mailNetwork); err != nil || len(as) == 0 {
-		return nil, cmp.Or(err, api.Precondition("labels need an email account, and none is set up"))
+func (f *convFilter) resolveLabels(ctx context.Context, scope messaging.ConversationFilter, refs []string) error {
+	if !slices.Contains(scope.Networks, "gmail") {
+		return api.Invalid("labels require a readable Gmail account")
 	}
-	var want [][]string
-	for _, r := range refs {
-		ids, err := f.mail.ResolveLabel(ctx, mailNetwork, "", r)
-		if err != nil {
-			return nil, err
+	accounts, err := f.mail.Accounts(ctx, "gmail")
+	if err != nil {
+		return err
+	}
+	f.want = make(map[string][][]string)
+	matched := make([]bool, len(refs))
+	for _, account := range accounts {
+		if len(scope.IDPrefixes) > 0 && !slices.ContainsFunc(scope.IDPrefixes, func(p string) bool { return strings.HasPrefix(account.ID+"/", p) }) {
+			continue
 		}
-		want = append(want, ids)
+		names, err := f.mail.LabelNames(ctx, account.ID)
+		if err != nil {
+			return err
+		}
+		for _, id := range email.SystemLabels {
+			if _, ok := names[id]; !ok {
+				names[id] = id
+			}
+		}
+		ids := make([][]string, len(refs))
+		for i, ref := range refs {
+			for native, name := range names {
+				if strings.EqualFold(name, ref) || strings.EqualFold(native, ref) {
+					ids[i] = append(ids[i], native)
+					matched[i] = true
+				}
+			}
+		}
+		f.want[account.ID] = ids
 	}
-	return want, nil
+	if len(f.want) == 0 {
+		return api.Precondition("labels need a Gmail account in the selected scope")
+	}
+	for i, ok := range matched {
+		if !ok {
+			return api.Invalid("unknown label %q; use email_list_labels to see the labels", refs[i])
+		}
+	}
+	return nil
 }
 
 func (f *convFilter) apply(ctx context.Context, batch []messaging.InboxConversation) ([]messaging.InboxConversation, error) {
@@ -251,10 +279,15 @@ func (f *convFilter) apply(ctx context.Context, batch []messaging.InboxConversat
 			return false
 		}
 		ls := labels[p.ID]
-		if !f.binned() && (slices.Contains(ls, email.LabelSpam) || slices.Contains(ls, email.LabelTrash)) {
+		account, _, _ := strings.Cut(p.ID, "/")
+		want, ok := f.want[account]
+		if f.want != nil && !ok {
 			return true
 		}
-		for _, ids := range f.want {
+		if !binned(want) && (slices.Contains(ls, email.LabelSpam) || slices.Contains(ls, email.LabelTrash)) {
+			return true
+		}
+		for _, ids := range want {
 			if !slices.ContainsFunc(ids, func(id string) bool { return slices.Contains(ls, id) }) {
 				return true
 			}
@@ -267,8 +300,8 @@ func (f *convFilter) apply(ctx context.Context, batch []messaging.InboxConversat
 }
 
 // binned reports whether labels asks for spam or trash.
-func (f *convFilter) binned() bool {
-	return slices.ContainsFunc(f.want, func(ids []string) bool {
+func binned(want [][]string) bool {
+	return slices.ContainsFunc(want, func(ids []string) bool {
 		return slices.Contains(ids, email.LabelSpam) || slices.Contains(ids, email.LabelTrash)
 	})
 }

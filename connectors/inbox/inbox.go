@@ -61,12 +61,10 @@ func (c *Connector) UseEmbedder(embed func(messaging.SpaceConfig) messaging.Embe
 // Manifest implements connector.Connector.
 func (c *Connector) Manifest() connector.Manifest {
 	return connector.Manifest{
-		ID:      ID,
-		Title:   "Inbox",
-		Version: Version,
-		Description: "Chats (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack) and Gmail threads as one inbox: unread and awaiting-reply state, " +
-			"a contact's history across networks, search, reading, following and replying. " +
-			"Start with inbox_list_conversations status=needs_me, or inbox_get_messages contact=….",
+		ID:           ID,
+		Title:        "Inbox",
+		Version:      Version,
+		Description:  "Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=needs_me, or read a contact's history with inbox_get_messages.",
 		Capabilities: []string{"tools", "resource_templates", "read", "write"},
 		Instructions: "When the user names someone, look them up with contacts_list_contacts query=… and pass the contact ID as contact: " +
 			"inbox_get_messages contact=… reads everything with them on every network and email, newest first, and inbox_search and inbox_list_conversations take the same contact filter. " +
@@ -77,8 +75,8 @@ func (c *Connector) Manifest() connector.Manifest {
 			"inbox_list_accounts shows which networks are connected and how much history each holds. All times are RFC 3339 in UTC. " +
 			"Network notes: everything reads the local index, with coverage varying by network (Slack covers selected conversations from setup onward; WhatsApp as far as the phone answers); " +
 			"Telegram Saved Messages is the conversation with the user's own handle; iMessage cannot send threaded replies or tapbacks; " +
-			"older email beyond the sync window is found with email_search_threads. " +
-			"inbox_update_conversations marks conversations read or unread and archives them (scope inbox:write); reading never marks anything read, and nothing reacts or deletes. inbox_get_attachment downloads a message's photo, voice message, document or email attachment (unavailable on Messenger, LinkedIn and Slack).",
+			"email_search_threads can find older Gmail threads. Outlook covers indexed Inbox and Sent Items only. " +
+			"inbox_update_conversations marks conversations read or unread and archives them (scope inbox:write); reading never marks anything read, and nothing reacts or deletes. inbox_get_attachment downloads a message's photo, voice message, document or email attachment (unavailable on Messenger, LinkedIn, Slack and Outlook).",
 	}
 }
 

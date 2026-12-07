@@ -10,7 +10,7 @@ import (
 
 // NetworkOrder lists the messaging networks of the shared index, in display
 // order. A token reads one with <network>:read, or all with ScopeRead.
-var NetworkOrder = []string{"whatsapp", "telegram", "imessage", "messenger", "linkedin", "gmail", "slack"}
+var NetworkOrder = []string{"whatsapp", "telegram", "imessage", "messenger", "linkedin", "gmail", "slack", "outlook"}
 
 // ScopeRead grants reading every network of the shared index.
 const ScopeRead = "inbox:read"
@@ -55,8 +55,8 @@ func AccountPrefix(account string) (string, bool) {
 		return "", false
 	}
 	switch network {
-	case "gmail":
-		if !qualified || alias == "" || strings.ContainsAny(alias, "/ \t\r\n") {
+	case "gmail", "outlook":
+		if !qualified || alias == "" || strings.ContainsAny(alias, "/: \t\r\n") {
 			return "", false
 		}
 	case "slack":

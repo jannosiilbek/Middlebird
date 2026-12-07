@@ -131,3 +131,49 @@ func TestTagAddedDoesNotWakeArrivalSubscription(t *testing.T) {
 		t.Fatal("leaked tag in callback")
 	}
 }
+
+func TestOutlookMailboxArrivalIsolation(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	_, tok, err := f.tokens.Create("outlook-reader", []string{"outlook:read"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const owner = "outlook:me@example.org"
+	f.account = func(context.Context, string) (string, error) { return owner, nil }
+	f.p.Arguments = filters{Account: "outlook:work"}
+	sub, err := f.subscribe(ctx, tok.ID, f.p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mail := email.On(f.index)
+	put := func(account, native string, live bool) string {
+		t.Helper()
+		thread := email.ThreadID(account, "thread")
+		m := email.Message{ID: email.MessageID(thread, native), ThreadID: thread, NativeID: native, AccountID: account, Date: f.clock.Add(time.Second), From: email.Address{Email: "sender@example.org"}, Subject: "private fixture text"}
+		if err := mail.Batch(ctx, func(b *email.Batch) error {
+			if _, err := b.PutMessage(ctx, m); err != nil {
+				return err
+			}
+			if live {
+				return b.RecordArrival(ctx, m.ID, owner)
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return m.ID
+	}
+	put("outlook:other", "same-owner", true)
+	put("gmail:work", "same-alias", true)
+	put("outlook:work", "backfill", false)
+	want := put("outlook:work", "arrived", true)
+	put("outlook:work", "arrived", true)
+	r, err := preview(api.WithCaller(ctx, api.Caller{Scopes: []string{"outlook:read"}}), f.index, PreviewInput{filterFields: filterFields(f.p.Arguments)}, f.account, f.clock)
+	if err != nil || r.Examined != 1 || !slices.Equal(r.Examples, []string{want}) {
+		t.Fatalf("preview %+v %v", r, err)
+	}
+	if err := f.dispatch(ctx, sub.ID); err != nil || len(f.events) != 1 || f.events[0].Data.Message != want {
+		t.Fatalf("deliveries %+v %v", f.events, err)
+	}
+}

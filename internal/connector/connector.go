@@ -45,9 +45,6 @@ type Env struct {
 	Secrets secrets.Store
 	// Logger is scoped to the connector.
 	Logger *slog.Logger
-	// Ops calls other connectors' operations in-process, with scope checks
-	// and audit as for any client. It works once the gateway is up.
-	Ops *api.Ops
 	// ServerURL is the address other devices reach Middlebird at (config
 	// public_url, else the local listen address).
 	ServerURL string
@@ -90,14 +87,6 @@ type Connector interface {
 // be cheap; it is read every few seconds while a client listens.
 type Changer interface {
 	Changes(ctx context.Context) (int64, error)
-}
-
-// Worker is implemented by connectors that work on their own in the
-// background, such as the agents: Busy reports whether that work is under
-// way now. The simulator waits for every Worker to be idle before a test
-// reads Middlebird's state (see sim.Sim.Settle).
-type Worker interface {
-	Busy() bool
 }
 
 // Resource is an MCP resource offered by a connector.

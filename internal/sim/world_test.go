@@ -34,7 +34,6 @@ func TestParseWorldChecks(t *testing.T) {
 		{"event ends first", "me: {gmail: {work: me@w.example}}\nevents: [{title: E, start: -1h, end: -2h}]", "after start"},
 		{"guest without email", "me: {gmail: {work: me@w.example}}\npeople: {ann: {name: Ann}}\nevents: [{title: E, with: [ann]}]", "no email address"},
 		{"contact in unknown account", "people: {ann: {name: Ann, contact: [home]}}", "not one of me.gmail"},
-		{"unknown agent", "agents: [writer]", "not an agent"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := ParseWorld([]byte(tc.world))

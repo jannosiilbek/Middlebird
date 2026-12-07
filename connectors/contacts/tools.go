@@ -197,7 +197,7 @@ func (c *Connector) Operations() []api.Operation {
 			Name:  "contacts_update_contact",
 			Route: "PATCH /v1/contacts/{contact_id}",
 			Title: "Update contact",
-			Description: "Sets what Middlebird knows about a contact beyond their cards: their organisation, which then shows on the contact everywhere, Attention included. " +
+			Description: "Sets what Middlebird knows about a contact beyond their cards: their organisation, which then shows on the contact everywhere. " +
 				"Only the fields given change; an empty organisation goes back to the one on their address-book card. " +
 				"It changes only Middlebird's local index, never a contacts app. Returns the contact.",
 			Effect: api.WriteLocal(true, true),

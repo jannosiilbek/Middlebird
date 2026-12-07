@@ -626,6 +626,40 @@ func TestProtocolHTTP(t *testing.T) {
 	if _, err = call("events/subscribe", f.p); err == nil || f.verifies != 1 {
 		t.Fatal("unauthorized callback contacted")
 	}
+	f.token, _, err = f.tokens.Create("outlook-fixture", []string{"outlook:read"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err = call("events/list", map[string]any{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	outlookEvents := r["events"].([]any)
+	if len(outlookEvents) != 1 || outlookEvents[0].(map[string]any)["name"] != eventName {
+		t.Fatalf("Outlook definitions: %+v", outlookEvents)
+	}
+	f.p.Arguments = filters{Account: "outlook:work"}
+	if _, err := call("events/subscribe", f.p); err != nil {
+		t.Fatal(err)
+	}
+	for _, disallowed := range []filters{
+		{Account: "gmail:work"},
+		{Account: "outlook"},
+		{Account: "outlook:work", Conversation: "outlook:other/t"},
+		{Account: "outlook:work", IncludeTags: tagNames{"INBOX"}},
+		{Account: "outlook:work", ArrivalRules: messaging.ArrivalRules{SenderDomain: "example.org"}},
+	} {
+		f.p.Arguments = disallowed
+		if _, err := call("events/subscribe", f.p); err == nil {
+			t.Errorf("accepted %+v", disallowed)
+		}
+	}
+	f.p.Name = tagEventName
+	f.p.Arguments = filters{Account: "outlook:work", IncludeTags: tagNames{"INBOX"}}
+	if _, err := call("events/subscribe", f.p); err == nil {
+		t.Error("accepted Outlook tag-added subscription")
+	}
+	f.p.Name = eventName
 	f.token, _, err = f.tokens.Create("gmail-fixture", []string{"gmail:read"})
 	if err != nil {
 		t.Fatal(err)

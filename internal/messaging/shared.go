@@ -128,6 +128,7 @@ func (b *Batch) DeleteConversations(ctx context.Context, prefix string) error {
 		`INSERT OR IGNORE INTO link_queue (handle_id) SELECT DISTINCT sender_id FROM messages WHERE conversation_id LIKE ? ESCAPE '\' AND sender_id != ''`,
 		`INSERT OR IGNORE INTO link_queue (handle_id) SELECT DISTINCT person_id FROM participants WHERE conversation_id LIKE ? ESCAPE '\'`,
 		`INSERT OR IGNORE INTO link_queue (handle_id) SELECT id FROM conversations WHERE id LIKE ? ESCAPE '\' AND type = 'direct'`,
+		`DELETE FROM space_items WHERE conversation_id LIKE ? ESCAPE '\'`,
 		`DELETE FROM messages WHERE conversation_id LIKE ? ESCAPE '\'`,
 		`DELETE FROM media_refs WHERE message_id LIKE ? ESCAPE '\'`,
 		`DELETE FROM participants WHERE conversation_id LIKE ? ESCAPE '\'`,

@@ -1,6 +1,5 @@
 # A small world to look around in: `make sim` runs Middlebird on it, with a
-# conversation on every network and Gmail. Agents are off (the model
-# answers nothing here); scenarios script their own.
+# conversation on every simulated network.
 timezone: Europe/Tallinn
 me:
   name: Mari Maasikas

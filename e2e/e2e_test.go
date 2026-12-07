@@ -14,8 +14,6 @@ import (
 	"github.com/cucumber/godog/colors"
 	messages "github.com/cucumber/messages/go/v34"
 	"github.com/spf13/pflag"
-
-	"github.com/jannosiilbek/Middlebird/internal/sim"
 )
 
 // opts are the suite's defaults; --godog.* flags override them. Scenarios
@@ -52,10 +50,7 @@ func TestFeatures(t *testing.T) {
 	}
 }
 
-// TestSteps keeps every step and shared answer in use: each step matches
-// a step of some feature (outlines expanded), and each template in
-// fixtures/llm.yaml is extended by a step or a feature. It is fast, so it
-// runs with make test.
+// TestSteps checks that every registered step is used by a feature.
 func TestSteps(t *testing.T) {
 	var r recorder
 	for _, add := range steps {
@@ -88,30 +83,6 @@ func TestSteps(t *testing.T) {
 		}
 	}
 
-	answers, err := sim.LoadAnswers(filepath.Join("fixtures", "llm.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	sources, err := filepath.Glob("steps_*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	extended := map[string]bool{}
-	extends := regexp.MustCompile(`(?i)\bextends:\s*"?([\w-]+)`)
-	for _, f := range slices.Concat(sources, files) {
-		b, err := os.ReadFile(f) // #nosec G304 -- the suite's own files
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, m := range extends.FindAllSubmatch(b, -1) {
-			extended[string(m[1])] = true
-		}
-	}
-	for _, a := range answers {
-		if a.Template && !extended[a.Name] {
-			t.Errorf("no step or feature extends the answer %s of fixtures/llm.yaml", a.Name)
-		}
-	}
 }
 
 // recorder lists the steps registered with it, for TestSteps.

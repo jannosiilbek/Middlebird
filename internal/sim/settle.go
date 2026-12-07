@@ -19,12 +19,8 @@ const Wake = 250 * time.Millisecond
 // moves.
 const SettleTimeout = 2 * time.Minute
 
-// Watch tells the simulation how to see Middlebird's progress: progress returns
-// a value that changes whenever Middlebird's data changes (the connectors'
-// change sequences), and whether Middlebird is busy with work of its own (an
-// agent's run). Settle waits for the value to stand still while Middlebird is
-// not busy.
-func (s *Sim) Watch(progress func(context.Context) (state string, busy bool)) {
+// Watch registers a snapshot of the connectors' change sequences.
+func (s *Sim) Watch(progress func(context.Context) string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.progress = progress
@@ -53,22 +49,20 @@ func (s *Sim) Settle(ctx context.Context, until time.Time) error {
 	return s.quiet(ctx)
 }
 
-// fingerprint is everything whose change shows Middlebird at work, and
-// whether Middlebird says it is busy.
-func (s *Sim) fingerprint(ctx context.Context) (string, bool) {
+// fingerprint changes when connectors, effects or pending timers change.
+func (s *Sim) fingerprint(ctx context.Context) string {
 	s.mu.Lock()
 	progress, effects := s.progress, len(s.effects)
 	s.mu.Unlock()
-	p, busy := "", false
+	p := ""
 	if progress != nil {
-		p, busy = progress(ctx)
+		p = progress(ctx)
 	}
-	return fmt.Sprintf("%s|%d|%d|%d", p, effects, len(s.Model.Calls()), s.Clock.Pending()), busy
+	return fmt.Sprintf("%s|%d|%d", p, effects, s.Clock.Pending())
 }
 
 // quiet waits until the goroutines the last step woke took their time
-// (within Wake), then until the fingerprint stood still for Quiet while
-// Middlebird was not busy.
+// (within Wake), then until the fingerprint stood still for Quiet.
 func (s *Sim) quiet(ctx context.Context) error {
 	t := time.NewTicker(Quiet / 6)
 	defer t.Stop()
@@ -82,13 +76,13 @@ func (s *Sim) quiet(ctx context.Context) error {
 			return err
 		}
 	}
-	last, _ := s.fingerprint(ctx)
+	last := s.fingerprint(ctx)
 	since := time.Now()
 	for {
 		if err := tick(ctx, t); err != nil {
 			return err
 		}
-		if f, busy := s.fingerprint(ctx); f != last || busy || !s.Clock.Delivered() {
+		if f := s.fingerprint(ctx); f != last || !s.Clock.Delivered() {
 			last, since = f, time.Now()
 		} else if time.Since(since) >= Quiet {
 			return nil

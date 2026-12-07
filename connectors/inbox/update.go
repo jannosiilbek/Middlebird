@@ -36,7 +36,7 @@ func (c *Connector) updateOp() api.Operation {
 		Route: "PATCH /v1/inbox/conversations",
 		Title: "Mark conversations read or archived",
 		Description: "Marks conversations on any network read or unread and archives them or moves them back out of the archive, for up to 100 IDs in one call, " +
-			"on the network itself, so the user's phone and other devices show it too. Only the fields given change. " +
+			"on the network itself, so the user's phone and other devices show it too. Only the fields given change. Outlook applies read or unread to indexed members of the thread and does not support archive. " +
 			"A change the network has no way to make (its account's middlebird_only in inbox_list_accounts, e.g. archiving on iMessage) is kept in Middlebird only: " +
 			"Middlebird's inbox and the other tools show it, the phone does not, and a Middlebird-only archive ends when someone writes again. " +
 			"Each ID is changed on its own: failures, such as a network that is offline, are listed in failed and do not stop the others. " +
