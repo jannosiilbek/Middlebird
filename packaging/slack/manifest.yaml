@@ -1,12 +1,16 @@
 display_information:
   name: Middlebird
-  description: Connect a workspace member's selected conversations to their Middlebird instance.
+  description: Connect a workspace member's conversations to their Middlebird instance.
 oauth_config:
   pkce_enabled: true
   redirect_urls:
     - http://localhost:18674/slack/callback
   scopes:
     user:
+      - channels:read
+      - groups:read
+      - im:read
+      - mpim:read
       - channels:history
       - groups:history
       - im:history

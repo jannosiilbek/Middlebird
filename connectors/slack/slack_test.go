@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jannosiilbek/Middlebird/connectors/inbox"
 	"github.com/jannosiilbek/Middlebird/internal/auth"
@@ -243,20 +244,25 @@ func TestDesktopOAuthUserOnly(t *testing.T) {
 	dir := t.TempDir()
 	check(t, Configure(keys, "123", "xapp-fixture"))
 	var challenge string
+	var all bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		check(t, r.ParseForm())
 		if r.URL.Path != "/oauth.v2.access" || r.Form.Get("code") != "fixture-code" || r.Form.Get("client_secret") != "" || r.Form.Get("client_id") != "123" || oauth2.S256ChallengeFromVerifier(r.Form.Get("code_verifier")) != challenge {
 			t.Error("wrong desktop OAuth exchange")
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"ok":true,"app_id":"A1","team":{"id":"T2","name":"Second workspace"},"authed_user":{"id":"U5","token_type":"user","scope":"channels:history,groups:history,im:history,mpim:history,chat:write","access_token":"fixture-private"}}`)
+		scopes := "channels:history,groups:history,im:history,mpim:history,chat:write"
+		if all {
+			scopes += ",channels:read,groups:read,im:read,mpim:read"
+		}
+		_, _ = fmt.Fprintf(w, `{"ok":true,"app_id":"A1","team":{"id":"T2","name":"Second workspace"},"authed_user":{"id":"U5","token_type":"user","scope":"%s","access_token":"fixture-private"}}`, scopes)
 	}))
 	defer server.Close()
 	open := func(raw string) error {
 		u, err := url.Parse(raw)
 		check(t, err)
 		q := u.Query()
-		if u.Host != "slack.com" || q.Get("scope") != "" || q.Get("user_scope") == "" || strings.Contains(q.Get("user_scope"), "chat:write") {
+		if u.Host != "slack.com" || q.Get("scope") != "" || q.Get("user_scope") == "" || strings.Contains(q.Get("user_scope"), "chat:write") || strings.Contains(q.Get("user_scope"), "channels:read") != all {
 			t.Fatal("unexpected Slack OAuth scopes")
 		}
 		challenge = q.Get("code_challenge")
@@ -275,10 +281,95 @@ func TestDesktopOAuthUserOnly(t *testing.T) {
 		}
 		return nil
 	}
-	check(t, login(ctx, dir, keys, []string{"D1"}, false, io.Discard, open, "127.0.0.1:0", server.URL+"/"))
+	check(t, login(ctx, dir, keys, []string{"D1"}, false, false, io.Discard, open, "127.0.0.1:0", server.URL+"/"))
 	w, err := load(keys, "T2")
 	check(t, err)
 	if w.writable() || w.User != "U5" {
 		t.Fatal("read-only choice or identity lost")
 	}
+	all = true
+	check(t, login(ctx, dir, keys, nil, true, false, io.Discard, open, "127.0.0.1:0", server.URL+"/"))
+	w, err = load(keys, "T2")
+	check(t, err)
+	if !w.AllConversations || w.writable() || w.User != "U5" {
+		t.Fatal("full membership mode or identity lost")
+	}
+
+}
+
+func TestAllConversationsMembership(t *testing.T) {
+	c, _, ws := fixture(t)
+	ctx := t.Context()
+	w := ws[0]
+	w.AllConversations, w.Channels = true, nil
+	check(t, saveLogin(c.dir, c.keys, w))
+	if err := saveLogin(c.dir, c.keys, ws[0]); err == nil {
+		t.Fatal("narrowing coverage retained a broader index")
+	}
+	if _, err := c.memberAtEvent(w, message{Channel: "D12"}); err == nil {
+		t.Fatal("missing snapshot allowed an event")
+	}
+	c.memberships.Store(w.Team, &memberSnapshot{user: w.User, app: w.AppID, checked: time.Now(), channels: []string{"D12", "G12"}})
+	event(t, c, w, w.User, "C99", "1760000000.000005", "outside membership")
+	event(t, c, w, "U9", "D12", "1760000000.000001", "other installation")
+	event(t, c, ws[1], ws[1].User, "D12", "1760000000.000002", "fixed selection")
+	event(t, c, w, w.User, "D12", "1760000000.000003", "new DM")
+	event(t, c, w, w.User, "G12", "1760000000.000004", "new group")
+	for _, tc := range []struct {
+		id    string
+		found bool
+	}{
+		{"slack:T1/C99/1760000000.000005", false}, {"slack:T1/D12/1760000000.000001", false}, {"slack:T10/D12/1760000000.000002", false},
+		{"slack:T1/D12/1760000000.000003", true}, {"slack:T1/G12/1760000000.000004", true},
+	} {
+		_, err := c.net.Store.GetMessage(ctx, tc.id)
+		if (err == nil) != tc.found {
+			t.Fatalf("%s: %v", tc.id, err)
+		}
+	}
+
+	// An empty page can still point to another page. The signed-in token,
+	// rather than a user supplied by the caller, determines membership.
+	sent := 0
+	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		check(t, r.ParseForm())
+		rw.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/chat.postMessage" {
+			sent++
+			if r.Form.Get("channel") != "C12" {
+				t.Errorf("sent to a non-member channel")
+			}
+			_, _ = io.WriteString(rw, `{"ok":true,"channel":"C12","ts":"1760000008.000001"}`)
+			return
+		}
+		if r.URL.Path != "/users.conversations" || r.Form.Get("token") != w.Token || r.Form.Get("user") != "" || r.Form.Get("types") != "public_channel,private_channel,im,mpim" {
+			t.Errorf("wrong membership request: %s", r.URL.Path)
+		}
+		if r.Form.Get("cursor") == "" {
+			_, _ = io.WriteString(rw, `{"ok":true,"channels":[],"response_metadata":{"next_cursor":"page2"}}`)
+		} else {
+			_, _ = io.WriteString(rw, `{"ok":true,"channels":[{"id":"D12"},{"id":"C12"},{"id":"C12"},{"id":"G12","is_archived":true}]}`)
+		}
+	}))
+	defer server.Close()
+	c.client = func(account workspace) *sdk.Client {
+		return sdk.New(account.Token, sdk.OptionAPIURL(server.URL+"/"), sdk.OptionHTTPClient(server.Client()))
+	}
+	ids, err := c.conversationIDs(ctx, w)
+	check(t, err)
+	if fmt.Sprint(ids) != "[C12 D12]" {
+		t.Fatal(ids)
+	}
+	w.AllowSend = true
+	check(t, saveLogin(c.dir, c.keys, w))
+	_, err = c.send(ctx, messaging.SendRequest{Conversation: messaging.Conversation{ID: w.account() + "/C99"}, Text: "fixture"})
+	if err == nil {
+		t.Fatal("sent outside current memberships")
+	}
+	_, err = c.send(ctx, messaging.SendRequest{Conversation: messaging.Conversation{ID: w.account() + "/C12"}, Text: "fixture"})
+	check(t, err)
+	if sent != 1 {
+		t.Fatalf("expected one authorized member send, got %d", sent)
+	}
+
 }

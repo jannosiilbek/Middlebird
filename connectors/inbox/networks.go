@@ -100,7 +100,7 @@ func (c *Connector) messagesOp(read []string) api.Operation {
 			"With contact (a name, email, phone, handle or an existing contact ID): everything with that person across every network and email, " +
 			"their one-to-one chats and email threads and what they wrote in groups (include_groups adds the whole of those groups), narrowed by sources, accounts, types, after and before " +
 			"as in inbox_list_conversations; it reads the local index and fails if contact matches several contacts equally well. " +
-			"Page back with cursor, or narrow with before/after. Slack covers selected conversations from setup onward. On chats with older-history fetching, when a page reaches a conversation's oldest indexed message, that conversation's older history is fetched next and arrives through inbox_get_updates (reading itself never waits on a network). " +
+			"Page back with cursor, or narrow with before/after. Slack covers each workspace's authorized conversations from setup onward. On chats with older-history fetching, when a page reaches a conversation's oldest indexed message, that conversation's older history is fetched next and arrives through inbox_get_updates (reading itself never waits on a network). " +
 			"Email: quoted earlier messages are trimmed unless keep_quoted; with conversation_id each message also comes with subject, recipients, labels and attachments, " +
 			"and a thread found with email_search_threads outside the window is indexed when first read. Reading never marks anything as read.",
 		Effect: api.Read(true),
