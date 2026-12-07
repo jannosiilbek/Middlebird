@@ -1,5 +1,6 @@
 """Build the skills-only plugin and the static Pages directory using an allowlist."""
 import argparse
+from shutil import copyfile
 from html import escape
 from urllib.parse import urlsplit
 from pathlib import Path
@@ -29,6 +30,7 @@ def build(output, source_url=None):
     page = (ROOT / "packaging/onboarding/index.html").read_text(encoding="utf-8")
     page = page.replace("{{source_url}}", escape(source_url, quote=True))
     (output / "index.html").write_text(page, encoding="utf-8")
+    copyfile(ROOT / "packaging/onboarding/carrier-pigeon.webp", output / "carrier-pigeon.webp")
     (output / ".nojekyll").touch()
 
 if __name__ == "__main__":
