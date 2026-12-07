@@ -465,6 +465,50 @@ func TestQuietNetworkCursorAdvances(t *testing.T) {
 	}
 }
 
+func TestUpdatesSincePagesEligibleChanges(t *testing.T) {
+	ctx := t.Context()
+	s := newStore(t)
+	const conv = "telegram:fixture"
+	old := msg(conv, "old", -20, "old")
+	live := msg(conv, "live", -10, "old before a live edit")
+	first := msg(conv, "first", 1, "recent")
+	second := msg(conv, "second", 2, "recent")
+	mustPut(t, s, old, Direct)
+	mustPut(t, s, live, Direct)
+	mustPut(t, s, first, Direct)
+	// This edit and the message at t0 both precede the initial poll. They
+	// are interleaved by change sequence with the two eligible messages.
+	if err := s.EditMessage(ctx, old.ID, "old edit"); err != nil {
+		t.Fatal(err)
+	}
+	mustPut(t, s, msg(conv, "boundary", 0, "before fractional cutoff"), Direct)
+	mustPut(t, s, second, Direct)
+
+	q := UpdatesQuery{Since: t0.Add(time.Nanosecond), Limit: 1}
+	page := func(wantID string, wantMore bool) {
+		t.Helper()
+		rows, next, more, err := s.Updates(ctx, q)
+		if err != nil || len(rows) != 1 || rows[0].ID != wantID || more != wantMore {
+			t.Fatalf("page = %+v, more=%v, err=%v; want %s, more=%v", rows, more, err, wantID, wantMore)
+		}
+		q.Cursor, q.Since = next, time.Time{}
+	}
+	page(first.ID, true)
+	if err := s.EditMessage(ctx, live.ID, "edited during backfill"); err != nil {
+		t.Fatal(err)
+	}
+	page(second.ID, true)
+	page(live.ID, false)
+	if want := (sqlindex.Cursor{S: 7}).Encode(); q.Cursor != want {
+		t.Errorf("drained cursor = %q; want sequence-only %q", q.Cursor, want)
+	}
+
+	// A sequence-only cursor issued by an older build continues to see
+	// live changes regardless of message time.
+	q.Cursor = "eyJzIjo2fQ" // {"s":6}
+	page(live.ID, false)
+}
+
 func TestContainingItemMatchesScan(t *testing.T) {
 	r := rand.New(rand.NewPCG(1, 2))
 	x := newSpaceIndex()

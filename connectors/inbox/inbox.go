@@ -214,8 +214,9 @@ func (c *Connector) Operations() []api.Operation {
 			Description: "Returns messages that arrived, were edited, were deleted or got reactions on any network since the previous call, oldest change first, for agents that follow the user's messages. " +
 				connector.FollowHow + local,
 			Effect: api.Read(false),
-			Input:  api.Schema[GetUpdatesInput](api.Refine(api.Bounds("limit", 1, 500, 100), api.Enum("sources", messaging.NetworkOrder...))),
-			Scope:  ScopeRead,
+			Input: api.Schema[GetUpdatesInput](api.Refine(api.Bounds("limit", 1, 500, 100), api.Enum("sources", messaging.NetworkOrder...),
+				api.Describe("since", "First call only: include messages sent at or after this time. Later changes are returned regardless of the original send time."))),
+			Scope: ScopeRead,
 		}, c.getUpdates).WithAnyOf(read...),
 
 		c.replyOp(),

@@ -1437,7 +1437,7 @@ Output:
 | `accounts` | null \| array | no | Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work). |
 | `cursor` | string | no | cursor from the previous call. Omit on the first call. |
 | `limit` | integer | no | Maximum messages, 1 to 500. Default 100. |
-| `since` | string | no | First call only: also return what changed since this time. Without it the first call returns only a starting cursor. |
+| `since` | string | no | First call only: include messages sent at or after this time. Later changes are returned regardless of the original send time. |
 | `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read. |
 
 **Output** (`structuredContent`)
@@ -1478,7 +1478,7 @@ Input:
       "type": "integer"
     },
     "since": {
-      "description": "First call only: also return what changed since this time. Without it the first call returns only a starting cursor.",
+      "description": "First call only: include messages sent at or after this time. Later changes are returned regardless of the original send time.",
       "type": "string"
     },
     "sources": {
