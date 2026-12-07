@@ -53,3 +53,14 @@ fi
 test "$digest" = "$(shasum -a 256 "$dir/build/bin/middlebird")"
 (cd "$dir/build" && PATH="$dir/tools:$PATH" make -f "$repo/Makefile" build VERSION=test)
 codesign --verify --strict "$dir/build/bin/middlebird"
+
+# Verify the app wraps the same CLI and keeps the configured signing identity.
+app="$dir/build/bin/Middlebird.app"
+for pass in 1 2; do
+    python3 packaging/macos/bundle.py "$dir/build/bin/middlebird" "$MIDDLEBIRD_SIGN_KEYCHAIN" "Middlebird Local Code Signing"
+    codesign --verify --strict "$app"
+    "$app/Contents/MacOS/middlebird"
+done
+test "$(plutil -extract CFBundleIconFile raw "$app/Contents/Info.plist")" = Middlebird.icns
+cmp packaging/macos/Middlebird.icns "$app/Contents/Resources/Middlebird.icns"
+codesign -dv --verbose=2 "$app" 2>&1 | grep -q '^Authority=Middlebird Local Code Signing'
