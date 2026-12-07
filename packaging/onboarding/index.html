@@ -84,10 +84,12 @@
     .push p { color: #e6ecdf; }
     .push a:hover, .push :focus-visible { color: #f3cb9c; outline-color: #f3cb9c; }
     .architecture, .setup { padding-block: clamp(2.75rem, 5vw, 4.75rem); }
-    .architecture { border-bottom: 1px solid var(--rule); }
+    .architecture { align-items: start; border-bottom: 1px solid var(--rule); }
     .architecture h2, .setup h2 { margin-bottom: 1rem; }
-    .architecture img { display: block; width: min(100%, 24rem); height: auto; margin: auto; }
-    .architecture .body-copy + p { margin-top: .8rem; }
+    .architecture img { display: block; width: min(100%, 28rem); height: auto; margin-inline: auto; }
+    .flows { margin-top: 1.4rem; }
+    .flows dt { border-top: 1px solid var(--rule); padding-top: .8rem; font-weight: 650; }
+    .flows dd { margin: .25rem 0 1rem; color: var(--muted); max-width: 54ch; }
     .note { min-width: 0; padding: clamp(1.3rem, 3vw, 2.2rem); border-block: 1px solid var(--rule); background: #edf0e3; }
     .note blockquote { font-size: clamp(1.25rem, 2vw, 1.65rem); line-height: 1.35; }
     .copy-row { margin-top: 1.1rem; }
@@ -148,8 +150,19 @@
       </div>
     </section>
     <section class="architecture" id="how-it-works" aria-labelledby="architecture-title">
-      <div><h2 id="architecture-title">How it works</h2><p class="body-copy">Middlebird runs on your Mac. Connect multiple Gmail accounts and Slack workspaces, alongside Outlook mail, WhatsApp, Telegram, iMessage, Messenger and LinkedIn. Your agent can also check Apple or Google calendars, find a contact or add a to-do.</p><p class="body-copy">Your search index stays on the Mac. ChatGPT connects through a private tunnel, with the read and write access you grant.</p></div>
-      <img src="architecture.svg" width="440" height="574" alt="ChatGPT connects through a private tunnel to Middlebird on your Mac. Middlebird connects to messaging accounts, calendars, contacts and to-do lists. Opt-in inbox push sends matching events back to ChatGPT.">
+      <div>
+        <h2 id="architecture-title">How it works</h2>
+        <p class="body-copy">ChatGPT connects to Middlebird on your Mac through one private tunnel. Middlebird handles the connection to each account you choose.</p>
+        <dl class="flows">
+          <dt>When you connect an account</dt>
+          <dd>Middlebird syncs available message history into a shared search index on your Mac. A single search can find a decision from Slack and the follow-up in Gmail.</dd>
+          <dt>When you ask a question</dt>
+          <dd>Ask “When did we agree to meet?” ChatGPT can search those messages and check your calendar through the tunnel. Middlebird checks each request against the access you granted and returns the results.</dd>
+          <dt>When a reply arrives</dt>
+          <dd>Choose a conversation for your dot to follow. When a new message matches, your Mac sends a signed event with the conversation and message IDs. Your dot can then read the reply through the tunnel.</dd>
+        </dl>
+      </div>
+      <img src="architecture.svg" width="360" height="398" alt="ChatGPT above Middlebird on your Mac, with connected accounts below. Tool requests travel through the private tunnel. Matching inbox events travel separately from your Mac to your dot.">
     </section>
     <section class="setup" id="setup" aria-labelledby="setup-title">
       <div><h2 id="setup-title">Ask your agent to set it up.</h2><p class="body-copy">Paste the prompt into your agent’s chat on your Mac. You choose the first account and approve access. Your agent handles installation and checks the connection.</p>
