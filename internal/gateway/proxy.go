@@ -2,12 +2,15 @@ package gateway
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"iter"
 	"net/http"
 	"reflect"
 	"time"
 
+	"github.com/jannosiilbek/Middlebird/internal/connector"
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -20,8 +23,9 @@ type ProxyOptions struct {
 	Version string
 	// Transport is the client-facing transport; defaults to stdio.
 	Transport mcp.Transport
-	// Refresh is how often the daemon's tools and resources are re-read;
-	// defaults to 10 seconds.
+	// Refresh is the initial catalog refresh interval (default 10 seconds).
+	// Unchanged catalogs and failures back off to six intervals or one minute,
+	// whichever is shorter, without shortening an explicitly longer interval.
 	Refresh time.Duration
 }
 
@@ -33,7 +37,7 @@ type ProxyOptions struct {
 // one live session), so the proxy forwards every request instead of starting
 // connectors itself. It mirrors the daemon's server name, version and
 // instructions. The daemon is sessionless, so the proxy survives its
-// restarts; it re-reads the tool and resource lists every Refresh and tells
+// restarts; it periodically re-reads the tool and resource lists and tells
 // the client (listChanged) when they differ, so a rebuilt daemon or a token's
 // changed scopes reach a long-running client such as Claude Desktop without
 // restarting it.
@@ -61,17 +65,23 @@ func RunStdioProxy(ctx context.Context, o ProxyOptions) error {
 	defer func() { _ = cs.Close() }()
 
 	init := cs.InitializeResult()
-	m := &mirror{cs: cs, server: mcp.NewServer(init.ServerInfo, &mcp.ServerOptions{
-		Instructions: init.Instructions,
-		Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{ListChanged: true}, Resources: &mcp.ResourceCapabilities{ListChanged: true}},
-	})}
+	caps := &mcp.ServerCapabilities{}
+	if init.Capabilities.Tools != nil {
+		caps.Tools = &mcp.ToolCapabilities{ListChanged: true}
+	}
+	if init.Capabilities.Resources != nil {
+		caps.Resources = &mcp.ResourceCapabilities{ListChanged: true}
+	}
+	m := &mirror{cs: cs, server: mcp.NewServer(init.ServerInfo, &mcp.ServerOptions{Instructions: init.Instructions, Capabilities: caps})}
 	if err := m.mirrorEvents(transport); err != nil {
 		return err
 	}
-	if err := m.sync(ctx); err != nil {
+	if _, err := m.sync(ctx); err != nil {
 		return err
 	}
-	go m.watch(ctx, o.Refresh)
+	var watcher connector.Background
+	watcher.Go(ctx, func(ctx context.Context) { m.watch(ctx, o.Refresh) })
+	defer watcher.Stop()
 
 	t := o.Transport
 	if t == nil {
@@ -86,47 +96,79 @@ type mirror struct {
 	server    *mcp.Server
 	tools     map[string]*mcp.Tool
 	resources map[string]*mcp.Resource
+	templates map[string]*mcp.ResourceTemplate
 }
 
-// watch re-syncs every interval until ctx ends. A daemon that is down or
-// restarting keeps the last lists; the next successful read catches up.
-func (m *mirror) watch(ctx context.Context, every time.Duration) {
-	tick := time.NewTicker(every)
-	defer tick.Stop()
+// watch slows down while the declarations are unchanged or the daemon is
+// unreachable. Each new delay starts after the read completes.
+func (m *mirror) watch(ctx context.Context, base time.Duration) {
+	maxDelay := max(base, 6*min(base, 10*time.Second))
+	delay := base
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-tick.C:
-			_ = m.sync(ctx)
+		case <-timer.C:
+			changed, err := m.sync(ctx)
+			if err == nil && changed {
+				delay = base
+			} else {
+				delay += min(delay, maxDelay-delay)
+			}
+			timer.Reset(delay)
 		}
 	}
 }
 
-// sync reads both lists and applies only the differences, so the client
-// hears listChanged only when something actually changed.
-func (m *mirror) sync(ctx context.Context) error {
-	tools, err := collect(m.cs.Tools(ctx, nil), func(t *mcp.Tool) string { return t.Name })
-	if err != nil {
-		return fmt.Errorf("list tools: %w", err)
+// sync reads all advertised lists before applying any changes. A transient
+// failure on any page leaves the last complete catalog available.
+func (m *mirror) sync(ctx context.Context) (bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	caps := m.cs.InitializeResult().Capabilities
+	var tools map[string]*mcp.Tool
+	var resources map[string]*mcp.Resource
+	var templates map[string]*mcp.ResourceTemplate
+	var err error
+	if caps.Tools != nil {
+		tools, err = collect(m.cs.Tools(ctx, nil), func(t *mcp.Tool) string { return t.Name })
+		if err != nil {
+			return false, fmt.Errorf("list tools: %w", err)
+		}
 	}
-	resources, err := collect(m.cs.Resources(ctx, nil), func(r *mcp.Resource) string { return r.URI })
-	if err != nil {
-		return fmt.Errorf("list resources: %w", err)
+	if caps.Resources != nil {
+		resources, err = collect(m.cs.Resources(ctx, nil), func(r *mcp.Resource) string { return r.URI })
+		if err != nil {
+			return false, fmt.Errorf("list resources: %w", err)
+		}
+		templates, err = collect(m.cs.ResourceTemplates(ctx, nil), func(t *mcp.ResourceTemplate) string { return t.URITemplate })
+		if err != nil {
+			// A server with only static resources can omit template listing.
+			var rpcErr *jsonrpc.Error
+			if !errors.As(err, &rpcErr) || rpcErr.Code != jsonrpc.CodeMethodNotFound {
+				return false, fmt.Errorf("list resource templates: %w", err)
+			}
+		}
 	}
-	apply(m.tools, tools, m.server.RemoveTools, func(t *mcp.Tool) {
+	toolsChanged := apply(m.tools, tools, m.server.RemoveTools, func(t *mcp.Tool) {
 		name := t.Name
 		m.server.AddTool(t, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			return m.cs.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: req.Params.Arguments})
 		})
 	})
-	apply(m.resources, resources, m.server.RemoveResources, func(r *mcp.Resource) {
-		m.server.AddResource(r, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
-			return m.cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: req.Params.URI})
-		})
+	read := func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+		return m.cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: req.Params.URI})
+	}
+	resourcesChanged := apply(m.resources, resources, m.server.RemoveResources, func(r *mcp.Resource) {
+		m.server.AddResource(r, read)
 	})
-	m.tools, m.resources = tools, resources
-	return nil
+	templatesChanged := apply(m.templates, templates, m.server.RemoveResourceTemplates, func(t *mcp.ResourceTemplate) {
+		m.server.AddResourceTemplate(t, read)
+	})
+	m.tools, m.resources, m.templates = tools, resources, templates
+	return toolsChanged || resourcesChanged || templatesChanged, nil
 }
 
 // collect drains a paginated list into a map keyed by key.
@@ -142,7 +184,7 @@ func collect[T any](seq iter.Seq2[*T, error], key func(*T) string) (map[string]*
 }
 
 // apply removes what is gone from have and adds what is new or changed in want.
-func apply[T any](have, want map[string]*T, remove func(...string), add func(*T)) {
+func apply[T any](have, want map[string]*T, remove func(...string), add func(*T)) bool {
 	var gone []string
 	for k := range have {
 		if _, ok := want[k]; !ok {
@@ -152,11 +194,14 @@ func apply[T any](have, want map[string]*T, remove func(...string), add func(*T)
 	if len(gone) > 0 {
 		remove(gone...)
 	}
+	changed := len(gone) > 0
 	for k, v := range want {
 		if old, ok := have[k]; !ok || !reflect.DeepEqual(old, v) {
 			add(v)
+			changed = true
 		}
 	}
+	return changed
 }
 
 type bearer struct {
