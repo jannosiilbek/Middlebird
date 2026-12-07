@@ -1,6 +1,8 @@
-# Middlebird
+# Why Middlebird?
 
-Connect your AI agent to multiple Gmail accounts and Slack workspaces, plus Messenger, Telegram, WhatsApp, iMessage and LinkedIn. Middlebird runs on your Mac and gives the agent one inbox to search over MCP or REST. Real-time push lets your [ChatGPT dot](https://learn.chatgpt.com/docs/dots) follow a project chat or flag mail from a client. You choose which accounts it can read and where it can send.
+The invite came to one of your Gmail accounts. Someone sent the address on WhatsApp. Then the time changed. Was that in iMessage or Telegram? You just want to know when to show up.
+
+With Middlebird, you can ask your agent “What time are we meeting?” It searches the accounts you connect, including Slack, LinkedIn and Messenger. You can also ask your [ChatGPT dot](https://learn.chatgpt.com/docs/dots) to let you know when the plan changes. For conversations you choose to follow, Middlebird sends updates to your agent in real time.
 
 [Guided setup for ChatGPT or Codex](https://jannosiilbek.github.io/Middlebird/) · [API reference](docs/reference.md) · [MIT license](LICENSE)
 
