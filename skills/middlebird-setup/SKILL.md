@@ -5,13 +5,13 @@ description: Install Middlebird as a macOS login service, connect a communicatio
 
 # Set up Middlebird
 
-Identify the Mac, the first account to connect and the agent that will use it. Run terminal steps on that Mac. If you have no shell there, guide the user through them. Have the user enter passwords, tokens and provider consent locally.
+Identify the Mac, the first account to connect and the agent that will use it. Run terminal steps on that Mac. If you have no shell there, ask the user to open this skill in an agent with terminal access on that Mac. Have the user enter passwords, tokens and provider consent locally.
 
 ## Install the service
 
 Check `command -v middlebird`, `middlebird service status` if installed, and whether `~/.middlebird` or `~/.gatey` already exists. Reuse an existing installation. A Gatey migration needs a backup, its signing identity and access to Keychain secrets. Keep the existing service running until a migration and rollback have been verified.
 
-For a fresh install, check `xcode-select -p` and the Go version in the [public repository](https://github.com/jannosiilbek/Middlebird). Clone it into a permanent directory:
+For a fresh install, check `xcode-select -p` and the Go version in the [public repository](https://github.com/jannosiilbek/Middlebird). Install missing prerequisites before building. Keep the checkout in a permanent directory because the installed command links to it:
 
 ```sh
 git clone https://github.com/jannosiilbek/Middlebird.git
@@ -26,7 +26,7 @@ Ask the user to save the signing keychain password in their password manager. Go
 
 ## Connect one account
 
-Follow [the channel guide](https://github.com/jannosiilbek/Middlebird/blob/main/docs/accounts.md). Pair WhatsApp before starting the daemon. For iMessage, grant Full Disk Access to the signed binary. For Gmail, the user supplies a desktop OAuth client and authorizes each mailbox. Slack needs its app setup, workspace authorization and selected conversation IDs.
+Follow [the channel guide](https://github.com/jannosiilbek/Middlebird/blob/main/docs/accounts.md). Pair WhatsApp before starting the daemon. Have the user open Linked devices on their phone and scan the pairing code. For iMessage, grant Full Disk Access to the signed binary. For Gmail, the user supplies a desktop OAuth client and authorizes each mailbox. Slack needs its app setup, workspace authorization and selected conversation IDs.
 
 Create a separate token for the client. For example, WhatsApp read access uses:
 
@@ -46,7 +46,7 @@ Keep the default loopback listener. The LaunchAgent runs in the user's login ses
 
 ## Connect the agent
 
-For ChatGPT, follow [Connect ChatGPT](references/chatgpt.md). For Codex, Claude or a stdio client, use [local MCP configuration](https://github.com/jannosiilbek/Middlebird/blob/main/docs/clients.md). In a fresh chat, call `inbox_list_accounts` and return only the provider and connection state. This verifies the actual client, token and account without reading a message.
+For ChatGPT, follow [Connect ChatGPT](https://github.com/jannosiilbek/Middlebird/blob/main/skills/middlebird-setup/references/chatgpt.md), also bundled as `references/chatgpt.md` in the plugin. For Codex, Claude or a stdio client, use [local MCP configuration](https://github.com/jannosiilbek/Middlebird/blob/main/docs/clients.md). In a fresh chat, call `inbox_list_accounts` and return only the provider and connection state. This verifies the actual client, token and account without reading a message.
 
 ## Optional local models
 

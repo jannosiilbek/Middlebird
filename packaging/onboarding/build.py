@@ -27,8 +27,7 @@ def build(output, source_url=None):
             info.external_attr = 0o100644 << 16
             archive.writestr(info, source.read_bytes())
     page = (ROOT / "packaging/onboarding/index.html").read_text(encoding="utf-8")
-    page = page.replace("<!--project-source-->a trusted Middlebird checkout<!--/project-source-->",
-                            f'<a href="{escape(source_url, quote=True)}">the Middlebird source</a>')
+    page = page.replace("{{source_url}}", escape(source_url, quote=True))
     (output / "index.html").write_text(page, encoding="utf-8")
     (output / ".nojekyll").touch()
 

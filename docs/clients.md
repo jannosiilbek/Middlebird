@@ -1,6 +1,6 @@
 # Local MCP clients
 
-Start the [Mac service](../README.md#install-on-macos) and create a token for the channels the client may read. Supply it locally as `MIDDLEBIRD_TOKEN`.
+Start the [Mac service](../skills/middlebird-setup/SKILL.md#install-the-service) and create a token for the channels the client may read. Supply it locally as `MIDDLEBIRD_TOKEN`.
 
 ## Codex
 

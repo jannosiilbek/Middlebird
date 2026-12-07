@@ -4,59 +4,9 @@ Connect your AI agent to multiple Gmail accounts and Slack workspaces, plus Mess
 
 [Guided setup for ChatGPT or Codex](https://jannosiilbek.github.io/Middlebird/) · [API reference](docs/reference.md) · [MIT license](LICENSE)
 
-## Install on macOS
+## Set up with your agent
 
-Use a Mac that will stay awake while your agent needs it. Install [Go 1.27.3 or later](https://go.dev/dl/) and the Xcode command line tools (`xcode-select --install`). The build downloads the connector libraries.
-
-```sh
-git clone https://github.com/jannosiilbek/Middlebird.git
-cd Middlebird
-make sign-setup
-make install
-middlebird version
-```
-
-Choose a signing keychain password and save it in your password manager. The signing identity keeps macOS permissions valid across rebuilds. Keep the checkout in place because `make install` links to its executable.
-
-## Connect your first account
-
-On a fresh installation, initialize the message index before starting the service:
-
-```sh
-middlebird index merge
-```
-
-For WhatsApp, run the following while the service is stopped. On your phone, open **Linked devices → Link a device** and scan the QR code. Wait for the command to finish.
-
-```sh
-middlebird whatsapp link
-middlebird token create --name my-agent --scopes whatsapp:read
-```
-
-For another channel, use its [account setup and read scope](docs/accounts.md). The token is printed once. Save it in your client's secret store.
-
-```sh
-middlebird service install
-middlebird service status
-curl -fsS http://127.0.0.1:7777/healthz
-```
-
-The service starts at login. With the token loaded into your shell as `MIDDLEBIRD_TOKEN`, check account access:
-
-```sh
-curl -fsS -H "Authorization: Bearer $MIDDLEBIRD_TOKEN" \
-  http://127.0.0.1:7777/v1/inbox/accounts
-```
-
-Look for your channel and its connection state. Initial history sync can continue after the account connects.
-
-## Connect your agent
-
-- **ChatGPT:** [Set up a private MCP tunnel](skills/middlebird-setup/references/chatgpt.md). Keep the Mac service and the tunnel client running.
-- **Codex or Claude:** [Configure a local MCP client](docs/clients.md). The default endpoint is `http://127.0.0.1:7777/mcp`.
-- **REST:** Fetch `/v1/openapi.json` with the same bearer token to see the operations it can use.
-
-In a new chat, ask your agent to call `inbox_list_accounts` and return the provider and connection state. A read-scoped token is sufficient. Grant sending separately if you want the agent to reply from your account.
+Open the [Middlebird setup page](https://jannosiilbek.github.io/Middlebird/) and copy the prompt into your agent’s chat. For ChatGPT, the page also has a setup plugin. Your agent uses the [setup skill](skills/middlebird-setup/SKILL.md) to install Middlebird and check the connection. You choose the first account and approve access. Keep your Mac awake to receive updates.
 
 ## Optional features
 
