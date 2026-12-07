@@ -256,6 +256,36 @@ func TestMessageFacts(t *testing.T) {
 	}
 }
 
+// Facts use the same preferred link as a single-handle lookup. A stale
+// confirmed link must not fall through to a different automatic contact.
+func TestMessageFactsPreferredPerson(t *testing.T) {
+	s := newStore(t)
+	ctx := t.Context()
+	const sender = "telegram:fixture"
+	m := put(t, s, sender, "m", 1, sender, Direct, nil)
+	exec(t, s, `INSERT INTO persons (id, tier) VALUES ('a', 'contact'), ('z', 'acquaintance')`)
+	exec(t, s, `INSERT INTO person_links (handle_id, person_id, status, method, confidence)
+		VALUES (?, 'a', 'auto', 'single', 1), (?, 'z', 'possible', 'name', 0.5)`, sender, sender)
+	check := func(wantLink, wantContact, wantTier string) {
+		t.Helper()
+		link, err := personOfHandle(ctx, s.db, sender)
+		if err != nil || link != wantLink {
+			t.Fatalf("single handle lookup = %q, %v; want %q", link, err, wantLink)
+		}
+		facts, err := s.MessageFacts(ctx, []string{m.ID})
+		if f := facts[m.ID]; err != nil || f.Contact != wantContact || f.Tier != wantTier {
+			t.Fatalf("contact and tier = %q, %q, %v; want %q, %q", f.Contact, f.Tier, err, wantContact, wantTier)
+		}
+	}
+	check("a", "a", TierContact)
+	exec(t, s, `UPDATE person_links SET status = 'confirmed' WHERE person_id = 'z'`)
+	check("z", "z", TierAcquaintance)
+	exec(t, s, `DELETE FROM persons WHERE id = 'z'`)
+	check("z", "", TierNone)
+	exec(t, s, `UPDATE person_links SET status = 'rejected'`)
+	check("", "", TierNone)
+}
+
 // A draft is the user's, but nobody has it yet: it answers nothing, and
 // the inbox shows the newest message that went out or came in.
 func TestDraftsAnswerNothing(t *testing.T) {

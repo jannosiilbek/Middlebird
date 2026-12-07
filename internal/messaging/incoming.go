@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -167,14 +166,16 @@ func (s *Store) MessageFacts(ctx context.Context, ids []string) (map[string]Mess
 		// #nosec G202 -- only constant SQL fragments and placeholders are concatenated; all values are bound parameters.
 		rows, err := s.db.QueryContext(ctx, `SELECT `+messageColumns+`, c.network, c.type, c.archived, m.sender_id IN (`+meHandles+`),
 				CASE WHEN c.type = 'direct' THEN 1 ELSE `+addressed+` OR `+toMe+` END, COALESCE(e.subject, ''), COALESCE(e.labels, '[]'),
-				(SELECT json_group_array(a.address) FROM email_addresses a WHERE a.message_id = m.id AND a.role IN ('to', 'cc', 'bcc'))
+				(SELECT json_group_array(a.address) FROM email_addresses a WHERE a.message_id = m.id AND a.role IN ('to', 'cc', 'bcc')),
+				COALESCE(p.id, ''), COALESCE(p.tier, '`+TierNone+`')
 			FROM `+messageFrom+` JOIN conversations c ON c.id = m.conversation_id LEFT JOIN email_messages e ON e.id = m.id
+			LEFT JOIN persons p ON p.id != '' AND p.id = (SELECT person_id FROM person_links WHERE handle_id = m.sender_id AND `+preferredPersonLink+`)
 			WHERE m.id IN (`+sqlindex.Placeholders(len(chunk))+`)`, append(slices.Clone(args), sqlindex.Args(chunk)...)...)
 		err = sqlindex.Each(rows, err, func(r *sql.Rows) error {
 			var f MessageFacts
 			var archived, mine, addr int
 			var labels, recipients string
-			m, _, err := scanMessage(r, &f.Network, &f.Type, &archived, &mine, &addr, &f.Subject, &labels, &recipients)
+			m, _, err := scanMessage(r, &f.Network, &f.Type, &archived, &mine, &addr, &f.Subject, &labels, &recipients, &f.Contact, &f.Tier)
 			if err != nil {
 				return err
 			}
@@ -200,35 +201,5 @@ func (s *Store) MessageFacts(ctx context.Context, ids []string) (map[string]Mess
 			return nil, err
 		}
 	}
-	// The senders' persons, once each, after the rows are read: a test
-	// store has a single connection.
-	type person struct{ id, tier string }
-	persons := map[string]person{}
-	for id, f := range out {
-		p, ok := persons[f.SenderID]
-		if !ok {
-			if p.id, p.tier, err = s.personTier(ctx, f.SenderID); err != nil {
-				return nil, err
-			}
-			persons[f.SenderID] = p
-		}
-		f.Contact, f.Tier = p.id, p.tier
-		out[id] = f
-	}
 	return out, nil
-}
-
-// personTier is the person a handle is linked to and the person's tier,
-// or "" and TierNone when it is linked to none.
-func (s *Store) personTier(ctx context.Context, handle string) (string, string, error) {
-	id, err := personOfHandle(ctx, s.db, handle)
-	if err != nil || id == "" {
-		return "", TierNone, err
-	}
-	var tier string
-	err = s.db.QueryRowContext(ctx, `SELECT tier FROM persons WHERE id = ?`, id).Scan(&tier)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", TierNone, nil
-	}
-	return id, tier, err
 }

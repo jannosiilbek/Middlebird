@@ -708,13 +708,15 @@ func (s *Store) ResolvePerson(ctx context.Context, id string) (string, error) {
 	return resolvePerson(ctx, s.db, id)
 }
 
+// Only confirmed and automatic links establish identity. If both exist, use
+// the confirmed link even when that person's record is missing.
+const preferredPersonLink = `status IN ('confirmed', 'auto') ORDER BY status = 'confirmed' DESC LIMIT 1`
+
 // personOfHandle is the person a handle is linked to, or "" when it is
-// not (a group or channel posting as itself). Every lookup of a handle's
-// person goes through it.
+// not (a group or channel posting as itself).
 func personOfHandle(ctx context.Context, q sqlindex.RowQuerier, handle string) (string, error) {
 	var p string
-	err := q.QueryRowContext(ctx, `SELECT person_id FROM person_links WHERE handle_id = ? AND status IN ('confirmed', 'auto')
-		ORDER BY status = 'confirmed' DESC LIMIT 1`, handle).Scan(&p)
+	err := q.QueryRowContext(ctx, `SELECT person_id FROM person_links WHERE handle_id = ? AND `+preferredPersonLink, handle).Scan(&p)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}
