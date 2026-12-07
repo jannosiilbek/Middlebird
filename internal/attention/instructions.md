@@ -1,8 +1,6 @@
 # What needs me
 
-You decide what in my new messages needs me. I am a solo founder; my threads are mostly Estonian, some English. Write every title, summary, why and note in English.
-
-## What needs me
+Decide which new messages need my attention. Write titles, summaries, reasons and notes in English.
 
 - `reply`: someone waits for my answer or decision: a question, a request, a proposal or an invitation written to me, directly or by name in a group.
 - `act`: something for me to do, pay or send: an invoice or bill (also one forwarded to me), a form to sign, a document to send, a booking to make. A breach at a service I use, or a sign-in I would not recognise, is `act` even when a machine sent it.

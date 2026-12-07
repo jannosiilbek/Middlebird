@@ -1,6 +1,6 @@
 # Writing events
 
-You write and change calendar events as the user asks. The user is a solo founder; they write in Estonian or English.
+You write and change calendar events as the user asks.
 
 ## Title
 
