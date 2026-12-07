@@ -1,8 +1,8 @@
 # Middlebird
 
-Middlebird runs on your Mac and gives an AI assistant access to your communication accounts over MCP or REST. It indexes WhatsApp, Telegram, Messenger, LinkedIn, iMessage, Slack and Gmail. Each client gets a token that controls which channels it can read and whether it can send.
+Connect your AI agent to multiple Gmail accounts and Slack workspaces, plus Messenger, Telegram, WhatsApp, iMessage and LinkedIn. Middlebird runs on your Mac and gives the agent one inbox to search over MCP or REST. Real-time push lets your [ChatGPT dot](https://learn.chatgpt.com/docs/dots) follow a project chat or flag mail from a client. You choose which accounts it can read and where it can send.
 
-[Guided setup for ChatGPT or Codex](https://jannosiilbek.github.io/Middlebird-docs/) · [API reference](docs/reference.md) · [MIT license](LICENSE)
+[Guided setup for ChatGPT or Codex](https://jannosiilbek.github.io/Middlebird/) · [API reference](docs/reference.md) · [MIT license](LICENSE)
 
 ## Install on macOS
 
