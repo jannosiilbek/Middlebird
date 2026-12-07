@@ -42,16 +42,14 @@ type Call struct {
 	Caller Caller
 	// Args is the input as a JSON object; empty means {}.
 	Args json.RawMessage
-	// Transport is TransportMCP, TransportHTTP or TransportAgent; Method
-	// is what the transport called ("tools/call", the HTTP route, or
-	// "call" in-process).
+	// Transport and Method identify the MCP call or HTTP route for audit.
 	Transport, Method string
 }
 
 // Invoke runs c and returns the operation's output as JSON, its text
 // rendering (may be empty) and an error whose Kind says what went wrong.
 func (iv *Invoker) Invoke(ctx context.Context, c Call) (out json.RawMessage, text string, err error) {
-	e := audit.Entry{Client: c.Caller.Name, Connector: c.Owner, Transport: c.Transport, Method: c.Method, Tool: c.Op.Name, Args: c.Args, Run: RunOf(ctx)}
+	e := audit.Entry{Client: c.Caller.Name, Connector: c.Owner, Transport: c.Transport, Method: c.Method, Tool: c.Op.Name, Args: c.Args}
 	start := time.Now()
 	if !c.Op.Allows(c.Caller) {
 		err := &Error{Kind: KindDenied, Err: errors.New(Denied(c.Caller, "tool", c.Op.Name, c.Op.Scope, c.Op.AnyOf))}

@@ -74,11 +74,6 @@ type Spec struct {
 	// Input and Output override the schemas inferred from the handler's
 	// types; build them with Schema to add enums, bounds and defaults.
 	Input, Output *jsonschema.Schema
-	// NoAgent keeps the operation from Middlebird's agents' tools: it runs an
-	// agent (a nested model run) or answers one (an agent approving its
-	// own held calls), administers Middlebird itself (devices, pairing, the
-	// agents' own settings), or only tests the connection.
-	NoAgent bool
 }
 
 // Handler implements an operation. text is an optional plain-text

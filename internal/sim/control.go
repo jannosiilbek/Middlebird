@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,9 +28,6 @@ type Access struct {
 //	GET  clock         {"now"}
 //	POST settle        {"advance": "90s"} or {"to": RFC 3339}: move time on
 //	                   and wait until Middlebird is quiet (see Settle): {"now"}
-//	POST llm           script Answer, or a list of them
-//	GET  llm/calls     the model calls so far ([]Call)
-//	GET  llm/unused    the scripted answers not used up ([]string)
 //	GET  outbox        what Middlebird did on the networks ([]Effect)
 //
 // Errors are {"error": "…"} with status 400 (bad request) or 500.
@@ -97,25 +93,6 @@ func (s *Sim) Handler(a Access) http.Handler {
 		err := s.Settle(r.Context(), until)
 		writeJSON(w, s.now(), err)
 	})
-	mux.HandleFunc("POST "+p+"llm", func(w http.ResponseWriter, r *http.Request) {
-		b, err := io.ReadAll(r.Body)
-		if err != nil {
-			writeJSON(w, nil, badRequest(err))
-			return
-		}
-		var as []Answer
-		if err := strict(b, &as, &Answer{}); err != nil {
-			writeJSON(w, nil, badRequest(err))
-			return
-		}
-		writeJSON(w, map[string]int{"added": len(as)}, badRequest(s.Model.Add(as...)))
-	})
-	mux.HandleFunc("GET "+p+"llm/calls", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, s.Model.Calls(), nil)
-	})
-	mux.HandleFunc("GET "+p+"llm/unused", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, s.Model.Unused(), nil)
-	})
 	mux.HandleFunc("GET "+p+"outbox", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, s.Effects(), nil)
 	})
@@ -133,24 +110,6 @@ func badRequest(err error) error {
 		return nil
 	}
 	return requestError{err}
-}
-
-// strict decodes b, a JSON list or one object, into list, rejecting
-// unknown fields; one is the object's type.
-func strict[T any](b []byte, list *[]T, one *T) error {
-	dec := func(v any) error {
-		d := json.NewDecoder(bytes.NewReader(b))
-		d.DisallowUnknownFields()
-		return d.Decode(v)
-	}
-	if t := bytes.TrimSpace(b); len(t) > 0 && t[0] == '[' {
-		return dec(list)
-	}
-	if err := dec(one); err != nil {
-		return err
-	}
-	*list = []T{*one}
-	return nil
 }
 
 func read(w http.ResponseWriter, r *http.Request, v any) bool {

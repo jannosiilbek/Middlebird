@@ -2,10 +2,8 @@
 package connectors
 
 import (
-	"github.com/jannosiilbek/Middlebird/connectors/agents"
 	"github.com/jannosiilbek/Middlebird/connectors/applecal"
 	"github.com/jannosiilbek/Middlebird/connectors/applecontacts"
-	"github.com/jannosiilbek/Middlebird/connectors/attention"
 	"github.com/jannosiilbek/Middlebird/connectors/calendar"
 	"github.com/jannosiilbek/Middlebird/connectors/contacts"
 	"github.com/jannosiilbek/Middlebird/connectors/echo"
@@ -25,14 +23,12 @@ import (
 	"github.com/jannosiilbek/Middlebird/connectors/telegram"
 	"github.com/jannosiilbek/Middlebird/connectors/todo"
 	"github.com/jannosiilbek/Middlebird/connectors/whatsapp"
-	"github.com/jannosiilbek/Middlebird/internal/assistant"
-	attentionagent "github.com/jannosiilbek/Middlebird/internal/attention"
 	"github.com/jannosiilbek/Middlebird/internal/connector"
 	maildomain "github.com/jannosiilbek/Middlebird/internal/email"
 )
 
 // Wire adapts a connector before it is registered: it may plug it into
-// other ports (a simulated network, a scripted model) or replace it with
+// other ports (a simulated network, a fake provider) or replace it with
 // another connector of the same ID. Middlebird's simulator (package sim) is the
 // one Wire; nil leaves every connector live.
 type Wire func(connector.Connector) connector.Connector
@@ -73,8 +69,6 @@ func builtin(wire Wire, enabled func(string) bool) []connector.Connector {
 		applecontacts.New(),
 		gcontacts.New(),
 		contacts.New(),
-		attention.New(),
-		agents.New(attentionagent.New(), assistant.New()),
 	}
 	for i, c := range out {
 		// The sources used to construct the email connector were wired above.

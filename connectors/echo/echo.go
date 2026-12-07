@@ -92,9 +92,8 @@ func (c *Connector) Operations() []api.Operation {
 			Description: "Returns the given text unchanged, together with its length in characters. " +
 				"Use it to verify that the Middlebird connection works and that your token is authorised; it has no side effects. " +
 				"Fails if text is longer than 10000 characters.",
-			Effect:  api.Read(false),
-			Scope:   ScopeRead,
-			NoAgent: true,
+			Effect: api.Read(false),
+			Scope:  ScopeRead,
 		}, c.echo),
 		api.New(api.Spec{
 			Name:  "echo_server_time",
@@ -103,9 +102,8 @@ func (c *Connector) Operations() []api.Operation {
 			Description: "Returns the current time on the machine running Middlebird, as RFC 3339 and as a Unix timestamp. " +
 				"Pass an IANA time zone (for example Europe/Tallinn) to get the time in that zone; otherwise the machine's local zone is used. " +
 				"Fails with a clear message if the time zone name is unknown.",
-			Effect:  api.Read(false),
-			Scope:   ScopeRead,
-			NoAgent: true,
+			Effect: api.Read(false),
+			Scope:  ScopeRead,
 		}, c.serverTime),
 	}
 }

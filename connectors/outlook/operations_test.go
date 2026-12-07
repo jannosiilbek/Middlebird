@@ -145,18 +145,27 @@ func TestOutlookInboxAndCompose(t *testing.T) {
 	if err != nil || !m.Unread || changes.Load() != 2 {
 		t.Fatalf("unread flag %v, changes %d: %v", m.Unread, changes.Load(), err)
 	}
-	// A caller can discover a shared operation with either provider scope,
-	// but must be authorized for the exact provider before a write.
-	expectError := func(scope, name string, input any, kind api.Kind) {
+	// Exercise typed target errors through the same invoker as the transports.
+	// TestSharedMailHTTPPermissionsAndReadTargets also checks HTTP and MCP.
+	expectError := func(scopes, name string, input any, kind api.Kind) {
 		t.Helper()
 		data, err := json.Marshal(input)
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = g.Call(ctx, api.Caller{Scopes: []string{scope}}, name, data)
-		if api.KindOf(err) != kind {
-			t.Errorf("%s as %s: got %v, want %s", name, scope, err, kind)
+		for _, op := range g.Operations() {
+			if op.Name == name {
+				_, _, err := (&api.Invoker{Logger: slog.New(slog.DiscardHandler)}).Invoke(ctx, api.Call{
+					Op: &op, Owner: "email", Caller: api.Caller{Scopes: strings.Fields(scopes)}, Args: data,
+					Transport: api.TransportMCP, Method: "tools/call",
+				})
+				if api.KindOf(err) != kind {
+					t.Errorf("%s as %s: got %v, want %s", name, scopes, err, kind)
+				}
+				return
+			}
 		}
+		t.Fatalf("missing tool %s", name)
 	}
 	expectError("email:send", "email_send_message", compose, api.KindDenied)
 	for _, account := range []string{"", "work", "owner@example.test", "gmail:work"} {
@@ -184,10 +193,9 @@ func TestOutlookInboxAndCompose(t *testing.T) {
 	if sends.Load() != 1 || changes.Load() != 2 {
 		t.Fatalf("invalid requests reached Graph: sends=%d changes=%d", sends.Load(), changes.Load())
 	}
-	data, _ := json.Marshal(compose)
-	_, err = g.Call(ctx, api.Caller{Scopes: []string{"gmail:send", "outlook:read"}}, "email_send_message", data)
-	if api.KindOf(err) != api.KindDenied || sends.Load() != 1 {
-		t.Fatalf("scope boundary: %v", err)
+	expectError("gmail:send outlook:read", "email_send_message", compose, api.KindDenied)
+	if sends.Load() != 1 {
+		t.Fatal("a denied send reached Graph")
 	}
 }
 

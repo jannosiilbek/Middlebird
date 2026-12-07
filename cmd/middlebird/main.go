@@ -54,7 +54,6 @@ func newRootCmd() *cobra.Command {
 		newServiceCmd(f),
 		newIndexCmd(f),
 		newContactsCmd(f),
-		newAgentsCmd(f),
 		newDocsCmd(),
 		newVersionCmd(),
 	)

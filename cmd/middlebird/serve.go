@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/jannosiilbek/Middlebird/connectors"
-	"github.com/jannosiilbek/Middlebird/internal/api"
 	"github.com/jannosiilbek/Middlebird/internal/audit"
 	"github.com/jannosiilbek/Middlebird/internal/auth"
 	"github.com/jannosiilbek/Middlebird/internal/config"
@@ -38,7 +37,7 @@ func newServeCmd(f *rootFlags) *cobra.Command {
 		Use:   "serve",
 		Short: "Run the gateway daemon (MCP on /mcp and /mcp/{connector}, REST API on /v1)",
 		Long: "Run the gateway daemon (MCP on /mcp and /mcp/{connector}, REST API on /v1).\n\n" +
-			"With --sim, Middlebird runs against a simulated world instead (end-to-end tests): every network, the model and the clock are " +
+			"With --sim, Middlebird runs against a simulated world instead (end-to-end tests): the networks and the clock are " +
 			"simulated, MIDDLEBIRD_HOME must be an empty directory, no config file is read, and it listens on a free loopback port, " +
 			"printed on stdout as `middlebird ready mode=sim addr=<host:port>`. The simulation's control API is at /sim/v1/.",
 		Args: cobra.NoArgs,
@@ -125,8 +124,7 @@ func serve(ctx context.Context, out io.Writer, d daemon) error {
 	if err != nil {
 		return err
 	}
-	ops := &api.Ops{}
-	if err := reg.StartAll(ctx, cfg.DataDir, connector.Env{Secrets: d.secrets, Logger: log, Ops: ops, ServerURL: cfg.ServerURL()}); err != nil {
+	if err := reg.StartAll(ctx, cfg.DataDir, connector.Env{Secrets: d.secrets, Logger: log, ServerURL: cfg.ServerURL()}); err != nil {
 		// A failed connector is reported as down; the others keep serving.
 		log.Error("some connectors failed to start", "err", err)
 	}
@@ -163,7 +161,6 @@ func serve(ctx context.Context, out io.Writer, d daemon) error {
 	if err != nil {
 		return err
 	}
-	ops.Bind(g.Call, g.Operations())
 	h, err := g.Handler()
 	if err != nil {
 		return err
@@ -201,19 +198,16 @@ func serve(ctx context.Context, out io.Writer, d daemon) error {
 // simHandler serves the simulation's control API beside the gateway h,
 // and lets the simulation watch the connectors' data for Settle.
 func simHandler(s *sim.Sim, reg *connector.Registry, tokens *auth.Store, h http.Handler) http.Handler {
-	s.Watch(func(ctx context.Context) (string, bool) {
+	s.Watch(func(ctx context.Context) string {
 		var b strings.Builder
-		busy := false
 		for _, c := range reg.All() {
 			if ch, ok := c.(connector.Changer); ok {
 				n, _ := ch.Changes(ctx)
 				fmt.Fprintf(&b, "%d,", n)
 			}
-			if w, ok := c.(connector.Worker); ok && w.Busy() {
-				busy = true
-			}
+
 		}
-		return b.String(), busy
+		return b.String()
 	})
 	mux := http.NewServeMux()
 	mux.Handle(sim.ControlPrefix, s.Handler(sim.Access{

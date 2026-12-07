@@ -57,7 +57,7 @@ func (c *Connector) Manifest() connector.Manifest {
 		Description:  "Middlebird's status, audit log and paired devices.",
 		Capabilities: []string{"tools"},
 		Instructions: "system_get_status shows Middlebird's version and uptime and each connector's state; a connector that is degraded or down says why in detail. " +
-			"system_list_audit lists calls made through Middlebird, newest first, by client, tool, outcome, transport (mcp, http, agent) or agent run. " +
+			"system_list_audit lists calls made through Middlebird, newest first, by client, tool, outcome, transport (mcp, http, or historical agent calls) or historical run. " +
 			"system_list_devices, system_create_pairing_code and system_revoke_device manage API clients paired with Middlebird.",
 	}
 }
@@ -110,7 +110,7 @@ type GetStatusOutput struct {
 // AuditEntry is one call in the audit log.
 type AuditEntry struct {
 	Time       string          `json:"time" jsonschema:"When the call started, RFC 3339 in UTC."`
-	Client     string          `json:"client" jsonschema:"Who called: a token name, or agent:<name> for Middlebird's agents."`
+	Client     string          `json:"client" jsonschema:"Client name recorded at the time of the call."`
 	Connector  string          `json:"connector,omitempty" jsonschema:"The connector that served it."`
 	Transport  string          `json:"transport,omitempty" jsonschema:"mcp, http or agent."`
 	Method     string          `json:"method" jsonschema:"What the transport called: tools/call, resources/read, an HTTP route, or call."`
@@ -120,7 +120,7 @@ type AuditEntry struct {
 	Outcome    string          `json:"outcome" jsonschema:"ok, error or denied."`
 	Error      string          `json:"error,omitempty" jsonschema:"The error, if any."`
 	DurationMS int64           `json:"duration_ms" jsonschema:"How long it took, in milliseconds."`
-	Run        string          `json:"run,omitempty" jsonschema:"The agent run that made the call, for agents_get_run."`
+	Run        string          `json:"run,omitempty" jsonschema:"Historical built-in agent run ID, when present."`
 }
 
 // ListAuditInput is the input of system_list_audit.
@@ -129,7 +129,7 @@ type ListAuditInput struct {
 	Tools      []string `json:"tools,omitempty" jsonschema:"Only calls of these operations."`
 	Outcomes   []string `json:"outcomes,omitempty" jsonschema:"Only these outcomes: ok, error, denied."`
 	Transports []string `json:"transports,omitempty" jsonschema:"Only these transports: mcp, http, agent."`
-	Run        string   `json:"run,omitempty" jsonschema:"Only calls of this agent run."`
+	Run        string   `json:"run,omitempty" jsonschema:"Only calls recorded for this historical agent run."`
 	After      string   `json:"after,omitempty" jsonschema:"Only calls after this time (RFC 3339, a local time, or a date for its start)."`
 	Before     string   `json:"before,omitempty" jsonschema:"Only calls before this time (same forms)."`
 	Limit      int      `json:"limit,omitempty" jsonschema:"Maximum entries, 1 to 500. Default 100."`
@@ -188,11 +188,11 @@ func (c *Connector) Operations() []api.Operation {
 			Route: "GET /v1/system/audit",
 			Title: "List audit log entries",
 			Description: "Lists calls made through Middlebird, newest first: who called which operation with which arguments (secrets redacted), how it ended and how long it took. " +
-				"Filter by clients, tools, outcomes, transports (mcp, http, agent), an agent run, or a time window. Reads Middlebird's local audit log.",
+				"Filter by clients, tools, outcomes, transports (mcp, http, or historical agent calls), a historical run, or a time window. Reads Middlebird's local audit log.",
 			Effect: api.Read(false),
 			Input: api.Schema[ListAuditInput](api.Refine(api.Bounds("limit", 1, 500, 100),
 				api.Enum("outcomes", audit.OutcomeOK, audit.OutcomeError, audit.OutcomeDenied),
-				api.Enum("transports", api.TransportMCP, api.TransportHTTP, api.TransportAgent))),
+				api.Enum("transports", api.TransportMCP, api.TransportHTTP, "agent"))),
 			Scope: ScopeRead,
 		}, c.listAudit),
 		api.New(api.Spec{
@@ -211,9 +211,8 @@ func (c *Connector) Operations() []api.Operation {
 			Description: "Creates a one-time code that pairs a client with Middlebird, valid for " + auth.CodeTTL.String() + ", and its pairing link to show as a QR code. " +
 				"The app redeems it at POST /v1/pair for a token with every scope, so only give the link to the user's own device. " +
 				"There is one pending code at a time: requesting a new code replaces it.",
-			Effect:  api.WriteLocal(false, false),
-			Scope:   ScopeAdmin,
-			NoAgent: true,
+			Effect: api.WriteLocal(false, false),
+			Scope:  ScopeAdmin,
 		}, c.createPairingCode),
 		api.New(api.Spec{
 			Name:  "system_revoke_device",
@@ -221,10 +220,9 @@ func (c *Connector) Operations() []api.Operation {
 			Title: "Sign a device out",
 			Description: "Revokes a paired device's token, so the app is signed out at its next request and has to pair again. " +
 				"Fails with not_found for an unknown ID or a token that is not a device's (manage those with `middlebird token`).",
-			Effect:  api.WriteLocal(true, true),
-			Input:   api.Schema[RevokeDeviceInput](api.Required("device_id")),
-			Scope:   ScopeAdmin,
-			NoAgent: true,
+			Effect: api.WriteLocal(true, true),
+			Input:  api.Schema[RevokeDeviceInput](api.Required("device_id")),
+			Scope:  ScopeAdmin,
 		}, c.revokeDevice),
 	}
 }

@@ -129,8 +129,7 @@ events: [{title: Lunch, start: +3h, with: [ann]}]
 func TestSettle(t *testing.T) {
 	s := newSim(t, "{}")
 	var n atomic.Int64
-	var busy atomic.Bool
-	s.Watch(func(context.Context) (string, bool) { return strconv.FormatInt(n.Load(), 10), busy.Load() })
+	s.Watch(func(context.Context) string { return strconv.FormatInt(n.Load(), 10) })
 	// A background loop that works on every tick, as Middlebird's pollers do.
 	tick := s.Clock.NewTicker(time.Minute)
 	defer tick.Stop()
@@ -156,20 +155,6 @@ func TestSettle(t *testing.T) {
 		t.Errorf("settled at %s after %d ticks", s.Clock.Now(), len(worked))
 	}
 
-	// Work that changes nothing for longer than Quiet still holds Settle
-	// while Middlebird says it is busy.
-	busy.Store(true)
-	go func() {
-		time.Sleep(4 * Quiet)
-		n.Add(1)
-		busy.Store(false)
-	}()
-	if err := s.Settle(context.Background(), until); err != nil {
-		t.Fatal(err)
-	}
-	if n.Load() != 4 {
-		t.Error("settled while Middlebird was busy")
-	}
 }
 
 func TestWire(t *testing.T) {

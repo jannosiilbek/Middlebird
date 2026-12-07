@@ -35,10 +35,6 @@ type scenario struct {
 	// scenario.
 	lastErr   error
 	unchecked bool
-	// last is the output of the last action, for Then steps about it.
-	last map[string]any
-	// chat is the chat with the assistant the scenario's asks continue.
-	chat string
 }
 
 func newScenario(s *suite, name string) (*scenario, error) {
@@ -50,7 +46,6 @@ func newScenario(s *suite, name string) (*scenario, error) {
 	if err != nil {
 		return nil, err
 	}
-	w.LLM = append(w.LLM, s.answers...)
 	return &scenario{suite: s, name: name, dir: dir, world: w}, nil
 }
 
@@ -283,7 +278,6 @@ func (sc *scenario) do(ctx context.Context, op string, args map[string]any) erro
 		return err
 	}
 	out, err := sc.call(ctx, op, args)
-	sc.last = out
 	if err == nil {
 		if failed, _ := out["failed"].([]any); len(failed) > 0 {
 			err = &apiError{Status: http.StatusOK, Code: "failed", Message: fmt.Sprint(failed[0])}
@@ -323,15 +317,6 @@ func (sc *scenario) act(err error) error {
 func (sc *scenario) outcome() error {
 	sc.unchecked = false
 	return sc.lastErr
-}
-
-// result is the last action's output, for a step that reads it; an
-// action that failed fails the step.
-func (sc *scenario) result() (map[string]any, error) {
-	if err := sc.outcome(); err != nil {
-		return nil, fmt.Errorf("the last action failed: %w", err)
-	}
-	return sc.last, nil
 }
 
 // settle lets simulated time pass and waits until Middlebird is quiet.
@@ -469,4 +454,15 @@ func set(args map[string]any, k, v string) {
 	if v != "" {
 		args[k] = v
 	}
+}
+
+func (sc *scenario) strict() error {
+	var errs []error
+	if sc.unchecked {
+		errs = append(errs, fmt.Errorf("an action failed and no step checked it (that fails with …): %w", sc.lastErr))
+	}
+	if b, err := sc.g.log(); err == nil && strings.Contains(b, "panic:") {
+		errs = append(errs, errors.New("middlebird panicked; see middlebird.log"))
+	}
+	return errors.Join(errs...)
 }

@@ -14,7 +14,7 @@ Open the [Middlebird setup page](https://jannosiilbek.github.io/Middlebird/) and
 
 - [Similarity search](docs/accounts.md#similarity-search) uses Ollama on your Mac. Keyword search works without model downloads.
 - [Inbox events](docs/inbox-events.md) notify a subscribed client when an incoming message matches its filters.
-- [Calendar, contacts and tasks](docs/reference.md) cover Apple and Google accounts. [Architecture](docs/architecture.md) describes indexing, agent runs and storage.
+- [Calendar, contacts and tasks](docs/reference.md) cover Apple and Google accounts. [Architecture](docs/architecture.md) describes indexing, event delivery and storage.
 
 ## Development
 

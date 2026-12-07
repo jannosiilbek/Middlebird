@@ -1,5 +1,5 @@
 // Package sim is Middlebird's simulator: `middlebird serve --sim <world.yaml>` runs
-// the real gateway, the real domain connectors and the real agents against
+// the real gateway and domain connectors against
 // simulated outside ports, so end-to-end tests (e2e/) can drive Middlebird as a
 // black box.
 //
@@ -13,16 +13,14 @@
 //     real code, with an in-memory fake of their Google API per account
 //     (gmail.Fake, gtasks.Fake, gcal.Fake, gcontacts.Fake) behind their
 //     private API interface;
-//   - the agents call Model, which answers from scripted fixtures, and the
-//     inbox embeds with messaging.HashEmbedder;
+//   - the inbox embeds with messaging.HashEmbedder;
 //   - time is a manual clock.Manual, so timers fire only when the test
 //     moves time on (see Sim.Settle);
 //   - secrets live in memory; Apple's apps (Reminders, Calendar, Contacts)
 //     run switched off, and any other connector is refused.
 //
 // A World (YAML) is the outside world at boot: the user, the people they
-// talk to, the conversations so far, their tasks and events, and the
-// model's scripted answers.
+// talk to, the conversations so far, their tasks and events.
 package sim
 
 import (
@@ -32,7 +30,6 @@ import (
 	"io"
 	"maps"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -65,14 +62,6 @@ type World struct {
 	Tasks []*Task `yaml:"tasks"`
 	// Events are the events in the user's Google Calendars.
 	Events []*Event `yaml:"events"`
-	// Include are files of scripted answers (YAML lists of Answer, paths
-	// relative to the world file), scripted before LLM.
-	Include []string `yaml:"include"`
-	// LLM are the model's scripted answers (see Model).
-	LLM []Answer `yaml:"llm"`
-	// Agents are the agents that run; none by default, so a scenario that
-	// does not script the model never calls it.
-	Agents []string `yaml:"agents"`
 }
 
 // Me is the user.
@@ -157,49 +146,13 @@ type Message struct {
 // MeKey is the key of the user in From and Members.
 const MeKey = "me"
 
-// LoadWorld reads and checks a world file and the answers it includes.
+// LoadWorld reads and checks a world file.
 func LoadWorld(path string) (*World, error) {
 	b, err := os.ReadFile(path) // #nosec G304 -- the world file is the simulator's input, chosen by the test
 	if err != nil {
 		return nil, err
 	}
-	w, err := ParseWorld(b)
-	if err != nil {
-		return nil, err
-	}
-	var included []Answer
-	for _, inc := range w.Include {
-		if !filepath.IsAbs(inc) {
-			inc = filepath.Join(filepath.Dir(path), inc)
-		}
-		as, err := LoadAnswers(inc)
-		if err != nil {
-			return nil, err
-		}
-		included = append(included, as...)
-	}
-	w.LLM = append(included, w.LLM...)
-	return w, nil
-}
-
-// LoadAnswers reads a file of scripted answers (a YAML list of Answer).
-func LoadAnswers(path string) ([]Answer, error) {
-	b, err := os.ReadFile(path) // #nosec G304 -- a fixture file, chosen by the test
-	if err != nil {
-		return nil, err
-	}
-	var as []Answer
-	dec := yaml.NewDecoder(bytes.NewReader(b))
-	dec.KnownFields(true)
-	if err := dec.Decode(&as); err != nil && !errors.Is(err, io.EOF) {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	for i := range as {
-		if err := as[i].check(); err != nil {
-			return nil, fmt.Errorf("%s: answer %d: %w", path, i+1, err)
-		}
-	}
-	return as, nil
+	return ParseWorld(b)
 }
 
 // ParseWorld parses and checks a world.
@@ -278,16 +231,6 @@ func (w *World) check() error {
 			if _, ok := w.Me.Gmail[alias]; !ok {
 				return fmt.Errorf("people.%s.contact: %q is not one of me.gmail", k, alias)
 			}
-		}
-	}
-	for i := range w.LLM {
-		if err := w.LLM[i].check(); err != nil {
-			return fmt.Errorf("llm[%d]: %w", i, err)
-		}
-	}
-	for _, a := range w.Agents {
-		if !slices.Contains(AgentNames, a) {
-			return fmt.Errorf("agents: %q is not an agent (%s)", a, strings.Join(AgentNames, ", "))
 		}
 	}
 	return nil
