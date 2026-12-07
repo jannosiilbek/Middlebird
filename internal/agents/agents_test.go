@@ -344,6 +344,32 @@ func TestAskAndSettings(t *testing.T) {
 	}
 }
 
+func TestAskRecordsChatCreationFailure(t *testing.T) {
+	ctx, s := t.Context(), openStore(t)
+	_, err := s.sh.Write.ExecContext(ctx, `CREATE TRIGGER fail_chat BEFORE INSERT ON chats
+		BEGIN SELECT RAISE(FAIL, 'test chat creation failed'); END`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &toolModel{}
+	rt := NewRuntime(s, &api.Ops{}, Simulated(m), slog.New(slog.DiscardHandler), fakeAssistant{})
+	out, rec, err := rt.Ask(ctx, Request{Text: "hello", ChatID: "ch_followme1"})
+	if err == nil || !strings.Contains(err.Error(), "test chat creation failed") {
+		t.Fatalf("ask error = %v", err)
+	}
+	if out.Chat.ID != "" || rec.ID != "" || len(m.turns) != 0 {
+		t.Fatalf("chat = %q, returned run = %q, model turns = %d", out.Chat.ID, rec.ID, len(m.turns))
+	}
+	runs, _, listErr := s.Runs(ctx, RunQuery{})
+	if listErr != nil || len(runs) != 1 {
+		t.Fatalf("runs = %+v, %v", runs, listErr)
+	}
+	r := runs[0]
+	if r.Status != StatusError || r.Finished.IsZero() || r.Error != err.Error() || r.Usage.Calls != 0 {
+		t.Fatalf("stored run = %+v", r)
+	}
+}
+
 // A chat continues one conversation with the model: the next ask sends
 // the earlier steps as they were, with what became of the held calls.
 func TestAskKeepsChat(t *testing.T) {
