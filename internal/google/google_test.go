@@ -7,7 +7,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -107,30 +109,42 @@ func TestRateLimited(t *testing.T) {
 }
 
 func TestAllPages(t *testing.T) {
+	const token = "continue+/="
 	for _, tc := range []struct {
-		name             string
-		secondPageStatus int
+		name          string
+		continuations []int
 	}{
-		{"all pages", http.StatusOK},
-		{"second page fails", http.StatusNotFound},
+		{"all pages", []int{http.StatusOK}},
+		{"second page fails", []int{http.StatusNotFound}},
+		{"second page retries", []int{http.StatusServiceUnavailable, http.StatusOK}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			var calls atomic.Int32
+			wantCalls := 1 + len(tc.continuations)
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				call := int(calls.Add(1))
+				if call > wantCalls {
+					t.Errorf("unexpected request %d", call)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
 				q := r.URL.Query()
 				if q.Get("maxResults") != "17" || q.Get("showDeleted") != "true" {
 					t.Errorf("list parameters changed: %s", r.URL.RawQuery)
 				}
 				w.Header().Set("Content-Type", "application/json")
-				switch {
-				case !q.Has("pageToken"):
+				if call == 1 {
+					if q.Has("pageToken") {
+						t.Errorf("first request has a page token: %v", q["pageToken"])
+					}
 					_, _ = io.WriteString(w, `{"items":[{"id":"a"}],"nextPageToken":"continue+/="}`)
-				case q.Get("pageToken") == "continue+/=":
-					w.WriteHeader(tc.secondPageStatus)
-					_, _ = io.WriteString(w, `{"items":[{"id":"b"}]}`)
-				default:
-					t.Errorf("unexpected page token: %v", q["pageToken"])
-					w.WriteHeader(http.StatusBadRequest)
+					return
 				}
+				if !slices.Equal(q["pageToken"], []string{token}) {
+					t.Errorf("request %d page token = %v, want %q", call, q["pageToken"], token)
+				}
+				w.WriteHeader(tc.continuations[call-2])
+				_, _ = io.WriteString(w, `{"items":[{"id":"b"}]}`)
 			}))
 			defer srv.Close()
 			ctx := t.Context()
@@ -140,7 +154,10 @@ func TestAllPages(t *testing.T) {
 			}
 			req := svc.Tasks.List("list").MaxResults(17).ShowDeleted(true).Context(ctx)
 			got, err := AllPages(ctx, nil, req.Do, func(r *gt.Tasks) ([]*gt.Task, string) { return r.Items, r.NextPageToken })
-			if tc.secondPageStatus != http.StatusOK {
+			if n := int(calls.Load()); n != wantCalls {
+				t.Errorf("request count = %d, want %d", n, wantCalls)
+			}
+			if tc.continuations[len(tc.continuations)-1] != http.StatusOK {
 				if !IsNotFound(err) || got != nil {
 					t.Errorf("partial list on failure: %v, %v", got, err)
 				}
