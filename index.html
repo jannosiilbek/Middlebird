@@ -1,33 +1,61 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Set up Middlebird on your Mac and connect a private inbox to ChatGPT or another MCP client."><title>Install Middlebird on macOS</title>
-<style>
-:root{color-scheme:light;--paper:#f9f8f2;--ink:#172e29;--accent:#245d4e;--line:#c8d3c7}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.6 "Atkinson Hyperlegible Next",system-ui,sans-serif}main,header,footer{max-width:62rem;margin:auto;padding:1.4rem clamp(1.2rem,4vw,3rem)}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-weight:680;gap:1rem}a{color:var(--accent);text-underline-offset:.18em}header a{font-size:.92em}h1,h2,h3{line-height:1.13;letter-spacing:-.035em;margin:0 0 .65rem}h1{font:normal clamp(3rem,7vw,5.3rem)/.98 Georgia,serif;letter-spacing:-.06em;max-width:12em}h2{font:normal 2.2rem/1.15 Georgia,serif}h3{font-size:1.15rem}p{max-width:66ch;margin:.5rem 0 1.15rem}section{padding:2rem 0;border-bottom:1px solid var(--line)}.hero{padding:3rem 0 2.25rem}.action{display:inline-block;color:white;background:var(--accent);padding:.55rem .95rem;text-decoration:none;border-radius:4px;font-weight:650}pre{padding:.85rem 1rem;background:#e8eee6;overflow:auto;line-height:1.55;border-radius:4px}code{font: .85em/1.5 "IBM Plex Mono",ui-monospace,monospace}footer{font-size:.9em}li{margin:.45rem 0}a:focus-visible,summary:focus-visible{outline:3px solid #b05f24;outline-offset:3px}
-</style></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Connect your AI agent to your email and chats. Search across accounts or hear when a message matters.">
+  <title>Middlebird · Email and chat for your AI agent</title>
+  <style>
+    :root { color-scheme: light; --paper: #f9f8f2; --ink: #172e29; --accent: #245d4e; --line: #c8d3c7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 17px/1.6 "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+    header, main { max-width: 62rem; margin: auto; padding: 1.3rem clamp(1.2rem, 5vw, 3rem); }
+    header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    section { padding: clamp(2rem, 5vw, 4rem) 0; }
+    section + section { border-top: 1px solid var(--line); }
+    h1, h2 { margin: 0 0 1rem; font-family: Georgia, serif; font-weight: normal; line-height: 1.04; letter-spacing: -.045em; }
+    h1 { font-size: clamp(2.8rem, 7vw, 5.2rem); max-width: 17ch; }
+    h2 { font-size: clamp(2rem, 4vw, 3rem); }
+    p { max-width: 62ch; margin: .75rem 0; }
+    a { color: var(--accent); text-underline-offset: .18em; }
+    blockquote { max-width: 60ch; margin: 1rem 0; padding: .8rem 1.2rem; background: #e8eee6; border-left: 3px solid var(--accent); overflow-wrap: anywhere; }
+    button { font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: .3rem; padding: .55rem 1rem; color: white; background: var(--accent); }
+    :focus-visible { outline: 3px solid #b05f24; outline-offset: 3px; }
+    #status { margin-inline-start: .5rem; }
+  </style>
+</head>
 <body>
-<header><strong>Middlebird</strong><a href="https://github.com/jannosiilbek/Middlebird">GitHub</a></header>
-<main>
-<section class="hero"><h1>Install Middlebird on macOS</h1>
-<p>Give your AI agent one connection to multiple Gmail accounts and Slack workspaces, plus Messenger, Telegram, WhatsApp, iMessage and LinkedIn. The search index stays on your Mac. Real-time push lets your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> follow a project chat or flag mail from a client.</p>
-<a class="action" href="middlebird-setup.zip" download>Download the setup plugin</a></section>
-<section><h2>Guided setup</h2>
-<p><strong>ChatGPT.</strong> In a workspace with plugin upload enabled, upload the ZIP under Plugins, install it, and choose Setup. Run the terminal steps on the Mac that will host Middlebird.</p>
-<p><strong>Codex and other skill-compatible agents.</strong> From your project directory, run:</p>
-<pre><code>npx skills add https://jannosiilbek.github.io/Middlebird/middlebird-setup.zip --skill middlebird-setup</code></pre>
-<p>Start a new chat and ask it to set up Middlebird on your Mac.</p></section>
-<section id="manual"><h2>Manual setup</h2>
-<p>For a fresh installation, install <a href="https://go.dev/dl/">Go 1.27.3 or later</a> and the Xcode command line tools. Build from <a href="https://github.com/jannosiilbek/Middlebird">the Middlebird source</a>. Keep the checkout in place after installation.</p>
-<pre><code>git clone https://github.com/jannosiilbek/Middlebird.git
-cd Middlebird
-make sign-setup
-make install
-middlebird index merge</code></pre>
-<p>Save the signing keychain password. Choose one <a href="https://github.com/jannosiilbek/Middlebird/blob/main/docs/accounts.md">account to connect</a>. For WhatsApp, pair the Mac while the service is stopped, then create a read-only token:</p>
-<pre><code>middlebird whatsapp link
-middlebird token create --name my-agent --scopes whatsapp:read
-middlebird service install
-middlebird service status</code></pre>
-<p>Store the token when it is printed. The service starts at login.</p></section>
-<section><h2>Verify it from your agent</h2>
-<p>For ChatGPT, <a href="https://github.com/jannosiilbek/Middlebird/blob/main/skills/middlebird-setup/references/chatgpt.md">connect a private MCP tunnel</a>. Keep the Mac awake and the tunnel client running. For Codex or Claude on the Mac, use the <a href="https://github.com/jannosiilbek/Middlebird/blob/main/docs/clients.md">local client settings</a>.</p>
-<p>In a new chat, ask the agent to call <code>inbox_list_accounts</code> and report the provider and connection state. For local similarity search, follow the <a href="https://github.com/jannosiilbek/Middlebird/blob/main/docs/accounts.md#similarity-search">Ollama setup</a>.</p></section>
-</main></body></html>
+  <header><strong>Middlebird</strong><a href="https://github.com/jannosiilbek/Middlebird">GitHub</a></header>
+  <main>
+    <section>
+      <h1>Give your agent one inbox to search.</h1>
+      <p>Connect multiple Gmail accounts and Slack workspaces, plus WhatsApp, Messenger, Telegram, iMessage and LinkedIn. Ask “Where did we agree on Friday?” even if you forget which app the conversation was in.</p>
+      <p>Real-time updates let your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> flag a reply from a client or follow a project chat. You choose the accounts and what to watch. The search index lives on your Mac.</p>
+      <a href="#setup">Set it up with your agent ↓</a>
+    </section>
+    <section id="setup">
+      <h2>Ask your agent to set it up</h2>
+      <p>Paste this into your agent’s chat on the Mac you want to use.</p>
+      <blockquote id="prompt">Use the Middlebird setup skill at https://github.com/jannosiilbek/Middlebird/blob/main/skills/middlebird-setup/SKILL.md to set up Middlebird on my Mac. Ask which account to connect first. Start with read access and check that the connection works.</blockquote>
+      <button id="copy" type="button" hidden>Copy setup prompt</button><span id="status" role="status"></span>
+      <p>Using ChatGPT with plugin uploads enabled? <a href="middlebird-setup.zip" download>Download the setup plugin</a>, upload it under Plugins, then choose <strong>Setup</strong>.</p>
+      <p>Your agent handles installation and checks the connection. You sign in to your accounts and approve access. Keep the Mac awake when you want updates.</p>
+    </section>
+  </main>
+  <script>
+    const copy = document.getElementById("copy");
+    if (navigator.clipboard) {
+      copy.hidden = false;
+      copy.addEventListener("click", async () => {
+        const status = document.getElementById("status");
+        try {
+          await navigator.clipboard.writeText(document.getElementById("prompt").textContent);
+          status.textContent = "Copied.";
+        } catch {
+          status.textContent = "Select the prompt above and copy it.";
+        }
+      });
+    }
+  </script>
+</body>
+</html>
