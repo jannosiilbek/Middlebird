@@ -13,119 +13,156 @@ import (
 	"github.com/jannosiilbek/Middlebird/internal/messaging"
 )
 
-type sendInput struct {
-	Account        string   `json:"account" jsonschema:"Explicit Outlook mailbox alias or account ID from inbox_list_accounts, such as outlook:work."`
-	To             []string `json:"to,omitempty" jsonschema:"Primary recipients as email addresses or Name <address>."`
-	Cc             []string `json:"cc,omitempty" jsonschema:"Visible copy recipients as email addresses or Name <address>."`
-	Bcc            []string `json:"bcc,omitempty" jsonschema:"Blind copy recipients as email addresses or Name <address>."`
-	Subject        string   `json:"subject" jsonschema:"Subject of the new email."`
-	Text           string   `json:"text" jsonschema:"Plain-text body to send from the selected account."`
-	IdempotencyKey string   `json:"idempotency_key" jsonschema:"Unique key for this send. Reuse it with the same input when retrying."`
+// sendReceipt keeps the original JSON layout used to fingerprint Outlook sends.
+type sendReceipt struct {
+	Account        string   `json:"account"`
+	To             []string `json:"to,omitempty"`
+	Cc             []string `json:"cc,omitempty"`
+	Bcc            []string `json:"bcc,omitempty"`
+	Subject        string   `json:"subject"`
+	Text           string   `json:"text"`
+	IdempotencyKey string   `json:"idempotency_key"`
 }
 
-type sendOutput struct {
-	Accepted  bool `json:"accepted" jsonschema:"Microsoft Graph accepted the request for processing."`
-	Duplicate bool `json:"duplicate" jsonschema:"This request was already accepted with the same key."`
-}
+// MailNetwork names this provider for qualified account routing.
+func (*Connector) MailNetwork() string { return ID }
 
-type markReadInput struct {
-	Account   string `json:"account" jsonschema:"Explicit Outlook mailbox alias or account ID from inbox_list_accounts."`
-	MessageID string `json:"message_id" jsonschema:"Indexed Outlook message ID in that account, from inbox_get_messages."`
-	Read      bool   `json:"read" jsonschema:"True to mark the message read, false to mark it unread."`
-}
-
-type markReadOutput struct {
-	MessageID string `json:"message_id" jsonschema:"The Outlook message whose read state was set."`
-	Read      bool   `json:"read" jsonschema:"The new read state confirmed by Outlook."`
-}
-
-// Operations exposes mailbox-scoped Outlook compose and read-state changes.
-func (c *Connector) Operations() []api.Operation {
-	return []api.Operation{
-		api.New(api.Spec{Name: "outlook_send_message", Title: "Send an Outlook email", Route: "POST /v1/outlook/accounts/{account}/messages",
-			Description: "Composes and submits a plain-text email from the selected Outlook mailbox to the specified recipients. Requires sending to be enabled for that mailbox. A successful response means Microsoft Graph accepted the request for processing. Reuse the same idempotency key and input after a lost response. If the result is uncertain, check Sent Items before attempting another send.",
-			Input:       api.Schema[sendInput](api.Required("account", "subject", "text", "idempotency_key")), Scope: ID + ":send", Effect: api.Write(false, true),
-		}, c.sendMessage),
-		api.New(api.Spec{Name: "outlook_mark_read", Title: "Set an Outlook message's read state", Route: "PATCH /v1/outlook/accounts/{account}/messages/{message_id}",
-			Description: "Marks one indexed Outlook message read or unread in the explicitly selected mailbox and updates its local index. Requires mailbox changes to be enabled. For all indexed messages in a conversation use inbox_update_conversations.",
-			Input:       api.Schema[markReadInput](api.Required("account", "message_id", "read")), Scope: ID + ":write", Effect: api.Write(false, true),
-		}, c.markMessage),
+// MailWritesReady reports whether the running connector has a mailbox with
+// a configured Graph client and an explicit write or send grant.
+func (c *Connector) MailWritesReady() bool {
+	for _, box := range c.boxes {
+		if box.client != nil && (box.account.Write || box.account.Send) {
+			return true
+		}
 	}
+	return false
 }
 
-func mailboxAlias(ref string) (string, error) {
-	alias := strings.TrimPrefix(ref, ID+":")
-	if !email.ValidAlias(alias) {
-		return "", api.Invalid("give an Outlook mailbox alias or outlook:<alias> from inbox_list_accounts")
-	}
-	return alias, nil
-}
-
-func (c *Connector) sendMessage(ctx context.Context, in sendInput) (sendOutput, string, error) {
-	alias, err := mailboxAlias(in.Account)
-	if err != nil {
-		return sendOutput{}, "", err
+// SubmitMail submits a new plain-text message. Keep the receipt fingerprint
+// identical to previous Outlook versions so an existing key still deduplicates.
+func (c *Connector) SubmitMail(ctx context.Context, in email.SendMessageInput) (bool, error) {
+	alias, ok := strings.CutPrefix(in.Account, ID+":")
+	if !ok || !email.ValidAlias(alias) {
+		return false, api.Invalid("give an explicitly qualified Outlook mailbox such as outlook:work")
 	}
 	if strings.TrimSpace(in.IdempotencyKey) == "" || strings.TrimSpace(in.Text) == "" {
-		return sendOutput{}, "", api.Invalid("give a nonempty idempotency_key and plain-text body")
+		return false, api.Invalid("give a nonempty idempotency_key and plain-text body")
 	}
 	to, err := email.ParseRecipients("to", in.To)
 	if err != nil {
-		return sendOutput{}, "", err
+		return false, err
 	}
 	cc, err := email.ParseRecipients("cc", in.Cc)
 	if err != nil {
-		return sendOutput{}, "", err
+		return false, err
 	}
 	bcc, err := email.ParseRecipients("bcc", in.Bcc)
 	if err != nil {
-		return sendOutput{}, "", err
+		return false, err
 	}
 	if len(to)+len(cc)+len(bcc) == 0 {
-		return sendOutput{}, "", api.Invalid("give at least one to, cc or bcc recipient")
+		return false, api.Invalid("give at least one to, cc or bcc recipient")
 	}
 	a, cli, err := c.account(ctx, alias)
 	if err != nil {
-		return sendOutput{}, "", err
+		return false, err
 	}
 	if !a.Send {
-		return sendOutput{}, "", api.PermissionDenied("this Outlook account has not enabled sending")
+		return false, api.PermissionDenied("this Outlook account has not enabled sending")
 	}
-	in.Account = alias
-	dup, err := c.submit(ctx, a, in.IdempotencyKey, in, func() error { return cli.Send(ctx, to, cc, bcc, in.Subject, in.Text) })
-	if err != nil {
-		return sendOutput{}, "", err
-	}
-	return sendOutput{Accepted: true, Duplicate: dup}, "Outlook accepted the email for processing.", nil
+	receipt := sendReceipt{Account: alias, To: in.To, Cc: in.Cc, Bcc: in.Bcc, Subject: in.Subject, Text: in.Text, IdempotencyKey: in.IdempotencyKey}
+	return c.submit(ctx, a, in.IdempotencyKey, receipt, func() error { return cli.Send(ctx, to, cc, bcc, in.Subject, in.Text) })
 }
 
-func (c *Connector) markMessage(ctx context.Context, in markReadInput) (markReadOutput, string, error) {
-	alias, err := mailboxAlias(in.Account)
-	if err != nil {
-		return markReadOutput{}, "", err
+// SetMailRead validates the complete selection before any PATCH. A thread
+// selects its indexed messages; a message ID always selects just that item.
+func (c *Connector) SetMailRead(ctx context.Context, ids []string, read bool) (email.UpdateMessagesOutput, string, error) {
+	out := email.UpdateMessagesOutput{Updated: []email.UpdatedInfo{}, Failed: []string{}}
+	targets := make([]email.ParsedID, 0, len(ids))
+	seen := map[string]bool{}
+	for _, id := range ids {
+		p, err := email.ParseID(id)
+		if err != nil || p.Network != ID || p.Thread == "" || !email.ValidAlias(p.Alias) {
+			return out, "", api.Invalid("expected an indexed Outlook thread or message ID")
+		}
+		if len(targets) > 0 && p.Alias != targets[0].Alias {
+			return out, "", api.Invalid("use a separate call for each Outlook account")
+		}
+		if !seen[id] {
+			targets = append(targets, p)
+			seen[id] = true
+		}
 	}
-	p, err := outlookID(in.MessageID, true)
-	if err != nil || p.Alias != alias {
-		return markReadOutput{}, "", api.Invalid("message_id must belong to the selected Outlook account")
+	if len(targets) == 0 {
+		return out, "", api.Invalid("give at least one Outlook thread or message ID")
 	}
-	a, cli, err := c.account(ctx, alias)
+	a, cli, err := c.account(ctx, targets[0].Alias)
 	if err != nil {
-		return markReadOutput{}, "", err
+		return out, "", err
 	}
 	if !a.Write {
-		return markReadOutput{}, "", api.PermissionDenied("this Outlook account has not enabled mailbox changes")
+		return out, "", api.PermissionDenied("this Outlook account has not enabled mailbox changes")
 	}
-	m, err := c.store.GetMessage(ctx, in.MessageID)
-	if errors.Is(err, email.ErrNotFound) {
-		return markReadOutput{}, "", api.NotFound("message is not indexed in the selected Outlook account")
+	members := make([][]email.Message, len(targets))
+	for i, p := range targets {
+		if p.Message == "" {
+			members[i], err = c.store.ThreadMessages(ctx, p.ThreadID())
+		} else {
+			var m email.Message
+			m, err = c.store.GetMessage(ctx, email.MessageID(p.ThreadID(), p.Message))
+			members[i] = []email.Message{m}
+		}
+		if errors.Is(err, email.ErrNotFound) || (err == nil && len(members[i]) == 0) {
+			return out, "", api.NotFound("target is outside the indexed Outlook mailbox")
+		}
+		if err != nil {
+			return out, "", err
+		}
+		for _, m := range members[i] {
+			if m.Deleted || m.NativeID == "" || m.ThreadID != p.ThreadID() || m.AccountID != p.AccountID() {
+				return out, "", api.NotFound("message is outside the selected Outlook mailbox")
+			}
+		}
 	}
-	if err != nil {
-		return markReadOutput{}, "", err
+	for i, p := range targets {
+		u, err := c.markReadTarget(ctx, cli, p, members[i], read)
+		if err != nil {
+			out.Failed = append(out.Failed, u.ID+": "+err.Error())
+			continue
+		}
+		out.Updated = append(out.Updated, u)
 	}
-	if err := c.setRead(ctx, cli, p.AccountID(), m, in.Read); err != nil {
-		return markReadOutput{}, "", err
+	return out, fmt.Sprintf("Updated %d, failed %d.", len(out.Updated), len(out.Failed)), nil
+}
+
+func (c *Connector) markReadTarget(ctx context.Context, cli *graphClient, p email.ParsedID, msgs []email.Message, read bool) (email.UpdatedInfo, error) {
+	u := email.UpdatedInfo{ID: p.ThreadID(), Labels: []string{}}
+	if p.Message != "" {
+		u.ID = email.MessageID(u.ID, p.Message)
 	}
-	return markReadOutput{MessageID: in.MessageID, Read: in.Read}, "", nil
+	for i, m := range msgs {
+		if err := c.setRead(ctx, cli, p.AccountID(), m, read); err != nil {
+			return u, fmt.Errorf("updated %d of %d indexed messages: %w", i, len(msgs), err)
+		}
+	}
+	if p.Message != "" {
+		m, err := c.store.GetMessage(ctx, u.ID)
+		if err != nil {
+			return u, err
+		}
+		u.Labels = append(u.Labels, m.Labels...)
+		u.Unread = m.Unread
+		u.Starred = m.Starred
+	} else {
+		t, err := c.store.GetThread(ctx, u.ID)
+		if err != nil {
+			return u, err
+		}
+		u.Labels = append(u.Labels, t.Labels...)
+		u.Unread = t.UnreadCount > 0
+		u.Starred = t.Starred
+	}
+	return u, nil
 }
 
 // submit reserves a key before dispatch and only records acceptance after Graph

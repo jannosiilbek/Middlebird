@@ -74,14 +74,20 @@ func (wc *WriteConfig) now() time.Time {
 // need email:send for whatever reaches other people (send, send a draft, unsubscribe),
 // and email:write for changes to the user's own mailbox (drafts, labels, read state,
 // archive, trash).
-func ConnectorOperations(c *ToolsConfig, wc *WriteConfig) []api.Operation {
-	ts := append(Operations(c), WriteOperations(c, wc)...)
+func ConnectorOperations(c *ToolsConfig, wc *WriteConfig, writers ...MailWriter) []api.Operation {
+	ts := append(Operations(c), WriteOperations(c, wc, writers...)...)
 	if c.Lists != nil {
 		ts = append(ts, c.mailboxOperations(wc)...)
 	}
 	for i, t := range ts {
 		_, access, _ := strings.Cut(t.Scope, ":")
-		ts[i] = t.WithAnyOf(c.Network + ":" + access)
+		t = t.WithAnyOf(c.Network + ":" + access)
+		if t.Name == c.name("send_message") || t.Name == c.name("update_messages") {
+			for _, writer := range writers {
+				t = t.WithAnyOf(writer.MailNetwork() + ":" + access)
+			}
+		}
+		ts[i] = t
 	}
 	return ts
 }
@@ -231,7 +237,7 @@ type UnsubscribeOutput struct {
 // --- tool definitions ---
 
 // WriteOperations returns the shared write operations for an email network.
-func WriteOperations(c *ToolsConfig, wc *WriteConfig) []api.Operation {
+func WriteOperations(c *ToolsConfig, wc *WriteConfig, writers ...MailWriter) []api.Operation {
 	idHelp := fmt.Sprintf("IDs look like %[1]s:<account>/<thread>/<message>. ", c.Network)
 	live := fmt.Sprintf("The change is made in %s right away and shows on the user's devices; Middlebird's index is updated with the result. ", c.Title)
 	compose := "Write a new email (to, subject, text) or a forward (forward_message_id with to; the original's text and attachments are included), with local files as attachments. "
@@ -247,21 +253,20 @@ func WriteOperations(c *ToolsConfig, wc *WriteConfig) []api.Operation {
 	}
 	return []api.Operation{
 		api.New(api.Spec{
-			Name:  c.name("send_message"),
-			Route: c.route("POST", "/messages"),
-			Title: "Send email",
-			Description: fmt.Sprintf("Sends a real email from the user's own %s account. Recipients get it immediately as coming from the user, and it cannot be unsent through Middlebird, "+
-				"so only send what the user asked for; when unsure, make a draft with %s instead. ", c.Title, c.name("create_draft")) + compose +
-				"To answer a conversation use inbox_reply; for a reply that needs other recipients, subject or sender, make a reply draft with " + c.name("create_draft") + " and send it with " + c.name("send_draft") + ". Pass an idempotency_key to make retries safe. Returns the sent message, which is also added to the local index right away. " + idHelp,
-			Effect: api.Write(false, false),
-			Input:  api.Schema[SendMessageInput](composeSchema),
-			Scope:  ScopeSend,
-		}, func(ctx context.Context, in SendMessageInput) (SendMessageOutput, string, error) {
-			out, summary, err := c.sendMessage(ctx, wc, in, ReplyInput{})
-			if err != nil {
-				return out, "", err
-			}
-			return out, connector.Text(summary), nil
+			Name:        c.name("send_message"),
+			Route:       c.route("POST", "/messages"),
+			Title:       "Send email",
+			Description: "Sends new mail from the selected account. An omitted account, bare alias or email address uses Gmail, which supports forwards, files, send-as and signatures, and returns the indexed message. For Outlook select outlook:<alias>, supply a unique idempotency_key and plain text; Graph returns accepted while processing. An uncertain submission must be checked in Sent Items before sending again. Only send the email the user approved. Use inbox_reply to answer an existing message.",
+			Effect:      api.Write(false, false),
+			Input: api.Schema[SendMessageInput](func(s *jsonschema.Schema) {
+				composeSchema(s)
+				s.Properties["signature"].Default = nil // Gmail applies its own default; other providers may reject this field.
+				api.Describe("account", "Mailbox to send from. Omit, use a bare alias or an email address for Gmail; use outlook:<alias> for Outlook.")(s)
+				api.Describe("idempotency_key", "Unique key for safe retries; required for Outlook. Reuse it with the same input.")(s)
+			}),
+			Scope: ScopeSend,
+		}, func(ctx context.Context, in SendMessageInput) (Submission, string, error) {
+			return c.submitMail(ctx, wc, writers, in)
 		}),
 
 		api.New(api.Spec{
@@ -322,17 +327,15 @@ func WriteOperations(c *ToolsConfig, wc *WriteConfig) []api.Operation {
 		}),
 
 		api.New(api.Spec{
-			Name:  c.name("update_messages"),
-			Route: c.route("PATCH", "/messages"),
-			Title: "Update email threads and messages",
-			Description: "Marks threads or messages read or unread, stars them, archives them or moves them back to the inbox, moves them to the trash or restores them, " +
-				"reports spam, and adds or removes labels, in one call for up to 100 IDs. Only the fields given change. Thread IDs change every message in the thread, as the mail app does. " +
-				"Each ID is changed on its own: failures are listed in failed and do not stop the others. Nothing is deleted for good. " + live,
-			Effect: api.Write(true, true),
-			Input:  api.Schema[UpdateMessagesInput](api.Items("ids", 1, 100)),
-			Scope:  ScopeWrite,
+			Name:        c.name("update_messages"),
+			Route:       c.route("PATCH", "/messages"),
+			Title:       "Update email threads and messages",
+			Description: "Changes up to 100 message or thread IDs from one mail provider. Gmail supports read, star, archive, trash, spam and labels. Outlook supports read or unread on an indexed message or on the indexed members of a thread. Use one Outlook account per call. Changes require the target provider's write scope; email:write also grants Gmail. Per-target results appear in updated and failed.",
+			Effect:      api.Write(true, true),
+			Input:       api.Schema[UpdateMessagesInput](api.Items("ids", 1, 100)),
+			Scope:       ScopeWrite,
 		}, func(ctx context.Context, in UpdateMessagesInput) (UpdateMessagesOutput, string, error) {
-			return c.updateMessages(ctx, wc, in)
+			return c.updateMail(ctx, wc, writers, in)
 		}),
 
 		api.New(api.Spec{

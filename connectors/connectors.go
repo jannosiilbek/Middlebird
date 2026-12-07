@@ -28,6 +28,7 @@ import (
 	"github.com/jannosiilbek/Middlebird/internal/assistant"
 	attentionagent "github.com/jannosiilbek/Middlebird/internal/attention"
 	"github.com/jannosiilbek/Middlebird/internal/connector"
+	maildomain "github.com/jannosiilbek/Middlebird/internal/email"
 )
 
 // Wire adapts a connector before it is registered: it may plug it into
@@ -39,11 +40,18 @@ type Wire func(connector.Connector) connector.Connector
 // Builtin returns a fresh instance of every built-in connector, each passed
 // through wire (nil: live) in order, so a connector that another one is
 // built on is wired first.
-func Builtin(wire Wire) []connector.Connector {
+func Builtin(wire Wire) []connector.Connector { return builtin(wire, nil) }
+
+func builtin(wire Wire, enabled func(string) bool) []connector.Connector {
 	if wire == nil {
 		wire = func(c connector.Connector) connector.Connector { return c }
 	}
 	gm := wire(gmail.New())
+	ms := wire(outlook.New())
+	var writers []maildomain.MailWriter
+	if w, ok := ms.(maildomain.MailWriter); ok && (enabled == nil || enabled(w.MailNetwork())) {
+		writers = append(writers, w)
+	}
 	out := []connector.Connector{
 		echo.New(),
 		whatsapp.New(),
@@ -53,9 +61,9 @@ func Builtin(wire Wire) []connector.Connector {
 		imessage.New(),
 		messenger.New(),
 		gm,
-		outlook.New(),
+		ms,
 		inbox.New(),
-		email.New(gm.(email.Provider)),
+		email.New(gm.(email.Provider), writers...),
 		reminders.New(),
 		gtasks.New(),
 		todo.New(),
@@ -69,7 +77,11 @@ func Builtin(wire Wire) []connector.Connector {
 		agents.New(attentionagent.New(), assistant.New()),
 	}
 	for i, c := range out {
-		if c != gm {
+		// The sources used to construct the email connector were wired above.
+		// A replacement connector can contain slices and cannot be compared.
+		switch c.Manifest().ID {
+		case gmail.ID, outlook.ID:
+		default:
 			out[i] = wire(c)
 		}
 	}
@@ -81,7 +93,7 @@ func Builtin(wire Wire) []connector.Connector {
 // reports on the others and is always on.
 func Registry(enabled func(id string) bool, wire Wire) (*connector.Registry, error) {
 	reg := connector.NewRegistry()
-	for _, c := range Builtin(wire) {
+	for _, c := range builtin(wire, enabled) {
 		if enabled != nil && !enabled(c.Manifest().ID) {
 			continue
 		}

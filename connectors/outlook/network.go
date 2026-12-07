@@ -129,31 +129,18 @@ func (n outlookNetwork) Reply(ctx context.Context, req messaging.ReplyRequest) (
 // Update applies read state to the indexed members of this conversation.
 // Each successful Graph PATCH is reflected locally, even if a later one fails.
 func (n outlookNetwork) Update(ctx context.Context, req messaging.UpdateRequest) (messaging.ConversationInfo, error) {
-	p, err := outlookID(req.ConversationID, false)
-	if err != nil {
+	if _, err := outlookID(req.ConversationID, false); err != nil {
 		return messaging.ConversationInfo{}, err
 	}
 	if req.Read == nil || req.Archived != nil {
 		return messaging.ConversationInfo{}, api.Invalid("Outlook conversation updates support read or unread only")
 	}
-	a, cli, err := n.c.account(ctx, p.Alias)
+	out, _, err := n.c.SetMailRead(ctx, []string{req.ConversationID}, *req.Read)
 	if err != nil {
 		return messaging.ConversationInfo{}, err
 	}
-	if !a.Write {
-		return messaging.ConversationInfo{}, api.PermissionDenied("this Outlook account has not enabled mailbox changes")
-	}
-	msgs, err := n.c.store.ThreadMessages(ctx, req.ConversationID)
-	if err != nil {
-		return messaging.ConversationInfo{}, err
-	}
-	if len(msgs) == 0 {
-		return messaging.ConversationInfo{}, api.NotFound("no indexed Outlook messages in the conversation")
-	}
-	for i, m := range msgs {
-		if err := n.c.setRead(ctx, cli, p.AccountID(), m, *req.Read); err != nil {
-			return messaging.ConversationInfo{}, fmt.Errorf("updated %d of %d indexed messages: %w", i, len(msgs), err)
-		}
+	if len(out.Failed) > 0 {
+		return messaging.ConversationInfo{}, errors.New(out.Failed[0])
 	}
 	conv, err := n.c.store.Index().GetConversation(ctx, req.ConversationID)
 	return messaging.ConversationInfoOf(conv), err
