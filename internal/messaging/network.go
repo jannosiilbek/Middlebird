@@ -93,11 +93,13 @@ type ReplyRequest struct {
 	IdempotencyKey string
 }
 
-// ReplyResult is the message a network sent.
+// ReplyResult is a sent message or an asynchronous acceptance from the provider.
 type ReplyResult struct {
 	// Message is the sent message as the inbox tools show it.
 	Message   MessageInfo
 	Duplicate bool
+	// Accepted means the provider accepted submission without returning a sent message.
+	Accepted bool
 	// Summary is the network's own one-line report, e.g. "Sent to Ann …".
 	Summary string
 }

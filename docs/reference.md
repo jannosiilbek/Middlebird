@@ -8,8 +8,9 @@ Middlebird serves every operation twice: as an MCP tool over Streamable HTTP, an
 
 | Path | Server name | Title | Tools | Resources | Resource templates |
 |---|---|---|---|---|---|
-| `/mcp` | `middlebird` | Middlebird | 81 | 1 | 1 |
+| `/mcp` | `middlebird` | Middlebird | 83 | 1 | 1 |
 | `/mcp/echo` | `middlebird-echo` | Middlebird: Echo | 2 | 1 | 0 |
+| `/mcp/outlook` | `middlebird-outlook` | Middlebird: Outlook | 2 | 0 | 0 |
 | `/mcp/inbox` | `middlebird-inbox` | Middlebird: Inbox | 10 | 0 | 1 |
 | `/mcp/email` | `middlebird-email` | Middlebird: Email | 14 | 0 | 0 |
 | `/mcp/todo` | `middlebird-todo` | Middlebird: Todo | 8 | 0 | 0 |
@@ -24,7 +25,8 @@ Middlebird serves every operation twice: as an MCP tool over Streamable HTTP, an
 > Middlebird tools use <connector>_<verb>. You only see the tools your token allows; "permission denied" needs a token with more scopes, which only the user can create. Output times are RFC 3339 in UTC unless a field says otherwise; time inputs take RFC 3339, a local time such as 2026-10-31T09:00 or a date. Every call is recorded in a local audit log.
 >
 > - echo_*: Diagnostic connector with no external data source. Use it to check that the Middlebird connection, authentication and scopes work.
-> - inbox_*: Chats (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack) and Gmail threads as one inbox: unread and awaiting-reply state, a contact's history across networks, search, reading, following and replying. Start with inbox_list_conversations status=needs_me, or inbox_get_messages contact=….
+> - outlook_*: Send Outlook mail and mark messages read or unread.
+> - inbox_*: Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=needs_me, or read a contact's history with inbox_get_messages.
 > - email_*: What only email has, in Gmail: new mail and forwards, drafts, labels, read, star, archive and trash, unsubscribe, Gmail's own search, and HTML or raw source. Read and answer mail with the inbox_* tools.
 > - todo_*: Tasks in Apple Reminders and Google Tasks as one list: what is due or overdue, search, and create, update, complete or delete tasks. Start with todo_list_accounts for the lists.
 > - calendar_*: Events in Apple Calendar and Google Calendar as one calendar: the agenda, search, meetings with a contact, free time, and create, change, answer or delete events. Start with calendar_list_accounts for the calendars and the user's time zone.
@@ -189,9 +191,227 @@ Output:
 - MIME type: `application/json`
 - Required scope: `echo:read`
 
+## Connector `outlook`: Outlook
+
+Send Outlook mail and mark messages read or unread.
+
+- Endpoint: `/mcp/outlook` (its tools are also on `/mcp`)
+- Server name: `middlebird-outlook`
+- Scopes: `outlook:send`, `outlook:write`
+
+### Instructions
+
+> Send Outlook mail and mark messages read or unread.
+>
+> This Middlebird endpoint exposes only the Outlook connector. Tools: outlook_send_message, outlook_mark_read. Every call is recorded in a local audit log.
+>
+> Use inbox_list_accounts to select an outlook:<alias> mailbox. Use inbox_search and inbox_get_messages to find and read indexed mail. Sending requires Mail.Send at login and a Middlebird send scope. Graph acceptance is asynchronous.
+
+### Tool `outlook_mark_read`
+
+**Set an Outlook message's read state**. Marks one indexed Outlook message read or unread in the explicitly selected mailbox and updates its local index. Requires mailbox changes to be enabled. For all indexed messages in a conversation use inbox_update_conversations.
+
+- REST: `PATCH /v1/outlook/accounts/{account}/messages/{message_id}`
+- Required scope: `outlook:write`
+- Annotations: readOnlyHint=`false`, destructiveHint=`false`, idempotentHint=`true`, openWorldHint=`true`
+
+**Input**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `account` | string | yes | Explicit Outlook mailbox alias or account ID from inbox_list_accounts. |
+| `message_id` | string | yes | Indexed Outlook message ID in that account, from inbox_get_messages. |
+| `read` | boolean | yes | True to mark the message read, false to mark it unread. |
+
+**Output** (`structuredContent`)
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `message_id` | string | yes | The Outlook message whose read state was set. |
+| `read` | boolean | yes | The new read state confirmed by Outlook. |
+
+<details><summary>JSON Schemas</summary>
+
+Input:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "account": {
+      "description": "Explicit Outlook mailbox alias or account ID from inbox_list_accounts.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "message_id": {
+      "description": "Indexed Outlook message ID in that account, from inbox_get_messages.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "read": {
+      "description": "True to mark the message read, false to mark it unread.",
+      "minLength": 1,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "account",
+    "message_id",
+    "read"
+  ],
+  "type": "object"
+}
+```
+
+Output:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "message_id": {
+      "description": "The Outlook message whose read state was set.",
+      "type": "string"
+    },
+    "read": {
+      "description": "The new read state confirmed by Outlook.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "message_id",
+    "read"
+  ],
+  "type": "object"
+}
+```
+
+</details>
+
+### Tool `outlook_send_message`
+
+**Send an Outlook email**. Composes and submits a plain-text email from the selected Outlook mailbox to the specified recipients. Requires sending to be enabled for that mailbox. A successful response means Microsoft Graph accepted the request for processing. Reuse the same idempotency key and input after a lost response. If the result is uncertain, check Sent Items before attempting another send.
+
+- REST: `POST /v1/outlook/accounts/{account}/messages`
+- Required scope: `outlook:send`
+- Annotations: readOnlyHint=`false`, destructiveHint=`false`, idempotentHint=`true`, openWorldHint=`true`
+
+**Input**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `account` | string | yes | Explicit Outlook mailbox alias or account ID from inbox_list_accounts, such as outlook:work. |
+| `bcc` | null \| array | no | Blind copy recipients as email addresses or Name <address>. |
+| `cc` | null \| array | no | Visible copy recipients as email addresses or Name <address>. |
+| `idempotency_key` | string | yes | Unique key for this send. Reuse it with the same input when retrying. |
+| `subject` | string | yes | Subject of the new email. |
+| `text` | string | yes | Plain-text body to send from the selected account. |
+| `to` | null \| array | no | Primary recipients as email addresses or Name <address>. |
+
+**Output** (`structuredContent`)
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `accepted` | boolean | yes | Microsoft Graph accepted the request for processing. |
+| `duplicate` | boolean | yes | This request was already accepted with the same key. |
+
+<details><summary>JSON Schemas</summary>
+
+Input:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "account": {
+      "description": "Explicit Outlook mailbox alias or account ID from inbox_list_accounts, such as outlook:work.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "bcc": {
+      "description": "Blind copy recipients as email addresses or Name \u003caddress\u003e.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "null",
+        "array"
+      ]
+    },
+    "cc": {
+      "description": "Visible copy recipients as email addresses or Name \u003caddress\u003e.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "null",
+        "array"
+      ]
+    },
+    "idempotency_key": {
+      "description": "Unique key for this send. Reuse it with the same input when retrying.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "subject": {
+      "description": "Subject of the new email.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "text": {
+      "description": "Plain-text body to send from the selected account.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "to": {
+      "description": "Primary recipients as email addresses or Name \u003caddress\u003e.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "null",
+        "array"
+      ]
+    }
+  },
+  "required": [
+    "account",
+    "subject",
+    "text",
+    "idempotency_key"
+  ],
+  "type": "object"
+}
+```
+
+Output:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "accepted": {
+      "description": "Microsoft Graph accepted the request for processing.",
+      "type": "boolean"
+    },
+    "duplicate": {
+      "description": "This request was already accepted with the same key.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "accepted",
+    "duplicate"
+  ],
+  "type": "object"
+}
+```
+
+</details>
+
 ## Connector `inbox`: Inbox
 
-Chats (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack) and Gmail threads as one inbox: unread and awaiting-reply state, a contact's history across networks, search, reading, following and replying. Start with inbox_list_conversations status=needs_me, or inbox_get_messages contact=….
+Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=needs_me, or read a contact's history with inbox_get_messages.
 
 - Endpoint: `/mcp/inbox` (its tools are also on `/mcp`)
 - Server name: `middlebird-inbox`
@@ -199,11 +419,11 @@ Chats (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack) and Gmail threa
 
 ### Instructions
 
-> Chats (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack) and Gmail threads as one inbox: unread and awaiting-reply state, a contact's history across networks, search, reading, following and replying. Start with inbox_list_conversations status=needs_me, or inbox_get_messages contact=….
+> Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=needs_me, or read a contact's history with inbox_get_messages.
 >
 > This Middlebird endpoint exposes only the Inbox connector. Tools: inbox_list_accounts, inbox_preview_event_filter, inbox_list_conversations, inbox_get_messages, inbox_search, inbox_find_similar, inbox_get_attachment, inbox_get_updates, inbox_reply, inbox_update_conversations. Every call is recorded in a local audit log.
 >
-> When the user names someone, look them up with contacts_list_contacts query=… and pass the contact ID as contact: inbox_get_messages contact=… reads everything with them on every network and email, newest first, and inbox_search and inbox_list_conversations take the same contact filter. Results only cover networks your token may read. For what is unread or who is waiting for the user's reply on every network and email, use inbox_list_conversations with status; read a conversation with inbox_get_messages and answer it with inbox_reply (scope inbox:send or the network's <network>:send). To follow new messages, call inbox_get_updates once without a cursor and then with the returned cursor. inbox_list_accounts shows which networks are connected and how much history each holds. All times are RFC 3339 in UTC. Network notes: everything reads the local index, with coverage varying by network (Slack covers selected conversations from setup onward; WhatsApp as far as the phone answers); Telegram Saved Messages is the conversation with the user's own handle; iMessage cannot send threaded replies or tapbacks; older email beyond the sync window is found with email_search_threads. inbox_update_conversations marks conversations read or unread and archives them (scope inbox:write); reading never marks anything read, and nothing reacts or deletes. inbox_get_attachment downloads a message's photo, voice message, document or email attachment (unavailable on Messenger, LinkedIn and Slack).
+> When the user names someone, look them up with contacts_list_contacts query=… and pass the contact ID as contact: inbox_get_messages contact=… reads everything with them on every network and email, newest first, and inbox_search and inbox_list_conversations take the same contact filter. Results only cover networks your token may read. For what is unread or who is waiting for the user's reply on every network and email, use inbox_list_conversations with status; read a conversation with inbox_get_messages and answer it with inbox_reply (scope inbox:send or the network's <network>:send). To follow new messages, call inbox_get_updates once without a cursor and then with the returned cursor. inbox_list_accounts shows which networks are connected and how much history each holds. All times are RFC 3339 in UTC. Network notes: everything reads the local index, with coverage varying by network (Slack covers selected conversations from setup onward; WhatsApp as far as the phone answers); Telegram Saved Messages is the conversation with the user's own handle; iMessage cannot send threaded replies or tapbacks; email_search_threads can find older Gmail threads. Outlook covers indexed Inbox and Sent Items only. inbox_update_conversations marks conversations read or unread and archives them (scope inbox:write); reading never marks anything read, and nothing reacts or deletes. inbox_get_attachment downloads a message's photo, voice message, document or email attachment (unavailable on Messenger, LinkedIn, Slack and Outlook).
 
 ### Tool `inbox_find_similar`
 
@@ -220,7 +440,7 @@ Chats (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack) and Gmail threa
 | `limit` | integer | no | Maximum results, 1 to 50. Default 10. |
 | `message_id` | string | yes | A message ID from any search or listing. |
 | `other_chats_only` | boolean | no | Leave out the message's own conversation, to find the same topic elsewhere. |
-| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read. |
+| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read. |
 | `space` | string | no | Embedding space to compare in. Omit for the first default space. Spaces: chat-meaning (What chats are about; one vector per window, searched by default, e.g. "who recommended a dentist"); message-meaning (Single messages by meaning; one vector per message, e.g. "someone asking me for money"); email-meaning (What emails are about; one vector per message, searched by default, e.g. "the contract draft from the lawyer"). |
 
 **Output** (`structuredContent`)
@@ -255,7 +475,7 @@ Input:
       "type": "boolean"
     },
     "sources": {
-      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
       "items": {
         "enum": [
           "whatsapp",
@@ -264,7 +484,8 @@ Input:
           "messenger",
           "linkedin",
           "gmail",
-          "slack"
+          "slack",
+          "outlook"
         ],
         "type": "string"
       },
@@ -617,7 +838,7 @@ Output:
 
 ### Tool `inbox_get_attachment`
 
-**Download an attachment**. Downloads the file of a message on any network: a chat message's photo, video, voice message or document (its media), or an email's attachment by index. It is fetched from the network at once (iMessage reads it from the Mac's disk), up to 50 MB. MCP clients get images and audio as such and other files as an embedded resource; the HTTP API answers with the file itself. Messenger and LinkedIn attachments cannot be downloaded through Middlebird.
+**Download an attachment**. Downloads the file of a message on any network: a chat message's photo, video, voice message or document (its media), or an email's attachment by index. It is fetched from the network at once (iMessage reads it from the Mac's disk), up to 50 MB. MCP clients get images and audio as such and other files as an embedded resource; the HTTP API answers with the file itself. Messenger, LinkedIn, Slack and Outlook attachments cannot be downloaded through Middlebird.
 
 - REST: `GET /v1/inbox/messages/{message_id}/attachment`
 - Required scope: `inbox:read`
@@ -708,7 +929,7 @@ Output:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `accounts` | null \| array | no | Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work). |
+| `accounts` | null \| array | no | Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail). |
 | `after` | string | no | Only after this time (RFC 3339, 2026-10-31T09:00 in the user's time zone, or a date for its start): messages sent after it; conversations with a message after it. |
 | `before` | string | no | Only before this time (same forms; a date means the start of that day): messages sent before it; conversations whose newest message is before it. |
 | `contact` | string | no | Only what is with this contact on every network: their one-to-one chats and email threads, and what they wrote in groups. A contact ID (p_…, from contacts_list_contacts), name, phone, email or handle. |
@@ -718,7 +939,7 @@ Output:
 | `keep_quoted` | boolean | no | Email: keep the quoted earlier messages in each body (trimmed by default, since they repeat the thread). |
 | `limit` | integer | no | Maximum messages, 1 to 200. Default 50. |
 | `max_body_chars` | integer | no | Email: cut each body at this many characters, 100 to 200000. Default 8000. |
-| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read. |
+| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read. |
 | `types` | null \| array | no | Only these conversation types: direct, group, channel or email. |
 
 **Output** (`structuredContent`)
@@ -741,7 +962,7 @@ Input:
   "additionalProperties": false,
   "properties": {
     "accounts": {
-      "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work).",
+      "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail).",
       "items": {
         "type": "string"
       },
@@ -793,7 +1014,7 @@ Input:
       "type": "integer"
     },
     "sources": {
-      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
       "items": {
         "enum": [
           "whatsapp",
@@ -802,7 +1023,8 @@ Input:
           "messenger",
           "linkedin",
           "gmail",
-          "slack"
+          "slack",
+          "outlook"
         ],
         "type": "string"
       },
@@ -890,7 +1112,7 @@ Output:
                 "type": "string"
               },
               "source": {
-                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                 "type": "string"
               }
             },
@@ -954,7 +1176,7 @@ Output:
                 "type": "string"
               },
               "source": {
-                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                 "type": "string"
               }
             },
@@ -1434,11 +1656,11 @@ Output:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `accounts` | null \| array | no | Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work). |
+| `accounts` | null \| array | no | Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail). |
 | `cursor` | string | no | cursor from the previous call. Omit on the first call. |
 | `limit` | integer | no | Maximum messages, 1 to 500. Default 100. |
 | `since` | string | no | First call only: also return what changed since this time. Without it the first call returns only a starting cursor. |
-| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read. |
+| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read. |
 
 **Output** (`structuredContent`)
 
@@ -1457,7 +1679,7 @@ Input:
   "additionalProperties": false,
   "properties": {
     "accounts": {
-      "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work).",
+      "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail).",
       "items": {
         "type": "string"
       },
@@ -1482,7 +1704,7 @@ Input:
       "type": "string"
     },
     "sources": {
-      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
       "items": {
         "enum": [
           "whatsapp",
@@ -1491,7 +1713,8 @@ Input:
           "messenger",
           "linkedin",
           "gmail",
-          "slack"
+          "slack",
+          "outlook"
         ],
         "type": "string"
       },
@@ -1772,7 +1995,7 @@ Output:
 
 ### Tool `inbox_list_accounts`
 
-**List messaging accounts**. Lists the user's messaging accounts on every network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, each Slack workspace and each Gmail mailbox): whether Middlebird is connected (state, and what the user must do when it is not), how far history sync has got, what the local index holds (conversations, messages, oldest and newest), the user's own handle and, for email, the addresses they can send from. Check it when results look incomplete or a network seems missing. Reads Middlebird's own state and contacts nobody.
+**List messaging accounts**. Lists the user's messaging accounts on every network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, each Slack workspace and each Gmail or Outlook mailbox): whether Middlebird is connected (state, and what the user must do when it is not), how far history sync has got, what the local index holds (conversations, messages, oldest and newest), the user's own handle and, for email, the addresses they can send from. Check it when results look incomplete or a network seems missing. Reads Middlebird's own state and contacts nobody.
 
 - REST: `GET /v1/inbox/accounts`
 - Required scope: `inbox:read`
@@ -1782,7 +2005,7 @@ Output:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read. |
+| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read. |
 
 **Output** (`structuredContent`)
 
@@ -1799,7 +2022,7 @@ Input:
   "additionalProperties": false,
   "properties": {
     "sources": {
-      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
       "items": {
         "enum": [
           "whatsapp",
@@ -1808,7 +2031,8 @@ Input:
           "messenger",
           "linkedin",
           "gmail",
-          "slack"
+          "slack",
+          "outlook"
         ],
         "type": "string"
       },
@@ -1834,7 +2058,7 @@ Output:
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Account ID: slack:\u003cteam ID\u003e for Slack, gmail:\u003calias\u003e for mailboxes, or the network for single-account chats. Pass it as accounts to inbox_list_conversations.",
+            "description": "Account ID: slack:\u003cteam ID\u003e for Slack, gmail:\u003calias\u003e or outlook:\u003calias\u003e for mailboxes, or the network for single-account chats. Pass it as accounts to inbox_list_conversations.",
             "type": "string"
           },
           "alias": {
@@ -1899,7 +2123,7 @@ Output:
             "type": "array"
           },
           "source": {
-            "description": "Source: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail.",
+            "description": "Source: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook.",
             "type": "string"
           },
           "source_title": {
@@ -1957,7 +2181,7 @@ Output:
 
 ### Tool `inbox_list_conversations`
 
-**List conversations on all networks**. Lists chats and email threads across WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack and Gmail in one call, most recently active first, with each one's unread count, whether someone awaits the user's reply (and how many messages, since when), who is on the other side (contact ID) and the last message. Combine filters freely: status (unread, awaiting_reply, needs_me), contact, sources, accounts, types, after/before, name_contains, archived, email tab and email labels; contact, sources, accounts, types, after and before mean the same as in inbox_search and inbox_get_messages. Use status=needs_me for 'what's unread or unanswered', contact for every conversation with someone. A status filter defaults to direct chats and email, unarchived, Gmail Primary tab; set types, archived or email to widen it. Unread counts are as each network last reported them and may lag; awaiting_reply is computed from the indexed messages. Reads Middlebird's local index of all messaging networks, so it is fast and contacts nobody. Fails on unknown filter values, an ambiguous contact, or a cursor from different filters. Results are paged with cursor.
+**List conversations on all networks**. Lists chats and email threads across WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack, Gmail and Outlook in one call, most recently active first, with each one's unread count, whether someone awaits the user's reply (and how many messages, since when), who is on the other side (contact ID) and the last message. Combine filters freely: status (unread, awaiting_reply, needs_me), contact, sources, accounts, types, after/before, name_contains, archived, email tab and email labels; contact, sources, accounts, types, after and before mean the same as in inbox_search and inbox_get_messages. Use status=needs_me for 'what's unread or unanswered', contact for every conversation with someone. A status filter defaults to direct chats and email, unarchived, Gmail Primary tab; set types, archived or email to widen it. Unread counts are as each network last reported them and may lag; awaiting_reply is computed from the indexed messages. Reads Middlebird's local index of all messaging networks, so it is fast and contacts nobody. Fails on unknown filter values, an ambiguous contact, or a cursor from different filters. Results are paged with cursor.
 
 - REST: `GET /v1/inbox/conversations`
 - Required scope: `inbox:read`
@@ -1967,17 +2191,17 @@ Output:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `accounts` | null \| array | no | Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work). |
+| `accounts` | null \| array | no | Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail). |
 | `after` | string | no | Only after this time (RFC 3339, 2026-10-31T09:00 in the user's time zone, or a date for its start): messages sent after it; conversations with a message after it. |
 | `archived` | string | no | include, exclude or only archived conversations; for email, archived means out of the inbox. Default include, or exclude with a status filter. |
 | `before` | string | no | Only before this time (same forms; a date means the start of that day): messages sent before it; conversations whose newest message is before it. |
 | `contact` | string | no | Only what is with this contact on every network: their one-to-one chats and email threads, and what they wrote in groups. A contact ID (p_…, from contacts_list_contacts), name, phone, email or handle. |
 | `cursor` | string | no | next_cursor from the previous call, for the next page. Keep the other arguments the same. |
-| `email` | string | no | Which email threads: all, inbox (any inbox tab) or primary (Gmail's Primary tab, no Promotions, Social, Updates or Forums). Spam and trash are left out unless named in labels. Default all, or primary with a status filter. |
-| `labels` | null \| array | no | Only email threads with all of these labels, by name or ID (see email_list_labels), e.g. [STARRED], [IMPORTANT, UNREAD] or [Clients/Acme]. Chats have no labels, so this lists email only. |
+| `email` | string | no | Which email threads: all, inbox (any inbox tab) or primary (Gmail Primary or the Outlook inbox). Spam and trash are left out unless named in labels. Default all, or primary with a status filter. |
+| `labels` | null \| array | no | Only Gmail threads with all of these labels, by name or ID (see email_list_labels), e.g. [STARRED], [IMPORTANT, UNREAD] or [Clients/Acme]. Chats have no labels, so this lists email only. |
 | `limit` | integer | no | Maximum conversations, 1 to 100. Default 20. |
 | `name_contains` | string | no | Only conversations whose name (contact, group name or email subject) contains this text. |
-| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read. |
+| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read. |
 | `status` | string | no | all (default): no state filter. unread: the network reports unread messages. awaiting_reply: the newest message is someone else's, so they wait for the user (in a group: someone replied to the user or named them since the user last wrote there). needs_me: unread or awaiting_reply. |
 | `types` | null \| array | no | Only these conversation types: direct, group, channel or email. |
 
@@ -1998,7 +2222,7 @@ Input:
   "additionalProperties": false,
   "properties": {
     "accounts": {
-      "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work).",
+      "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail).",
       "items": {
         "type": "string"
       },
@@ -2033,7 +2257,7 @@ Input:
       "type": "string"
     },
     "email": {
-      "description": "Which email threads: all, inbox (any inbox tab) or primary (Gmail's Primary tab, no Promotions, Social, Updates or Forums). Spam and trash are left out unless named in labels. Default all, or primary with a status filter.",
+      "description": "Which email threads: all, inbox (any inbox tab) or primary (Gmail Primary or the Outlook inbox). Spam and trash are left out unless named in labels. Default all, or primary with a status filter.",
       "enum": [
         "all",
         "inbox",
@@ -2042,7 +2266,7 @@ Input:
       "type": "string"
     },
     "labels": {
-      "description": "Only email threads with all of these labels, by name or ID (see email_list_labels), e.g. [STARRED], [IMPORTANT, UNREAD] or [Clients/Acme]. Chats have no labels, so this lists email only.",
+      "description": "Only Gmail threads with all of these labels, by name or ID (see email_list_labels), e.g. [STARRED], [IMPORTANT, UNREAD] or [Clients/Acme]. Chats have no labels, so this lists email only.",
       "items": {
         "type": "string"
       },
@@ -2063,7 +2287,7 @@ Input:
       "type": "string"
     },
     "sources": {
-      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
       "items": {
         "enum": [
           "whatsapp",
@@ -2072,7 +2296,8 @@ Input:
           "messenger",
           "linkedin",
           "gmail",
-          "slack"
+          "slack",
+          "outlook"
         ],
         "type": "string"
       },
@@ -2170,7 +2395,7 @@ Output:
                 "type": "string"
               },
               "source": {
-                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                 "type": "string"
               }
             },
@@ -2234,7 +2459,7 @@ Output:
                 "type": "string"
               },
               "source": {
-                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                 "type": "string"
               }
             },
@@ -2829,7 +3054,7 @@ Output:
 
 ### Tool `inbox_reply`
 
-**Reply in any conversation**. Answers a conversation on any network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack chats and Gmail threads) as the user, through that network's connector, with its checks: recipients get it immediately and it cannot be unsent through Middlebird, so only send what the user asked for. Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Email replies are threaded, quoted and signed like email_send_message. Needs inbox:send, or the network's own send scope (e.g. whatsapp:send). Returns the sent message, which is added to the index right away.
+**Reply in any conversation**. Answers a conversation on any network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack chats, Gmail and Outlook threads) as the user, through that network's connector, with its checks: only send what the user asked for because it cannot be unsent through Middlebird. Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Outlook replies target incoming messages and accept plain text only. Needs inbox:send, or the network's own send scope (e.g. whatsapp:send). Returns the sent message when available. Outlook returns accepted=true while Graph processes the submission.
 
 - REST: `POST /v1/inbox/conversations/{conversation_id}/replies`
 - Required scope: `inbox:send`
@@ -2839,10 +3064,10 @@ Output:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `attachments` | null \| array | no | Local files to send: several with email, one per message in chats (its caption is text). |
+| `attachments` | null \| array | no | Local files to send with Gmail or supported chats. Outlook supports plain text only. |
 | `conversation_id` | string | yes | ID of a conversation from inbox_list_conversations or inbox_search: a chat, group or email thread on any network. |
-| `idempotency_key` | string | no | Optional unique key for this reply (e.g. a UUID). Retrying with the same key returns the original message instead of sending again. |
-| `reply_all` | boolean | no | Email only: answer everyone on the message, not only its sender. Chat messages always reach the whole conversation. |
+| `idempotency_key` | string | no | Optional unique key for this reply (e.g. a UUID). Retry with the same key to avoid sending again. Outlook can confirm acceptance without a message ID. |
+| `reply_all` | boolean | no | Gmail only: answer everyone on the message, not only its sender. Chat messages always reach the whole conversation. |
 | `reply_to_message_id` | string | no | ID of the message in that conversation to answer (shown as a quoted reply in chats). Email: default the thread's latest message. |
 | `text` | string | no | The reply text. Required unless attachments are given. |
 
@@ -2850,8 +3075,9 @@ Output:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `duplicate` | boolean | yes | True if idempotency_key matched an earlier send, so nothing new was sent and message is the original. |
-| `message` | object | yes | The sent message as inbox_get_messages shows it. |
+| `accepted` | boolean | no | True when the provider accepted submission asynchronously without confirming delivery. |
+| `duplicate` | boolean | yes | True if idempotency_key matched an earlier send. |
+| `message` | null \| object | no | The sent message when the provider returned a receipt. |
 
 <details><summary>JSON Schemas</summary>
 
@@ -2862,7 +3088,7 @@ Input:
   "additionalProperties": false,
   "properties": {
     "attachments": {
-      "description": "Local files to send: several with email, one per message in chats (its caption is text).",
+      "description": "Local files to send with Gmail or supported chats. Outlook supports plain text only.",
       "items": {
         "additionalProperties": false,
         "properties": {
@@ -2888,11 +3114,11 @@ Input:
       "type": "string"
     },
     "idempotency_key": {
-      "description": "Optional unique key for this reply (e.g. a UUID). Retrying with the same key returns the original message instead of sending again.",
+      "description": "Optional unique key for this reply (e.g. a UUID). Retry with the same key to avoid sending again. Outlook can confirm acceptance without a message ID.",
       "type": "string"
     },
     "reply_all": {
-      "description": "Email only: answer everyone on the message, not only its sender. Chat messages always reach the whole conversation.",
+      "description": "Gmail only: answer everyone on the message, not only its sender. Chat messages always reach the whole conversation.",
       "type": "boolean"
     },
     "reply_to_message_id": {
@@ -2917,13 +3143,17 @@ Output:
 {
   "additionalProperties": false,
   "properties": {
+    "accepted": {
+      "description": "True when the provider accepted submission asynchronously without confirming delivery.",
+      "type": "boolean"
+    },
     "duplicate": {
-      "description": "True if idempotency_key matched an earlier send, so nothing new was sent and message is the original.",
+      "description": "True if idempotency_key matched an earlier send.",
       "type": "boolean"
     },
     "message": {
       "additionalProperties": false,
-      "description": "The sent message as inbox_get_messages shows it.",
+      "description": "The sent message when the provider returned a receipt.",
       "properties": {
         "conversation_id": {
           "description": "ID of the conversation the message belongs to.",
@@ -3155,11 +3385,13 @@ Output:
         "edited",
         "deleted"
       ],
-      "type": "object"
+      "type": [
+        "null",
+        "object"
+      ]
     }
   },
   "required": [
-    "message",
     "duplicate"
   ],
   "type": "object"
@@ -3180,7 +3412,7 @@ Output:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `accounts` | null \| array | no | Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work). |
+| `accounts` | null \| array | no | Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail). |
 | `after` | string | no | Only after this time (RFC 3339, 2026-10-31T09:00 in the user's time zone, or a date for its start): messages sent after it; conversations with a message after it. |
 | `before` | string | no | Only before this time (same forms; a date means the start of that day): messages sent before it; conversations whose newest message is before it. |
 | `contact` | string | no | Only what is with this contact on every network: their one-to-one chats and email threads, and what they wrote in groups. A contact ID (p_…, from contacts_list_contacts), name, phone, email or handle. |
@@ -3191,7 +3423,7 @@ Output:
 | `limit` | integer | no | Maximum results, 1 to 100. Default 20. |
 | `mode` | string | no | auto (default): plain-language questions search by meaning; short queries and ones with digits (names, numbers, codes) combine keywords and meaning. keyword: words must occur. semantic: by meaning only. hybrid: both, merged. |
 | `query` | string | yes | What to look for: words, a name or number, or a question in plain language in any language (who recommended a dentist?). To read everything with someone, newest first, use inbox_get_messages with contact instead. |
-| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read. |
+| `sources` | null \| array | no | Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read. |
 | `spaces` | null \| array | no | Embedding spaces to search by meaning. Omit for the default spaces. Spaces: chat-meaning (What chats are about; one vector per window, searched by default, e.g. "who recommended a dentist"); message-meaning (Single messages by meaning; one vector per message, e.g. "someone asking me for money"); email-meaning (What emails are about; one vector per message, searched by default, e.g. "the contract draft from the lawyer"). |
 | `types` | null \| array | no | Only these conversation types: direct, group, channel or email. |
 
@@ -3216,7 +3448,7 @@ Input:
   "additionalProperties": false,
   "properties": {
     "accounts": {
-      "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (gmail:work, or just its alias work).",
+      "description": "Only these accounts, as inbox_list_accounts names them: a chat network (whatsapp), workspace (slack:T123) or mailbox (outlook:work or gmail:work; an unqualified alias means Gmail).",
       "items": {
         "type": "string"
       },
@@ -3279,7 +3511,7 @@ Input:
       "type": "string"
     },
     "sources": {
-      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read.",
+      "description": "Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read.",
       "items": {
         "enum": [
           "whatsapp",
@@ -3288,7 +3520,8 @@ Input:
           "messenger",
           "linkedin",
           "gmail",
-          "slack"
+          "slack",
+          "outlook"
         ],
         "type": "string"
       },
@@ -3389,7 +3622,7 @@ Output:
                 "type": "string"
               },
               "source": {
-                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                 "type": "string"
               }
             },
@@ -3453,7 +3686,7 @@ Output:
                 "type": "string"
               },
               "source": {
-                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                 "type": "string"
               }
             },
@@ -3881,7 +4114,7 @@ Output:
 
 ### Tool `inbox_update_conversations`
 
-**Mark conversations read or archived**. Marks conversations on any network read or unread and archives them or moves them back out of the archive, for up to 100 IDs in one call, on the network itself, so the user's phone and other devices show it too. Only the fields given change. A change the network has no way to make (its account's middlebird_only in inbox_list_accounts, e.g. archiving on iMessage) is kept in Middlebird only: Middlebird's inbox and the other tools show it, the phone does not, and a Middlebird-only archive ends when someone writes again. Each ID is changed on its own: failures, such as a network that is offline, are listed in failed and do not stop the others. For single email messages, stars, labels, trash and spam use email_update_messages. Needs inbox:write, or the network's own write scope (e.g. whatsapp:write).
+**Mark conversations read or archived**. Marks conversations on any network read or unread and archives them or moves them back out of the archive, for up to 100 IDs in one call, on the network itself, so the user's phone and other devices show it too. Only the fields given change. Outlook applies read or unread to indexed members of the thread and does not support archive. A change the network has no way to make (its account's middlebird_only in inbox_list_accounts, e.g. archiving on iMessage) is kept in Middlebird only: Middlebird's inbox and the other tools show it, the phone does not, and a Middlebird-only archive ends when someone writes again. Each ID is changed on its own: failures, such as a network that is offline, are listed in failed and do not stop the others. For single email messages, stars, labels, trash and spam use email_update_messages. Needs inbox:write, or the network's own write scope (e.g. whatsapp:write).
 
 - REST: `PATCH /v1/inbox/conversations`
 - Required scope: `inbox:write`
@@ -10662,7 +10895,7 @@ Output:
                 "type": "string"
               },
               "source": {
-                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                 "type": "string"
               }
             },
@@ -10726,7 +10959,7 @@ Output:
                 "type": "string"
               },
               "source": {
-                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                 "type": "string"
               }
             },
@@ -11143,7 +11376,7 @@ Output:
                   "type": "string"
                 },
                 "source": {
-                  "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                  "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                   "type": "string"
                 }
               },
@@ -11207,7 +11440,7 @@ Output:
                   "type": "string"
                 },
                 "source": {
-                  "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                  "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                   "type": "string"
                 }
               },
@@ -11490,7 +11723,8 @@ Input:
           "messenger",
           "linkedin",
           "gmail",
-          "slack"
+          "slack",
+          "outlook"
         ],
         "type": "string"
       },
@@ -11603,7 +11837,7 @@ Output:
                   "type": "string"
                 },
                 "source": {
-                  "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                  "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                   "type": "string"
                 }
               },
@@ -11667,7 +11901,7 @@ Output:
                   "type": "string"
                 },
                 "source": {
-                  "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                  "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                   "type": "string"
                 }
               },
@@ -11884,7 +12118,7 @@ Output:
                 "type": "string"
               },
               "source": {
-                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                 "type": "string"
               }
             },
@@ -11948,7 +12182,7 @@ Output:
                 "type": "string"
               },
               "source": {
-                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts).",
+                "description": "Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, slack, gmail, outlook) or, for a card, a contacts app (applecontacts, gcontacts).",
                 "type": "string"
               }
             },
@@ -14102,7 +14336,8 @@ Input:
           "messenger",
           "linkedin",
           "gmail",
-          "slack"
+          "slack",
+          "outlook"
         ],
         "type": "string"
       },

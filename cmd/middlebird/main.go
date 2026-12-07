@@ -49,6 +49,7 @@ func newRootCmd() *cobra.Command {
 		newIMessageCmd(f),
 		newMessengerCmd(f),
 		newGmailCmd(f),
+		newOutlookCmd(f),
 		newSlackCmd(f),
 		newServiceCmd(f),
 		newIndexCmd(f),

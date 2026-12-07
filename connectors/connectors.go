@@ -18,6 +18,7 @@ import (
 	"github.com/jannosiilbek/Middlebird/connectors/inbox"
 	"github.com/jannosiilbek/Middlebird/connectors/linkedin"
 	"github.com/jannosiilbek/Middlebird/connectors/messenger"
+	"github.com/jannosiilbek/Middlebird/connectors/outlook"
 	"github.com/jannosiilbek/Middlebird/connectors/reminders"
 	"github.com/jannosiilbek/Middlebird/connectors/slack"
 	"github.com/jannosiilbek/Middlebird/connectors/system"
@@ -52,6 +53,7 @@ func Builtin(wire Wire) []connector.Connector {
 		imessage.New(),
 		messenger.New(),
 		gm,
+		outlook.New(),
 		inbox.New(),
 		email.New(gm.(email.Provider)),
 		reminders.New(),

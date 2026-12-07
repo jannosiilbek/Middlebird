@@ -105,7 +105,7 @@ func DefaultSpaces() []SpaceConfig {
 				"Use keyword search for exact order numbers or addresses.",
 			Examples: []string{"the contract draft from the lawyer", "which flights did I book for November"},
 			Unit:     UnitMessage,
-			Networks: []string{"gmail"},
+			Networks: slices.Clone(EmailNetworks),
 			MinChars: 1,
 			Model:    SpaceModel{Backend: "ollama", Name: "bge-m3"},
 			Default:  true,
@@ -197,7 +197,7 @@ func (c SpaceConfig) maxGap() time.Duration {
 
 // EmailNetworks hold email, which a space only covers when it lists the
 // network: chat windows and email are embedded differently.
-var EmailNetworks = []string{"gmail"}
+var EmailNetworks = []string{"gmail", "outlook"}
 
 // Covers reports whether the space embeds messages of network.
 func (c SpaceConfig) Covers(network string) bool {

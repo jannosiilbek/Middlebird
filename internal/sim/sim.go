@@ -100,10 +100,8 @@ func (s *Sim) Wire(c connector.Connector) connector.Connector {
 // run in the simulation as they are.
 var Internal = []string{"echo", "email", "todo", "calendar", "contacts", "attention"}
 
-// Unsimulated are the connectors the simulation has no fake for: Apple's
-// apps, which Middlebird reaches through macOS. It runs them switched off (see
-// Off).
-var Unsimulated = []string{"reminders", "applecal", "applecontacts", "slack"}
+// Unsimulated connectors stay off in a simulated world (see Off).
+var Unsimulated = []string{"reminders", "applecal", "applecontacts", "slack", "outlook"}
 
 // Effect is something Middlebird did on a network: a message sent, a
 // conversation marked read or unread, archived or moved out of it; or on

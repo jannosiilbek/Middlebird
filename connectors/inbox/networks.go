@@ -26,9 +26,9 @@ type AccountInfo struct {
 	SupportsTagAdditions bool                   `json:"supports_tag_additions,omitempty" jsonschema:"True when this account can emit inbox.message.tag_added from explicit changes."`
 	SupportsMailEnvelope bool                   `json:"supports_mail_envelope,omitempty" jsonschema:"Supports sender_domain, subject_contains, has_attachment and attachment_type arrival filters."`
 	SupportsMessageTags  bool                   `json:"supports_message_tags,omitempty" jsonschema:"True when inbox event subscriptions on this account can filter by message tag names."`
-	Network              string                 `json:"source" jsonschema:"Source: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail."`
+	Network              string                 `json:"source" jsonschema:"Source: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook."`
 	NetworkTitle         string                 `json:"source_title" jsonschema:"The source's name, e.g. WhatsApp."`
-	Account              string                 `json:"account" jsonschema:"Account ID: slack:<team ID> for Slack, gmail:<alias> for mailboxes, or the network for single-account chats. Pass it as accounts to inbox_list_conversations."`
+	Account              string                 `json:"account" jsonschema:"Account ID: slack:<team ID> for Slack, gmail:<alias> or outlook:<alias> for mailboxes, or the network for single-account chats. Pass it as accounts to inbox_list_conversations."`
 	Alias                string                 `json:"alias,omitempty" jsonschema:"Mailbox alias or Slack workspace name. Empty for single-account chats."`
 	Name                 string                 `json:"name" jsonschema:"The user on the network: their name, phone number or email address."`
 	Handle               string                 `json:"handle,omitempty" jsonschema:"The user's own handle ID on the network: the sender_id of what they send. For Telegram, Saved Messages is the conversation with this ID."`
@@ -44,7 +44,7 @@ type AccountInfo struct {
 
 // ListAccountsInput is the input of inbox_list_accounts.
 type ListAccountsInput struct {
-	Networks []string `json:"sources,omitempty" jsonschema:"Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read."`
+	Networks []string `json:"sources,omitempty" jsonschema:"Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack, gmail or outlook. Omit for every one your token may read."`
 }
 
 // ListAccountsOutput is the output of inbox_list_accounts.
@@ -79,7 +79,7 @@ func (c *Connector) accountsOp(read []string) api.Operation {
 		Name:  "inbox_list_accounts",
 		Route: "GET /v1/inbox/accounts",
 		Title: "List messaging accounts",
-		Description: "Lists the user's messaging accounts on every network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, each Slack workspace and each Gmail mailbox): " +
+		Description: "Lists the user's messaging accounts on every network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, each Slack workspace and each Gmail or Outlook mailbox): " +
 			"whether Middlebird is connected (state, and what the user must do when it is not), how far history sync has got, " +
 			"what the local index holds (conversations, messages, oldest and newest), the user's own handle and, for email, the addresses they can send from. " +
 			"Check it when results look incomplete or a network seems missing. Reads Middlebird's own state and contacts nobody.",
@@ -218,7 +218,7 @@ func (c *Connector) contactMessages(ctx context.Context, in GetMessagesInput) (G
 	var ids []string
 	for _, h := range hits {
 		m := messaging.MessageInfoOf(h.Message)
-		if h.Network == mailNetwork && !in.KeepQuoted {
+		if slices.Contains(messaging.EmailNetworks, h.Network) && !in.KeepQuoted {
 			m.Text, _ = email.TrimQuoted(m.Text)
 		}
 		m.Text = connector.Clip(m.Text, maxChars)
@@ -340,7 +340,7 @@ func (c *Connector) indexedOnly(ctx context.Context, name string) ([]AccountInfo
 		return nil, nil //nolint:nilerr // no shared index: nothing to report
 	}
 	var summaries map[string]messaging.IndexSummary
-	if name == "slack" {
+	if name == "slack" || slices.Contains(messaging.EmailNetworks, name) {
 		summaries, err = s.AccountSummaries(ctx, name)
 	} else {
 		var idx messaging.IndexSummary

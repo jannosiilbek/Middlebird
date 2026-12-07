@@ -1,0 +1,242 @@
+package outlook
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/jannosiilbek/Middlebird/connectors/inbox"
+	"github.com/jannosiilbek/Middlebird/internal/api"
+	"github.com/jannosiilbek/Middlebird/internal/connector"
+	"github.com/jannosiilbek/Middlebird/internal/email"
+	"github.com/jannosiilbek/Middlebird/internal/gateway"
+	"github.com/jannosiilbek/Middlebird/internal/messaging"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+const fixtureThread = "outlook:work/fixture-thread"
+const fixtureMessage = fixtureThread + "/fixture-message"
+
+func operationsFixture(t *testing.T, h http.HandlerFunc) *Connector {
+	t.Helper()
+	graph := httptest.NewTLSServer(h)
+	t.Cleanup(graph.Close)
+	cli := newGraphClient(graph.Client())
+	cli.baseURL = graph.URL
+	c := New()
+	var err error
+	c.store, err = email.OpenMemory(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.store.Close() })
+	a := Account{Alias: "work", Owner: "fixture-owner", Email: "owner@example.test", Send: true, Write: true}
+	c.boxes = map[string]*mailbox{"work": {account: a, client: cli, status: messaging.AccountStatus{ID: "outlook:work", Alias: a.Alias, Handle: messaging.EmailHandle(ID, a.Email), State: "ok"}}}
+	if err := c.store.PutAccount(t.Context(), email.Account{ID: "outlook:work", Network: ID, Alias: a.Alias, Address: a.Email}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.store.PutMessage(t.Context(), email.Message{ID: fixtureMessage, ThreadID: fixtureThread, AccountID: "outlook:work", NativeID: "native-id", Body: "Synthetic text", From: email.Address{Email: "sender@example.test"}, Subject: "Fixture", Date: time.Now(), Labels: []string{email.LabelInbox, email.LabelUnread}, Unread: true}); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestOutlookInboxAndCompose(t *testing.T) {
+	var replies, sends, changes atomic.Int32
+	c := operationsFixture(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "POST /v1.0/me/messages/native-id/reply":
+			replies.Add(1)
+			w.WriteHeader(http.StatusAccepted)
+		case "POST /v1.0/me/sendMail":
+			sends.Add(1)
+			w.WriteHeader(http.StatusAccepted)
+		case "PATCH /v1.0/me/messages/native-id":
+			changes.Add(1)
+			w.WriteHeader(http.StatusOK)
+		default:
+			t.Errorf("unexpected Graph request %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+	ctx := t.Context()
+	net := c.network()
+	messaging.Networks.Register(net)
+	t.Cleanup(func() { messaging.Networks.Unregister(net) })
+	reg := connector.NewRegistry()
+	for _, conn := range []connector.Connector{inbox.New(), c} {
+		if err := reg.Register(conn); err != nil {
+			t.Fatal(err)
+		}
+	}
+	g, err := gateway.New(gateway.Options{Registry: reg, Logger: slog.New(slog.DiscardHandler)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, closeSession, err := g.Connect(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeSession)
+	call := func(name string, args map[string]any) map[string]any {
+		t.Helper()
+		res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.IsError {
+			t.Fatalf("%s error: %v", name, res.Content)
+		}
+		obj, ok := res.StructuredContent.(map[string]any)
+		if !ok {
+			t.Fatalf("%s result: %#v", name, res.StructuredContent)
+		}
+		return obj
+	}
+	page := call("inbox_get_messages", map[string]any{"conversation_id": fixtureThread})
+	rows := page["messages"].([]any)
+	if len(rows) != 1 || rows[0].(map[string]any)["text"] != "Synthetic text" {
+		t.Fatalf("messages: %v", page)
+	}
+	args := map[string]any{"conversation_id": fixtureThread, "text": "Fixture reply", "idempotency_key": "reply-key"}
+	if got := call("inbox_reply", args); got["accepted"] != true || got["message"] != nil {
+		t.Fatalf("reply: %v", got)
+	}
+	if got := call("inbox_reply", args); got["duplicate"] != true || replies.Load() != 1 {
+		t.Fatalf("repeat reply: %v", got)
+	}
+	compose := map[string]any{"account": "outlook:work", "to": []string{"recipient@example.test"}, "subject": "Fixture", "text": "Synthetic mail", "idempotency_key": "compose-key"}
+	if got := call("outlook_send_message", compose); got["accepted"] != true {
+		t.Fatalf("send: %v", got)
+	}
+	if got := call("outlook_send_message", compose); got["duplicate"] != true || sends.Load() != 1 {
+		t.Fatalf("repeat send: %v", got)
+	}
+	call("outlook_mark_read", map[string]any{"account": "work", "message_id": fixtureMessage, "read": true})
+	m, err := c.store.GetMessage(ctx, fixtureMessage)
+	if err != nil || m.Unread {
+		t.Fatalf("read flag %v: %v", m.Unread, err)
+	}
+	call("inbox_update_conversations", map[string]any{"ids": []string{fixtureThread}, "read": false})
+	m, err = c.store.GetMessage(ctx, fixtureMessage)
+	if err != nil || !m.Unread || changes.Load() != 2 {
+		t.Fatalf("unread flag %v, changes %d: %v", m.Unread, changes.Load(), err)
+	}
+	data, _ := json.Marshal(compose)
+	_, err = g.Call(ctx, api.Caller{Scopes: []string{"gmail:send", "outlook:read"}}, "outlook_send_message", data)
+	if api.KindOf(err) != api.KindDenied || sends.Load() != 1 {
+		t.Fatalf("scope boundary: %v", err)
+	}
+}
+
+func TestOutlookSendUncertainAndRejected(t *testing.T) {
+	var requests atomic.Int32
+	var status atomic.Int32
+	status.Store(500)
+	c := operationsFixture(t, func(w http.ResponseWriter, _ *http.Request) { requests.Add(1); w.WriteHeader(int(status.Load())) })
+	ctx := t.Context()
+	in := sendInput{Account: "work", To: []string{"other@example.test"}, Text: "fixture", Subject: "Subject", IdempotencyKey: "uncertain"}
+	_, _, err := c.sendMessage(ctx, in)
+	if err == nil || !strings.Contains(err.Error(), "uncertain") {
+		t.Fatalf("ambiguous response: %v", err)
+	}
+	_, _, err = c.sendMessage(ctx, in)
+	if api.KindOf(err) != api.KindConflict || requests.Load() != 1 {
+		t.Fatalf("uncertain request replayed: %v", err)
+	}
+	in.IdempotencyKey = "rejected"
+	status.Store(403)
+	if _, _, err = c.sendMessage(ctx, in); err == nil {
+		t.Fatal("403 accepted")
+	}
+	status.Store(202)
+	if _, _, err = c.sendMessage(ctx, in); err != nil {
+		t.Fatal(err)
+	}
+	in.Text = "different payload"
+	_, _, err = c.sendMessage(ctx, in)
+	if api.KindOf(err) != api.KindConflict || requests.Load() != 3 {
+		t.Fatalf("reused key dispatched: %v (calls %d)", err, requests.Load())
+	}
+}
+
+func TestOutlookMailboxBoundaries(t *testing.T) {
+	c := operationsFixture(t, func(_ http.ResponseWriter, _ *http.Request) { t.Error("unexpected Graph call") })
+	ctx := context.Background()
+	c.boxes["work"].account.Send = false
+	c.boxes["work"].account.Write = false
+	n := c.network()
+	result, err := n.Messages(ctx, messaging.MessagesRequest{ConversationID: fixtureThread})
+	if err != nil || len(result.Messages) != 1 {
+		t.Fatalf("read-only account: %+v %v", result, err)
+	}
+	_, err = n.Messages(ctx, messaging.MessagesRequest{ConversationID: "gmail:work/fixture-thread"})
+	if api.KindOf(err) != api.KindInvalid {
+		t.Fatalf("foreign read: %v", err)
+	}
+	_, err = n.Reply(ctx, messaging.ReplyRequest{ConversationID: fixtureThread, Text: "x"})
+	if api.KindOf(err) != api.KindDenied {
+		t.Fatalf("read-only reply: %v", err)
+	}
+	_, _, err = c.markMessage(ctx, markReadInput{Account: "other", MessageID: fixtureMessage})
+	if api.KindOf(err) != api.KindInvalid {
+		t.Fatalf("foreign message: %v", err)
+	}
+	_, _, err = c.markMessage(ctx, markReadInput{Account: "work", MessageID: fixtureMessage})
+	if api.KindOf(err) != api.KindDenied {
+		t.Fatalf("read-only write: %v", err)
+	}
+}
+
+func TestOutlookSendKeySurvivesConcurrentCallsAndRestart(t *testing.T) {
+	ctx, dir := t.Context(), t.TempDir()
+	a := Account{Owner: "fixture-user", Alias: "work"}
+	c := New()
+	var err error
+	c.store, err = email.Open(ctx, dir, ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.store.Close() }()
+	started, release := make(chan struct{}), make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		_, err := c.submit(ctx, a, "my-key", "same request", func() error {
+			close(started)
+			<-release
+			return nil
+		})
+		done <- err
+	}()
+	select {
+	case <-started:
+	case err := <-done:
+		t.Fatalf("first dispatch did not start: %v", err)
+	}
+	noDispatch := func() error { t.Error("duplicate request reached provider"); return nil }
+	_, err = c.submit(ctx, a, "my-key", "same request", noDispatch)
+	close(release)
+	if firstErr := <-done; firstErr != nil {
+		t.Fatal(firstErr)
+	}
+	if api.KindOf(err) != api.KindConflict {
+		t.Fatalf("concurrent dispatch: %v", err)
+	}
+	if err := c.store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	c.store, err = email.Open(ctx, dir, ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dup, err := c.submit(ctx, a, "my-key", "same request", noDispatch)
+	if err != nil || !dup {
+		t.Fatalf("after restart: duplicate %v, %v", dup, err)
+	}
+}

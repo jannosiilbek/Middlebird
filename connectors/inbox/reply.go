@@ -19,15 +19,16 @@ type ReplyInput struct {
 	ConversationID   string                `json:"conversation_id" jsonschema:"ID of a conversation from inbox_list_conversations or inbox_search: a chat, group or email thread on any network."`
 	Text             string                `json:"text,omitempty" jsonschema:"The reply text. Required unless attachments are given."`
 	ReplyToMessageID string                `json:"reply_to_message_id,omitempty" jsonschema:"ID of the message in that conversation to answer (shown as a quoted reply in chats). Email: default the thread's latest message."`
-	ReplyAll         bool                  `json:"reply_all,omitempty" jsonschema:"Email only: answer everyone on the message, not only its sender. Chat messages always reach the whole conversation."`
-	Attachments      []connector.FileInput `json:"attachments,omitempty" jsonschema:"Local files to send: several with email, one per message in chats (its caption is text)."`
-	IdempotencyKey   string                `json:"idempotency_key,omitempty" jsonschema:"Optional unique key for this reply (e.g. a UUID). Retrying with the same key returns the original message instead of sending again."`
+	ReplyAll         bool                  `json:"reply_all,omitempty" jsonschema:"Gmail only: answer everyone on the message, not only its sender. Chat messages always reach the whole conversation."`
+	Attachments      []connector.FileInput `json:"attachments,omitempty" jsonschema:"Local files to send with Gmail or supported chats. Outlook supports plain text only."`
+	IdempotencyKey   string                `json:"idempotency_key,omitempty" jsonschema:"Optional unique key for this reply (e.g. a UUID). Retry with the same key to avoid sending again. Outlook can confirm acceptance without a message ID."`
 }
 
 // ReplyOutput is the output of inbox_reply, shaped like email_send_message's.
 type ReplyOutput struct {
-	Message   messaging.MessageInfo `json:"message" jsonschema:"The sent message as inbox_get_messages shows it."`
-	Duplicate bool                  `json:"duplicate" jsonschema:"True if idempotency_key matched an earlier send, so nothing new was sent and message is the original."`
+	Message   *messaging.MessageInfo `json:"message,omitempty" jsonschema:"The sent message when the provider returned a receipt."`
+	Accepted  bool                   `json:"accepted,omitempty" jsonschema:"True when the provider accepted submission asynchronously without confirming delivery."`
+	Duplicate bool                   `json:"duplicate" jsonschema:"True if idempotency_key matched an earlier send."`
 }
 
 func (c *Connector) replyOp() api.Operation {
@@ -35,10 +36,10 @@ func (c *Connector) replyOp() api.Operation {
 		Name:  "inbox_reply",
 		Route: "POST /v1/inbox/conversations/{conversation_id}/replies",
 		Title: "Reply in any conversation",
-		Description: "Answers a conversation on any network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack chats and Gmail threads) as the user, " +
-			"through that network's connector, with its checks: recipients get it immediately and it cannot be unsent through Middlebird, so only send what the user asked for. " +
-			"Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Email replies are threaded, quoted and signed like email_send_message. " +
-			"Needs inbox:send, or the network's own send scope (e.g. whatsapp:send). Returns the sent message, which is added to the index right away.",
+		Description: "Answers a conversation on any network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack chats, Gmail and Outlook threads) as the user, " +
+			"through that network's connector, with its checks: only send what the user asked for because it cannot be unsent through Middlebird. " +
+			"Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Outlook replies target incoming messages and accept plain text only. " +
+			"Needs inbox:send, or the network's own send scope (e.g. whatsapp:send). Returns the sent message when available. Outlook returns accepted=true while Graph processes the submission.",
 		Effect: api.Write(false, false),
 		Input: api.Schema[ReplyInput](func(s *jsonschema.Schema) {
 			api.Required("conversation_id")(s)
@@ -63,7 +64,10 @@ func (c *Connector) reply(ctx context.Context, in ReplyInput) (ReplyOutput, stri
 	if err != nil {
 		return ReplyOutput{}, "", err
 	}
-	out := ReplyOutput{Message: res.Message, Duplicate: res.Duplicate}
+	out := ReplyOutput{Accepted: res.Accepted, Duplicate: res.Duplicate}
+	if !res.Accepted {
+		out.Message = &res.Message
+	}
 	return out, connector.Text(res.Summary), nil
 }
 
