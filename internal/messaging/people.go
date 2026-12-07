@@ -241,9 +241,15 @@ func (b *Batch) KeepContactAccounts(ctx context.Context, source string, keep []s
 	return nil
 }
 
-// PutContactAccount records an account of a contact source.
-func (b *Batch) PutContactAccount(ctx context.Context, a sources.Account) error {
-	return sqlindex.PutAccount(ctx, b.tx, a)
+// ReplaceContactCards stores the account and its complete card snapshot
+// together. A failed replacement leaves the previous snapshot intact.
+func (s *Store) ReplaceContactCards(ctx context.Context, account sources.Account, cards []ContactCard) error {
+	return s.Batch(ctx, func(b *Batch) error {
+		if err := sqlindex.PutAccount(ctx, b.tx, account); err != nil {
+			return err
+		}
+		return b.SetContactCards(ctx, account.ID, cards)
+	})
 }
 
 // ContactAccounts returns the accounts of the contact sources, by ID.

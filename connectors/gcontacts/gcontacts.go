@@ -154,12 +154,7 @@ func (c *Connector) sync(ctx context.Context, a *google.PoolAccount[api]) (strin
 			}
 		}
 	}
-	if err := c.store.Batch(ctx, func(b *messaging.Batch) error {
-		if err := b.PutContactAccount(ctx, acct); err != nil {
-			return err
-		}
-		return b.SetContactCards(ctx, acct.ID, cards)
-	}); err != nil {
+	if err := c.store.ReplaceContactCards(ctx, acct, cards); err != nil {
 		return "", err
 	}
 	c.mu.Lock()
