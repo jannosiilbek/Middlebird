@@ -15,7 +15,7 @@ class OnboardingTest(unittest.TestCase):
             build(first)
             build(second)
             self.assertEqual({p.name for p in first.iterdir()}, {
-                ".nojekyll", "index.html", "carrier-pigeon.webp", "middlebird-setup.zip"
+                ".nojekyll", "index.html", "carrier-pigeon.webp", "architecture.svg", "middlebird-setup.zip"
             })
             archive = first / "middlebird-setup.zip"
             self.assertEqual(archive.read_bytes(), (second / archive.name).read_bytes())
