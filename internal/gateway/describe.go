@@ -55,21 +55,21 @@ func (g *Gateway) describe(ctx context.Context, id string) (ServerDescription, e
 			return d, err
 		}
 		d.Tools = append(d.Tools, t)
-		d.Scopes[t.Name] = g.scopes[t.Name]
+		d.Scopes[t.Name] = g.registrations[t.Name].scope
 	}
 	for r, err := range cs.Resources(ctx, nil) {
 		if err != nil {
 			return d, err
 		}
 		d.Resources = append(d.Resources, r)
-		d.Scopes[r.URI] = g.scopes[r.URI]
+		d.Scopes[r.URI] = g.registrations[r.URI].scope
 	}
 	for rt, err := range cs.ResourceTemplates(ctx, nil) {
 		if err != nil {
 			return d, err
 		}
 		d.Templates = append(d.Templates, rt)
-		d.Scopes[rt.URITemplate] = g.scopes[rt.URITemplate]
+		d.Scopes[rt.URITemplate] = g.registrations[rt.URITemplate].scope
 	}
 	return d, nil
 }

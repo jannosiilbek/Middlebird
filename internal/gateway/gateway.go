@@ -66,10 +66,8 @@ type Gateway struct {
 	ops []route
 	// manifests are those of the connectors with operations or resources,
 	// in registration order.
-	manifests []connector.Manifest
-	scopes    map[string]string   // tool name, resource URI or URI template -> required scope
-	anyOf     map[string][]string // tool name or URI template -> alternative scopes that also allow it
-	owner     map[string]string   // tool name, resource URI or URI template -> connector ID
+	manifests     []connector.Manifest
+	registrations map[string]registration // keyed by tool name, route, resource URI or template
 	// templates are matched by literal prefix (the part before the first "{").
 	templates []templateRoute
 	// events feeds GET /v1/events.
@@ -85,8 +83,19 @@ type route struct {
 	owner string
 }
 
-// templateRoute is a resource template, by its URI template (key).
-type templateRoute struct{ prefix, key, owner string }
+// registration ties a declaration to its connector and required permissions.
+type registration struct {
+	owner string
+	scope string
+	anyOf []string
+}
+
+func (r registration) allows(c api.Caller) bool { return c.AllowsAny(r.scope, r.anyOf) }
+
+type templateRoute struct {
+	prefix       string
+	registration registration
+}
 
 // New builds the MCP servers and REST routes for every connector in the
 // registry. It fails if two connectors declare the same operation name,
@@ -99,15 +108,13 @@ func New(opts Options) (*Gateway, error) {
 		opts.Version = "dev"
 	}
 	g := &Gateway{
-		opts:    opts,
-		invoker: &api.Invoker{Audit: opts.Audit, Logger: opts.Logger},
-		sdkLog:  slog.New(minLevel{Handler: opts.Logger.Handler(), min: slog.LevelWarn}),
-		byID:    map[string]*mcp.Server{},
-		events:  newHub(opts.Registry),
-		files:   http.NewServeMux(),
-		scopes:  map[string]string{},
-		anyOf:   map[string][]string{},
-		owner:   map[string]string{},
+		opts:          opts,
+		invoker:       &api.Invoker{Audit: opts.Audit, Logger: opts.Logger},
+		sdkLog:        slog.New(minLevel{Handler: opts.Logger.Handler(), min: slog.LevelWarn}),
+		byID:          map[string]*mcp.Server{},
+		events:        newHub(opts.Registry),
+		files:         http.NewServeMux(),
+		registrations: make(map[string]registration),
 	}
 	// Connectors without operations or resources only feed others (task
 	// sources used through the todo operations): they get no endpoint of
@@ -144,13 +151,12 @@ func New(opts Options) (*Gateway, error) {
 		}, connectorInstructions(m, e.ops))
 		g.byID[m.ID] = s
 		for _, op := range e.ops {
-			if err := g.claim(op.Name, op.Scope, m.ID, "tool"); err != nil {
+			if err := g.claim(op.Name, "tool", registration{owner: m.ID, scope: op.Scope, anyOf: op.AnyOf}); err != nil {
 				return nil, err
 			}
-			if err := g.claim(op.Route, op.Scope, m.ID, "route"); err != nil {
+			if err := g.claim(op.Route, "route", registration{owner: m.ID, scope: op.Scope}); err != nil {
 				return nil, err
 			}
-			g.anyOf[op.Name] = op.AnyOf
 			r := route{op: &op, owner: m.ID}
 			g.ops = append(g.ops, r)
 			if op.IsFile() {
@@ -161,19 +167,19 @@ func New(opts Options) (*Gateway, error) {
 			g.all.AddTool(tool, h)
 		}
 		for _, r := range c.Resources() {
-			if err := g.claim(r.Def.URI, r.Scope, m.ID, "resource"); err != nil {
+			if err := g.claim(r.Def.URI, "resource", registration{owner: m.ID, scope: r.Scope}); err != nil {
 				return nil, err
 			}
 			s.AddResource(r.Def, r.Handler)
 			g.all.AddResource(r.Def, r.Handler)
 		}
 		for _, rt := range c.ResourceTemplates() {
-			if err := g.claim(rt.Def.URITemplate, rt.Scope, m.ID, "resource template"); err != nil {
+			reg := registration{owner: m.ID, scope: rt.Scope, anyOf: rt.AnyOf}
+			if err := g.claim(rt.Def.URITemplate, "resource template", reg); err != nil {
 				return nil, err
 			}
 			prefix, _, _ := strings.Cut(rt.Def.URITemplate, "{")
-			g.anyOf[rt.Def.URITemplate] = rt.AnyOf
-			g.templates = append(g.templates, templateRoute{prefix: prefix, key: rt.Def.URITemplate, owner: m.ID})
+			g.templates = append(g.templates, templateRoute{prefix: prefix, registration: reg})
 			s.AddResourceTemplate(rt.Def, rt.Handler)
 			g.all.AddResourceTemplate(rt.Def, rt.Handler)
 		}
@@ -188,14 +194,14 @@ func New(opts Options) (*Gateway, error) {
 	return g, nil
 }
 
-func (g *Gateway) claim(key, scope, id, kind string) error {
-	if scope == "" {
-		return fmt.Errorf("connector %s: %s %q declares no scope", id, kind, key)
+func (g *Gateway) claim(key, kind string, reg registration) error {
+	if reg.scope == "" {
+		return fmt.Errorf("connector %s: %s %q declares no scope", reg.owner, kind, key)
 	}
-	if prev, ok := g.owner[key]; ok {
-		return fmt.Errorf("%s %q is declared by both %s and %s", kind, key, prev, id)
+	if prev, ok := g.registrations[key]; ok {
+		return fmt.Errorf("%s %q is declared by both %s and %s", kind, key, prev.owner, reg.owner)
 	}
-	g.owner[key], g.scopes[key] = id, scope
+	g.registrations[key] = reg
 	return nil
 }
 
@@ -358,12 +364,6 @@ func (g *Gateway) caller(info *sdkauth.TokenInfo) api.Caller {
 	return api.Caller{Name: "anonymous"}
 }
 
-// allowsKey checks the scope of a tool, resource or resource template
-// (by name, URI or URI template) and its alternatives.
-func (g *Gateway) allowsKey(c api.Caller, key string) bool {
-	return c.AllowsAny(g.scopes[key], g.anyOf[key])
-}
-
 func (g *Gateway) policy(next mcp.MethodHandler) mcp.MethodHandler {
 	return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 		who := g.callerOf(req)
@@ -376,11 +376,11 @@ func (g *Gateway) policy(next mcp.MethodHandler) mcp.MethodHandler {
 			}
 			switch r := res.(type) {
 			case *mcp.ListToolsResult:
-				r.Tools = visible(r.Tools, func(t *mcp.Tool) bool { return g.allowsKey(who, t.Name) })
+				r.Tools = visible(r.Tools, func(t *mcp.Tool) bool { return g.registrations[t.Name].allows(who) })
 			case *mcp.ListResourceTemplatesResult:
-				r.ResourceTemplates = visible(r.ResourceTemplates, func(t *mcp.ResourceTemplate) bool { return g.allowsKey(who, t.URITemplate) })
+				r.ResourceTemplates = visible(r.ResourceTemplates, func(t *mcp.ResourceTemplate) bool { return g.registrations[t.URITemplate].allows(who) })
 			case *mcp.ListResourcesResult:
-				r.Resources = visible(r.Resources, func(x *mcp.Resource) bool { return g.allowsKey(who, x.URI) })
+				r.Resources = visible(r.Resources, func(x *mcp.Resource) bool { return g.registrations[x.URI].allows(who) })
 			}
 			return res, err
 
@@ -389,11 +389,11 @@ func (g *Gateway) policy(next mcp.MethodHandler) mcp.MethodHandler {
 			if p == nil {
 				break
 			}
-			key, owner, known := g.resourceRoute(p.URI)
-			e := audit.Entry{Client: who.Name, Connector: owner, Transport: api.TransportMCP, Method: method, Resource: p.URI}
+			reg, known := g.resourceRoute(p.URI)
+			e := audit.Entry{Client: who.Name, Connector: reg.owner, Transport: api.TransportMCP, Method: method, Resource: p.URI}
 			start := time.Now()
-			if known && !g.allowsKey(who, key) {
-				msg := api.Denied(who, "resource", p.URI, g.scopes[key], g.anyOf[key])
+			if known && !reg.allows(who) {
+				msg := api.Denied(who, "resource", p.URI, reg.scope, reg.anyOf)
 				g.invoker.Record(e, start, audit.OutcomeDenied, msg)
 				return nil, &jsonrpc.Error{Code: jsonrpc.CodeInvalidRequest, Message: msg}
 			}
@@ -409,18 +409,17 @@ func (g *Gateway) policy(next mcp.MethodHandler) mcp.MethodHandler {
 	}
 }
 
-// resourceRoute finds the scope key (the URI or URI template) and owner of
-// a resource URI, trying exact resources first and then templates.
-func (g *Gateway) resourceRoute(uri string) (key, owner string, ok bool) {
-	if _, ok := g.scopes[uri]; ok {
-		return uri, g.owner[uri], true
+// resourceRoute tries exact declarations before templates in registration order.
+func (g *Gateway) resourceRoute(uri string) (registration, bool) {
+	if reg, ok := g.registrations[uri]; ok {
+		return reg, true
 	}
 	for _, t := range g.templates {
 		if strings.HasPrefix(uri, t.prefix) {
-			return t.key, t.owner, true
+			return t.registration, true
 		}
 	}
-	return "", "", false
+	return registration{}, false
 }
 
 // combinedInstructions is short on purpose: clients cut server
