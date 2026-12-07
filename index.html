@@ -12,63 +12,72 @@
       --paper: #f8f5ec;
       --ink: #173a2e;
       --muted: #46594d;
-      --red: #993e28;
+      --red: #943d2a;
       --rule: #bac3b4;
       --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
       font: 100%/1.6 "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--paper); color: var(--ink); }
-    .wrap { width: min(74rem, 90%); margin-inline: auto; }
-    header, nav, .actions, .copy-row { display: flex; align-items: center; gap: 1.25rem; }
-    header { min-height: 5rem; justify-content: space-between; border-bottom: 1px solid var(--ink); }
-    .brand { font: bold 1.8rem/1 var(--serif); letter-spacing: -.06em; }
-    a { color: inherit; text-underline-offset: .22em; }
-    nav a { font-size: .94rem; }
+    ::selection { color: var(--paper); background: var(--ink); }
+    .wrap { width: min(72rem, calc(100% - clamp(2.5rem, 9vw, 8rem))); margin-inline: auto; }
+    header, nav, .actions, .copy-row { display: flex; align-items: center; }
+    header { min-height: 4.75rem; justify-content: space-between; border-bottom: 1px solid var(--ink); }
+    .brand { font: bold 1.8rem/1 var(--serif); letter-spacing: -.04em; }
+    nav { gap: clamp(.85rem, 3vw, 2rem); }
+    nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem; }
+    a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .23em; }
     a:hover { color: var(--red); }
-    a:focus-visible, button:focus-visible { outline: 3px solid #cb572f; outline-offset: 4px; }
-    h1, h2, p, blockquote, figure { margin: 0; }
-    h1, h2, .example { font-family: var(--serif); font-weight: 500; text-wrap: balance; }
-    h1 { font-size: clamp(3.1rem, 5.45vw, 5.1rem); line-height: .96; letter-spacing: -.07em; }
-    h2 { font-size: clamp(2.1rem, 3.8vw, 4rem); line-height: 1.04; letter-spacing: -.05em; }
-    .hero, .setup { display: grid; align-items: center; gap: clamp(2rem, 5vw, 5rem); }
-    .hero { grid-template-columns: 1.03fr 1fr; padding-block: clamp(3rem, 7vw, 6.5rem); }
-    .lead { font: 500 clamp(1.45rem, 2.4vw, 2.15rem)/1.22 var(--serif); margin: 1.5rem 0 1rem; max-width: 24em; }
-    .body-copy { max-width: 55ch; color: var(--muted); }
-    .hero .actions { flex-wrap: wrap; margin-top: 1.6rem; }
-    .button { display: inline-flex; align-items: center; gap: .9rem; min-height: 2.9rem; padding: .65rem 1.15rem; background: var(--ink); color: white; border: 0; border-radius: .35rem; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
-    .button:hover { background: #28523f; color: white; }
+    :focus-visible { outline: 3px solid #aa482c; outline-offset: 4px; }
+    [id] { scroll-margin-block-start: 1.5rem; }
+    h1, h2, p, figure, blockquote { margin: 0; }
+    h1, h2, .lead, blockquote { font-family: var(--serif); font-weight: 500; text-wrap: balance; }
+    h1 { font-size: clamp(2.6rem, 5.65vw, 4.8rem); line-height: 1.02; letter-spacing: -.04em; }
+    h2 { font-size: clamp(2.1rem, 4vw, 3.65rem); line-height: 1.06; letter-spacing: -.035em; }
+    .hero, .architecture, .setup { display: grid; align-items: center; gap: clamp(2rem, 5vw, 5rem); }
+    .hero { grid-template-columns: 1.09fr 1fr; padding-block: clamp(3rem, 6.5vw, 6.1rem); }
+    .lead { font-size: clamp(1.45rem, 2.45vw, 2rem); line-height: 1.32; max-width: 29ch; margin-block: 1.3rem .85rem; }
+    .body-copy, .case p { color: var(--muted); max-width: 52ch; }
+    .actions, .copy-row { gap: .55rem 1.35rem; flex-wrap: wrap; }
+    .actions { margin-top: 1.65rem; }
+    .actions > a { display: inline-flex; align-items: center; min-height: 44px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: .65rem 1.18rem; background: var(--ink); color: #fff; border: 0; border-radius: .3rem; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+    .button:hover { background: #28523f; color: #fff; }
+    .button:active { background: #102a21; }
     [hidden] { display: none; }
-    .print { margin: 1rem .5rem; transform: rotate(-3deg); filter: drop-shadow(0 6px 5px #16332522); }
-    .stamp { background: #f4e3ba; padding: clamp(1.15rem, 2.3vw, 2.4rem); mask: linear-gradient(#000 0 0) center/calc(100% - 14px) calc(100% - 14px) no-repeat, radial-gradient(circle at 7px 7px, transparent 4px, #000 4.7px) -7px -7px/14px 14px; }
+    .print { margin: .75rem; transform: rotate(-3deg); filter: drop-shadow(0 6px 5px #16332522); }
+    .stamp { background: #f4e3ba; padding: clamp(1.1rem, 2vw, 1.75rem); mask: linear-gradient(#000 0 0) center/calc(100% - 14px) calc(100% - 14px) no-repeat, radial-gradient(circle at 7px 7px, transparent 4px, #000 4.7px) -7px -7px/14px 14px; }
     .plate { display: grid; align-items: center; aspect-ratio: 1.65; background: #ffeac1; border: 3px double #506349; }
     .plate img { width: 100%; height: auto; display: block; }
-    .cases { border-block: 1px solid var(--rule); padding-block: clamp(2rem, 4vw, 3.8rem); display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: clamp(1.75rem, 4vw, 4rem); }
+    .cases { border-block: 1px solid var(--rule); padding-block: clamp(1.8rem, 3.5vw, 3.15rem); display: grid; gap: clamp(1.8rem, 5vw, 5rem); grid-template-columns: 1fr 1.15fr; align-items: center; }
+    .case h2 { font-size: clamp(1.8rem, 3.2vw, 2.8rem); margin-bottom: .85rem; }
     .case { min-width: 0; }
-    .push { padding: clamp(1.4rem, 3.5vw, 3rem); color: var(--paper); background: var(--ink); border-radius: .45rem; }
-    .case.push h2 { color: #efc397; }
-    .case.push p:last-child { color: #e5ecdf; }
-    .push a:hover { color: #efc397; }
-    .case h2 { font-family: inherit; font-size: .96rem; font-weight: 650; letter-spacing: 0; line-height: 1.4; color: var(--red); }
-    .example { font-size: clamp(1.65rem, 2.7vw, 2.55rem); line-height: 1.14; letter-spacing: -.04em; margin: .6rem 0; }
-    .case p:last-child { color: var(--muted); max-width: 42ch; }
-    .setup { grid-template-columns: .85fr 1.15fr; padding-block: clamp(3rem, 6vw, 5rem); }
-    .architecture { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; padding-block: clamp(3rem, 6vw, 5rem); border-bottom: 1px solid var(--rule); }
-    .architecture h2 { margin-bottom: 1rem; }
-    .architecture img { display: block; width: min(100%, 30rem); height: auto; margin: auto; }
-    .setup h2 { max-width: 14ch; margin-bottom: 1rem; }
-    .note { min-width: 0; padding: clamp(1.3rem, 3vw, 2.35rem); background: #e8edde; border-radius: .45rem; }
-    .note blockquote { font: 1.15rem/1.48 var(--serif); overflow-wrap: anywhere; }
-    .copy-row { flex-wrap: wrap; margin-top: 1.25rem; }
-    #status { font-size: .9rem; }
-    .plugin { margin-top: 1rem; font-size: .94rem; }
-    footer { border-top: 1px solid var(--ink); padding-block: 1.25rem 2rem; font-size: .9rem; color: var(--muted); }
+    .case blockquote { font-size: 1.22rem; line-height: 1.35; font-style: italic; margin-top: 1.15rem; }
+    .push { padding: clamp(1.5rem, 3.2vw, 3rem); color: var(--paper); background: var(--ink); border-radius: .3rem; }
+    .push p { color: #e6ecdf; }
+    .push blockquote, .push a:hover { color: #f3cb9c; }
+    .push :focus-visible { outline-color: #f3cb9c; }
+    .architecture, .setup { grid-template-columns: .92fr 1.08fr; padding-block: clamp(2.75rem, 5vw, 4.75rem); }
+    .architecture { border-bottom: 1px solid var(--rule); }
+    .architecture h2, .setup h2 { margin-bottom: 1rem; }
+    .architecture img { display: block; width: min(100%, 24rem); height: auto; margin: auto; }
+    .architecture .body-copy + p { margin-top: .8rem; }
+    .note { min-width: 0; padding: clamp(1.3rem, 3vw, 2.2rem); border-block: 1px solid var(--rule); background: #edf0e3; }
+    .note blockquote { font-size: clamp(1.25rem, 2vw, 1.65rem); line-height: 1.35; }
+    .copy-row { margin-top: 1.1rem; }
+    #status, .plugin, footer { font-size: .92rem; }
+    .plugin { margin-top: 1rem; }
+    #manual { width: 100%; margin-top: .8rem; padding: .65rem; font: inherit; line-height: 1.4; color: var(--ink); background: var(--paper); }
+    footer { border-top: 1px solid var(--ink); padding-block: 1.1rem 2rem; color: var(--muted); }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      .button { transition: background-color .16s ease-out; }
+    }
     @media (max-width: 48rem) {
-      .hero, .setup, .architecture { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-      .print { width: min(90%, 28rem); margin: .25rem auto; }
-      .cases { grid-template-columns: 1fr; gap: 1.65rem; }
       header { min-height: 4rem; }
-      nav { gap: .85rem; }
+      .hero, .architecture, .setup, .cases { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
+      .print { width: min(91%, 25rem); margin-inline: auto; }
+      .architecture img { width: min(100%, 22rem); }
     }
   </style>
 </head>
@@ -78,43 +87,61 @@
     <section class="hero" aria-labelledby="why">
       <div>
         <h1 id="why">Why Middlebird?</h1>
-        <p class="lead">A client asks for a quote. A friend sends an address. A teammate moves a deadline.</p>
-        <p class="body-copy">The quote is in your work Gmail. The address is in WhatsApp. The new deadline is buried in a Slack thread. You remember what someone said long after you forget where they said it.</p>
-        <p class="lead">Middlebird connects your AI agent to your messages, contacts, calendars and to-dos.</p>
-        <div class="actions"><a class="button" href="#setup">Set up with your agent <span aria-hidden="true">↓</span></a><a href="#real-time-push">How real-time push works</a></div>
+        <p class="lead">Your conversations are scattered. Your agent can follow them across accounts.</p>
+        <p class="body-copy">The invite is in Gmail. The address is on WhatsApp. Someone moved the meeting in Slack. Ask your agent when to show up, or have it watch for the next reply.</p>
+        <div class="actions"><a class="button" href="#setup">Set up with your agent</a><a href="#real-time-push">See how inbox push works</a></div>
       </div>
       <figure class="print" aria-hidden="true"><div class="stamp"><div class="plate"><img src="carrier-pigeon.webp" alt="" width="920" height="471"></div></div></figure>
     </section>
     <section class="cases" aria-label="What you can ask your agent">
-      <div class="case"><h2>Plan a follow-up</h2><p class="example">“Find a time to call the client.”</p><p>Your agent can pull up the request, find the client in your contacts and check your calendars for a free slot. Ask it to add a reminder, too.</p></div>
-      <div class="case push" id="real-time-push"><h2>Real-time inbox push</h2><p class="example">“Let me know when they reply.”</p><p>Enable push for the client’s conversation. When Middlebird sees a new reply, it signals your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> so it can give you a heads-up. You can also watch a Gmail label. Adding “Follow up” to an existing email can trigger your dot, too.</p></div>
+      <div class="case">
+        <h2>Plan a follow-up</h2>
+        <p>Your agent can find the request, look up the person in your contacts and check your calendars. Ask it to add a reminder to your to-do list, too.</p>
+        <blockquote>“Find a time to call the client.”</blockquote>
+      </div>
+      <div class="case push" id="real-time-push">
+        <h2>Real-time inbox push</h2>
+        <p>Choose a conversation to follow. When a matching reply arrives, Middlebird signals your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a>. Adding a label to an existing Gmail message can trigger it, too.</p>
+        <blockquote>“Let me know when they reply.”</blockquote>
+      </div>
     </section>
     <section class="architecture" id="how-it-works" aria-labelledby="architecture-title">
-      <div><h2 id="architecture-title">How it works</h2><p class="body-copy">Middlebird runs on your Mac, where it keeps its search index. ChatGPT connects through a private tunnel. You can link several Gmail inboxes and Slack workspaces, along with your Apple and Google accounts. You decide what your agent can read and where it can make changes.</p></div>
+      <div><h2 id="architecture-title">How it works</h2><p class="body-copy">Middlebird runs on your Mac. Connect multiple Gmail accounts and Slack workspaces, plus WhatsApp, Telegram, iMessage, Messenger and LinkedIn. Your calendars, contacts and to-dos can come from Apple or Google.</p><p class="body-copy">Your search index stays on the Mac. ChatGPT connects through a private tunnel, with the read and write access you grant.</p></div>
       <img src="architecture.svg" width="440" height="574" alt="ChatGPT connects through a private tunnel to Middlebird on your Mac. Middlebird connects to messaging accounts, calendars, contacts and to-do lists. Opt-in inbox push sends matching events back to ChatGPT.">
     </section>
     <section class="setup" id="setup" aria-labelledby="setup-title">
       <div><h2 id="setup-title">Ask your agent to set it up.</h2><p class="body-copy">Paste the prompt into your agent’s chat on your Mac. You choose the first account and approve access. Your agent handles installation and checks the connection.</p>
       <p class="plugin">Using ChatGPT? If your workspace supports plugin uploads, <a href="middlebird-setup.zip" download>download the setup plugin</a>, upload it under Plugins, then choose <strong>Setup</strong>.</p></div>
-      <div class="note"><blockquote id="prompt">Use the Middlebird setup skill at https://github.com/jannosiilbek/Middlebird/blob/main/skills/middlebird-setup/SKILL.md to set up Middlebird on my Mac. Ask which account to connect first. Start with read access and check that the connection works.</blockquote>
-      <div class="copy-row"><button id="copy" class="button" type="button" hidden>Copy setup prompt</button><span id="status" role="status"></span></div></div>
+      <div class="note">
+        <blockquote id="prompt">Use the <a href="https://github.com/jannosiilbek/Middlebird/blob/main/skills/middlebird-setup/SKILL.md">Middlebird setup skill</a> to set up Middlebird on my Mac. Ask which account to connect first. Start with read access and check that the connection works.</blockquote>
+        <div class="copy-row"><button id="copy" class="button" type="button" hidden>Copy setup prompt</button><span id="status" role="status"></span></div>
+        <textarea id="manual" aria-label="Setup prompt to copy" rows="5" readonly hidden></textarea>
+        <noscript><p>Include the setup skill’s link when you copy this prompt.</p></noscript>
+      </div>
     </section>
   </main>
   <footer class="wrap">Middlebird runs on your Mac. Keep it awake when you want updates.</footer>
   <script>
     const copy = document.getElementById("copy");
-    if (navigator.clipboard) {
-      copy.hidden = false;
-      copy.addEventListener("click", async () => {
-        const status = document.getElementById("status");
-        try {
-          await navigator.clipboard.writeText(document.getElementById("prompt").textContent);
-          status.textContent = "Copied.";
-        } catch {
-          status.textContent = "Select the prompt above and copy it.";
-        }
-      });
-    }
+    const prompt = document.getElementById("prompt");
+    const manual = document.getElementById("manual");
+    const status = document.getElementById("status");
+    const text = prompt.textContent + "\n\n" + prompt.querySelector("a").href;
+
+    copy.hidden = false;
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        manual.hidden = true;
+        status.textContent = "Prompt copied.";
+      } catch {
+        manual.value = text;
+        manual.hidden = false;
+        manual.focus();
+        manual.select();
+        status.textContent = "Copy the selected prompt.";
+      }
+    });
   </script>
 </body>
 </html>
