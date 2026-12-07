@@ -245,17 +245,18 @@ func caseStart(msgs []agents.Message) int {
 // NewModel returns the model of world w.
 func NewModel(w *World, c clock.Clock) *Model { return &Model{world: w, clock: c} }
 
-// Add scripts answers; later ones are tried first, so a scenario's
+// Add scripts a batch of answers atomically; later ones are tried first, so a scenario's
 // answers override the world's.
 func (m *Model) Add(as ...Answer) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	answers := slices.Clip(m.answers)
 	for _, a := range as {
 		if err := a.check(); err != nil {
 			return err
 		}
 		if a.Extends != "" {
-			base := m.find(a.Extends)
+			base := findAnswer(answers, a.Extends)
 			if base == nil {
 				return fmt.Errorf("answer %q extends %q, which is not scripted (yet)", a.Name, a.Extends)
 			}
@@ -270,17 +271,18 @@ func (m *Model) Add(as ...Answer) error {
 		}
 		label := a.Name
 		if label == "" {
-			label = "#" + strconv.Itoa(len(m.answers)+1)
+			label = "#" + strconv.Itoa(len(answers)+1)
 		}
-		m.answers = append(m.answers, &scripted{Answer: a, label: label})
+		answers = append(answers, &scripted{Answer: a, label: label})
 	}
+	m.answers = answers
 	return nil
 }
 
-func (m *Model) find(name string) *scripted {
-	for i := len(m.answers) - 1; i >= 0; i-- {
-		if m.answers[i].Name == name {
-			return m.answers[i]
+func findAnswer(answers []*scripted, name string) *scripted {
+	for i := len(answers) - 1; i >= 0; i-- {
+		if answers[i].Name == name {
+			return answers[i]
 		}
 	}
 	return nil
