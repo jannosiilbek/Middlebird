@@ -110,11 +110,7 @@ func defaultList(ctx context.Context, s *todo.Store, sources, accountIDs []strin
 		if err != nil {
 			return todo.List{}, err
 		}
-		for _, l := range ls {
-			if l.Default {
-				return l.List, nil
-			}
-		}
+		// Lists returns the default first, then the remaining lists by title.
 		if len(ls) > 0 {
 			return ls[0].List, nil
 		}

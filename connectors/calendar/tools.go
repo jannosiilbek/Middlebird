@@ -233,8 +233,8 @@ type DeleteEventOutput struct {
 
 // Operations implements connector.Connector.
 func (c *Connector) Operations() []api.Operation {
-	read := func(t api.Operation) api.Operation { return t.WithAnyOf(domain.Scopes("read")...) }
-	write := func(t api.Operation) api.Operation { return t.WithAnyOf(domain.Scopes("write")...) }
+	read := domain.WithSourceAccess("read")
+	write := domain.WithSourceAccess("write")
 	local := "Reads Middlebird's local index of the user's calendars, which Middlebird keeps in sync, so it is fast and contacts nobody. "
 	live := "The change is made in the calendar app right away (and syncs to the user's devices); Middlebird's index is updated with the result. "
 	sourceEnum := api.Enum("sources", calendar.SourceOrder...)
@@ -545,7 +545,7 @@ type scope struct {
 func (c *Connector) resolve(ctx context.Context, s *calendar.Store, people *messaging.Store, f Filters, r Range, cals []string, contact string) (scope, error) {
 	var sc scope
 	var err error
-	if sc.q.Sources, sc.q.AccountIDs, err = domain.Filter(ctx, s, f.Sources, f.Accounts); err != nil {
+	if sc.q.Sources, sc.q.AccountIDs, err = domain.ReadFilter(ctx, s, f.Sources, f.Accounts); err != nil {
 		return sc, err
 	}
 	for _, ref := range cals {
@@ -853,15 +853,9 @@ func (c *Connector) createEvent(ctx context.Context, in CreateEventInput) (Event
 	if f.When, err = parseWhen(in.Start, in.End, s.Loc); err != nil {
 		return EventOutput{}, "", err
 	}
-	srcs, err := domain.Allowed(ctx, nil, "write")
+	srcs, accounts, err := domain.CreateFilter(ctx, s, in.Account)
 	if err != nil {
 		return EventOutput{}, "", err
-	}
-	var accounts []string
-	if in.Account != "" {
-		if accounts, err = domain.ResolveAccounts(ctx, s, []string{in.Account}, srcs); err != nil {
-			return EventOutput{}, "", err
-		}
 	}
 	var cal calendar.Calendar
 	if in.Calendar != "" {

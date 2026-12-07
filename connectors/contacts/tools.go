@@ -126,7 +126,7 @@ const local = "Reads Middlebird's local index of contacts apps and messaging net
 
 // Operations implements connector.Connector.
 func (c *Connector) Operations() []api.Operation {
-	read := func(t api.Operation) api.Operation { return t.WithAnyOf(domain.Scopes("read")...) }
+	read := domain.WithSourceAccess("read")
 	sourceEnum := api.Enum("sources", contacts.SourceOrder...)
 	return []api.Operation{
 		read(api.New(api.Spec{
