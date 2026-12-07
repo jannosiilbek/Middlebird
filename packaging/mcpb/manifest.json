@@ -1,0 +1,36 @@
+{
+  "manifest_version": "0.3",
+  "name": "middlebird",
+  "display_name": "Middlebird",
+  "version": "@VERSION@",
+  "description": "Your personal data sources, from messages and email to anything else Middlebird connects, through the local Middlebird gateway.",
+  "long_description": "Forwards MCP over stdio to the `middlebird serve` daemon on this Mac (`middlebird service install`), or to the one at **Middlebird server** when it runs on another Mac. New connectors appear here as Middlebird adds them, with no reinstall. The tools you see are the ones the token's scopes allow; create one with `middlebird token create`.",
+  "author": { "name": "Middlebird contributors" },
+  "repository": { "type": "git", "url": "https://github.com/jannosiilbek/Middlebird" },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/middlebird",
+    "mcp_config": {
+      "command": "${__dirname}/server/middlebird",
+      "args": ["mcp"],
+      "env": { "MIDDLEBIRD_TOKEN": "${user_config.token}", "MIDDLEBIRD_URL": "${user_config.server_url}" }
+    }
+  },
+  "user_config": {
+    "token": {
+      "type": "string",
+      "title": "Middlebird token",
+      "description": "A token from `middlebird token create` (gat_...). Its scopes decide which tools Claude sees.",
+      "sensitive": true,
+      "required": true
+    },
+    "server_url": {
+      "type": "string",
+      "title": "Middlebird server",
+      "description": "MCP endpoint of a Middlebird daemon on another Mac, e.g. https://<host>.<tailnet>.ts.net/mcp. Leave empty for the daemon on this Mac.",
+      "default": "",
+      "required": false
+    }
+  },
+  "compatibility": { "platforms": ["darwin"] }
+}

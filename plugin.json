@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "middlebird-setup",
+  "version": "0.1.0",
+  "description": "Set up a private Middlebird inbox on your Mac and connect it to your agent.",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/middlebird-setup/SKILL.md",
+      "interface": {
+        "displayName": "Middlebird Setup",
+        "shortDescription": "Connect your Mac’s inbox to your agent",
+        "defaultPrompt": [
+          "Set up Middlebird on my Mac and verify it from ChatGPT."
+        ]
+      }
+    }
+  }
+}

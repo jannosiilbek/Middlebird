@@ -1,0 +1,55 @@
+# A small world to look around in: `make sim` runs Middlebird on it, with a
+# conversation on every network and Gmail. Agents are off (the model
+# answers nothing here); scenarios script their own.
+timezone: Europe/Tallinn
+me:
+  name: Mari Maasikas
+  gmail: {work: mari@work.example}
+people:
+  ann: {name: Ann Example, phone: "+12025550160", email: ann@example.example, org: Acme OÜ, contact: [work]}
+  bob: {name: Bob Demo, email: bob@demo.example}
+  news: {name: Acme News, email: news@acme.example, automated: true}
+  kai: {name: Kai Lepik}
+  liis: {name: Liis Sample, phone: "+12025550163"}
+conversations:
+  - with: ann
+    on: whatsapp
+    messages:
+      - {from: me, at: -1d, text: "Did you get the contract?"}
+      - {from: ann, at: -2h, text: "Yes! Can we sign it on Friday?"}
+  - with: bob
+    on: gmail:work
+    subject: Invoice for October
+    messages:
+      - {from: bob, at: -3h, text: "Here is the invoice for October. Due in two weeks."}
+  - with: news
+    on: gmail:work
+    subject: This week at Acme
+    messages:
+      - {from: news, at: -5h, text: "Our news this week.", read: true}
+  - with: kai
+    on: linkedin
+    messages:
+      - {from: kai, at: -2d, text: "Would you speak at our meetup in December?"}
+  - with: liis
+    on: messenger
+    messages:
+      - {from: liis, at: -4h, text: "Dinner on Saturday?", read: true}
+      - {from: me, at: -3h, text: "Yes, at 7!"}
+  - with: liis
+    on: imessage
+    archived: true
+    messages:
+      - {from: liis, at: -6d, text: "Here are the photos."}
+  - group: Book club
+    on: telegram
+    members: [ann, bob]
+    messages:
+      - {from: ann, at: -1d, text: "Next book?"}
+      - {from: bob, at: -20h, text: "Dune!"}
+tasks:
+  - {title: Pay the electricity bill, due: +3d}
+  - {title: Send the signed contract, list: Work}
+events:
+  - {title: Team standup, start: +1h, end: +90m}
+  - {title: Contract signing, start: +2d, with: [ann]}

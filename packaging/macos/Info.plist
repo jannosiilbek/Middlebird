@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Embedded in bin/middlebird (__TEXT,__info_plist) so macOS can ask the user
+     for privacy permissions on Middlebird's behalf and show why. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>dev.middlebird</string>
+	<key>CFBundleName</key>
+	<string>middlebird</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Middlebird lets your AI assistants read, add, change and delete your calendar events through its calendar tools.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Middlebird lets your AI assistants read, add, change and delete your calendar events through its calendar tools.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Middlebird lets your AI assistants read, add, complete and change your reminders through its todo tools.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>Middlebird lets your AI assistants read, add, complete and change your reminders through its todo tools.</string>
+</dict>
+</plist>
