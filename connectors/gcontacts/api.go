@@ -47,25 +47,15 @@ func newPeopleAPI(ctx context.Context, _ google.Account, hc *http.Client, p *con
 }
 
 func (a *peopleAPI) Contacts(ctx context.Context) ([]*people.Person, error) {
-	return google.AllPages(ctx, a.pace, func(token string) (*people.ListConnectionsResponse, error) {
-		c := a.svc.People.Connections.List("people/me").PersonFields(fields).PageSize(pageSize).Context(ctx)
-		if token != "" {
-			c = c.PageToken(token)
-		}
-		return c.Do()
-	}, func(r *people.ListConnectionsResponse) ([]*people.Person, string) {
+	c := a.svc.People.Connections.List("people/me").PersonFields(fields).PageSize(pageSize).Context(ctx)
+	return google.AllPages(ctx, a.pace, c.Do, func(r *people.ListConnectionsResponse) ([]*people.Person, string) {
 		return r.Connections, r.NextPageToken
 	})
 }
 
 func (a *peopleAPI) OtherContacts(ctx context.Context) ([]*people.Person, error) {
-	return google.AllPages(ctx, a.pace, func(token string) (*people.ListOtherContactsResponse, error) {
-		c := a.svc.OtherContacts.List().ReadMask("names,emailAddresses,phoneNumbers,photos").PageSize(pageSize).Context(ctx)
-		if token != "" {
-			c = c.PageToken(token)
-		}
-		return c.Do()
-	}, func(r *people.ListOtherContactsResponse) ([]*people.Person, string) {
+	c := a.svc.OtherContacts.List().ReadMask("names,emailAddresses,phoneNumbers,photos").PageSize(pageSize).Context(ctx)
+	return google.AllPages(ctx, a.pace, c.Do, func(r *people.ListOtherContactsResponse) ([]*people.Person, string) {
 		return r.OtherContacts, r.NextPageToken
 	})
 }

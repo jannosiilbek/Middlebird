@@ -672,77 +672,61 @@ func (s *Store) Updates(ctx context.Context, q UpdatesQuery) ([]Message, string,
 		return nil, "", false, err
 	}
 	limit := sqlindex.ClampLimit(q.Limit, 100, 500)
-	// One read snapshot, so the newest change read at the end is exactly
-	// what the page saw.
+	// The page and its high-water mark must see the same committed changes.
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return nil, "", false, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	maxSeq := func() (int64, error) {
-		var n int64
-		err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(change_seq), 0) FROM messages`).Scan(&n)
-		return n, err
+	var head int64
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(change_seq), 0) FROM messages`).Scan(&head); err != nil {
+		return nil, "", false, err
 	}
-	after := cur.S
+	// ts=0 denotes an unknown original message time.
+	const sentSince = "(m.ts != 0 AND m.ts >= ?)"
+	where, args := q.Conversations.where()
 	if q.Cursor == "" {
 		if q.Since.IsZero() {
-			n, err := maxSeq()
-			if err != nil {
-				return nil, "", false, err
-			}
-			return nil, sqlindex.Cursor{S: n}.Encode(), false, nil
+			return nil, sqlindex.Cursor{S: head}.Encode(), false, nil
 		}
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MIN(change_seq), 1) - 1 FROM messages WHERE ts >= ?`, sqlindex.MS(q.Since)).Scan(&after); err != nil {
-			return nil, "", false, err
+		// Indexed timestamps are whole milliseconds. Round up so an item
+		// strictly before a fractional-millisecond cutoff stays excluded.
+		cur.T = q.Since.Add(time.Millisecond - time.Nanosecond).UnixMilli()
+		cur.H = head
+		// The first call can seek by conversation and send time; its read
+		// snapshot has no changes beyond head.
+		where = append(where, sentSince)
+		args = append(args, cur.T)
+	} else {
+		where = append(where, "m.change_seq > ?")
+		args = append(args, cur.S)
+		if cur.H > 0 {
+			// Later changes include edits to messages older than the cutoff.
+			where = append(where, "(m.change_seq > ? OR "+sentSince+")")
+			args = append(args, cur.H, cur.T)
 		}
-	}
-	netWhere, args := "", []any{after}
-	if w, a := q.Conversations.where(); len(w) > 0 {
-		netWhere = " AND " + strings.Join(w, " AND ")
-		args = append(args, a...)
 	}
 	// #nosec G202 -- only constant SQL fragments are concatenated; all values are bound parameters.
 	rows, err := tx.QueryContext(ctx, `SELECT `+messageColumns+` FROM `+messageFrom+`
 		JOIN conversations c ON c.id = m.conversation_id
-		WHERE m.change_seq > ?`+netWhere+` ORDER BY m.change_seq LIMIT ?`, append(args, limit+1)...)
-	var out []Message
-	read := 0
-	err = sqlindex.Each(rows, err, func(r *sql.Rows) error {
+		WHERE `+strings.Join(where, " AND ")+` ORDER BY m.change_seq LIMIT ?`, append(args, limit+1)...)
+	out, err := sqlindex.Collect(rows, err, func(r sqlindex.Scanner) (Message, error) {
 		m, _, err := scanMessage(r)
-		if err != nil {
-			return err
-		}
-		read++
-		if !q.Since.IsZero() && q.Cursor == "" && m.Timestamp.Before(q.Since) {
-			// Older message edited after Since; not part of the backfill.
-			after = m.ChangeSeq
-			return nil
-		}
-		out = append(out, m)
-		return nil
+		return m, err
 	})
 	if err != nil {
 		return nil, "", false, err
 	}
-	more := len(out) > limit
-	if more {
-		out = out[:limit]
+	if len(out) <= limit {
+		// The scope is drained. Skip unrelated changes up to the snapshot
+		// head, and resume ordinary live updates with a sequence-only cursor.
+		return out, sqlindex.Cursor{S: max(cur.S, head)}.Encode(), false, nil
 	}
-	switch {
-	case read <= limit:
-		// Every change of these networks up to the newest is in out, so the
-		// next call starts after the newest change of any network instead of
-		// scanning the others' again.
-		n, err := maxSeq()
-		if err != nil {
-			return nil, "", false, err
-		}
-		after = max(after, n)
-	case len(out) > 0:
-		after = out[len(out)-1].ChangeSeq
+	next := sqlindex.Cursor{S: out[limit-1].ChangeSeq}
+	if next.S < cur.H {
+		next.H, next.T = cur.H, cur.T
 	}
-	return out, sqlindex.Cursor{S: after}.Encode(), more, nil
+	return out[:limit], next.Encode(), true, nil
 }
 
 // Stats summarises the index for one network.

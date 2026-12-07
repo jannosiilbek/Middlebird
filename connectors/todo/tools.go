@@ -197,8 +197,8 @@ type DeleteTaskOutput struct {
 
 // Operations implements connector.Connector.
 func (c *Connector) Operations() []api.Operation {
-	read := func(t api.Operation) api.Operation { return t.WithAnyOf(domain.Scopes("read")...) }
-	write := func(t api.Operation) api.Operation { return t.WithAnyOf(domain.Scopes("write")...) }
+	read := domain.WithSourceAccess("read")
+	write := domain.WithSourceAccess("write")
 	local := "Reads Middlebird's local index of the user's task apps, which Middlebird keeps in sync, so it is fast and contacts nobody. "
 	live := "The change is made in the task app right away (and syncs to the user's devices); Middlebird's index is updated with the result. "
 	sourceEnum := api.Enum("sources", todo.SourceOrder...)
@@ -402,11 +402,11 @@ func (c *Connector) listTasks(ctx context.Context, in ListTasksInput) (ListTasks
 		return ListTasksOutput{}, "", err
 	}
 	q := todo.TaskQuery{Text: in.Query, ParentID: in.ParentID, FromConversation: in.ConversationID, Status: in.Status, Overdue: in.Overdue, Order: in.Order, Limit: in.Limit, Cursor: in.Cursor}
-	if q.Sources, q.AccountIDs, err = domain.Filter(ctx, s, in.Sources, in.Accounts); err != nil {
+	if q.Sources, q.AccountIDs, err = domain.ReadFilter(ctx, s, in.Sources, in.Accounts); err != nil {
 		return ListTasksOutput{}, "", err
 	}
 	for _, ref := range in.Lists {
-		l, err := resolveList(ctx, s, ref, q.AccountIDs)
+		l, err := resolveList(ctx, s, ref, q.Sources, q.AccountIDs)
 		if err != nil {
 			return ListTasksOutput{}, "", err
 		}
@@ -521,15 +521,9 @@ func (c *Connector) createTask(ctx context.Context, in CreateTaskInput) (TaskOut
 			return TaskOutput{}, "", err
 		}
 	}
-	srcs, err := domain.Allowed(ctx, nil, "write")
+	srcs, accounts, err := domain.CreateFilter(ctx, s, in.Account)
 	if err != nil {
 		return TaskOutput{}, "", err
-	}
-	var accounts []string
-	if in.Account != "" {
-		if accounts, err = domain.ResolveAccounts(ctx, s, []string{in.Account}, srcs); err != nil {
-			return TaskOutput{}, "", err
-		}
 	}
 	var list todo.List
 	switch {
@@ -538,11 +532,11 @@ func (c *Connector) createTask(ctx context.Context, in CreateTaskInput) (TaskOut
 		if err != nil {
 			return TaskOutput{}, "", err
 		}
-		if list, err = s.GetList(ctx, parent.ListID); err != nil {
+		if list, err = resolveList(ctx, s, parent.ListID, srcs, accounts); err != nil {
 			return TaskOutput{}, "", err
 		}
 	case in.List != "":
-		if list, err = resolveList(ctx, s, in.List, accounts); err != nil {
+		if list, err = resolveList(ctx, s, in.List, srcs, accounts); err != nil {
 			return TaskOutput{}, "", err
 		}
 	default:
@@ -608,7 +602,7 @@ func (c *Connector) updateTask(ctx context.Context, in UpdateTaskInput) (TaskOut
 		ch.Priority = &p
 	}
 	if in.List != nil {
-		l, err := resolveList(ctx, s, *in.List, []string{t.AccountID})
+		l, err := resolveList(ctx, s, *in.List, []string{src.Name()}, []string{t.AccountID})
 		if err != nil {
 			return TaskOutput{}, "", err
 		}

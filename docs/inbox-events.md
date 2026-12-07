@@ -1,10 +1,10 @@
 # Inbox events
 
-Middlebird can deliver an incoming message to a ChatGPT Work chat or dot through the existing private MCP connection. The inbound MCP tunnel carries discovery, subscribe, renew, unsubscribe and authorized tool reads. Middlebird separately sends signed HTTPS requests to the verified public callback that the subscriber supplies.
+Middlebird can notify a ChatGPT Work chat or dot when a message arrives or a tracked message gains a tag. Discovery, subscription management and authorized reads use the private MCP tunnel. The daemon delivers each notification over outbound HTTPS to the subscriber’s verified callback.
 
 ## Enablement
 
-Delivery defaults to off. It requires the inbox connector, Middlebird's shared messaging index, a writable secrets store for the encryption key, and outbound HTTPS to the callback. A Middlebird installation using per-connector databases must complete its existing index merge before enabling events. During a separately scheduled rollout, set the top-level `inbox_events: true` in Middlebird's configuration and start the updated daemon. Rescan the plugin. Both `/mcp` and `/mcp/inbox` advertise `inbox.message.created`. The usual hourly inbox reader can keep its own cursor throughout the pilot.
+Delivery defaults to off. It requires the inbox connector, Middlebird's shared messaging index, a writable secrets store for the encryption key, and outbound HTTPS to the callback. A Middlebird installation using per-connector databases must complete its existing index merge before enabling events. Set the top-level `inbox_events: true`, start the daemon with that configuration and rescan the plugin. On `/mcp` and `/mcp/inbox`, `events/list` shows `inbox.message.created` to callers with inbox or network read access. Callers with Gmail or inbox read access also see `inbox.message.tag_added`. An hourly reader can keep its own cursor.
 
 Subscribe with one exact account from `inbox_list_accounts`. The optional `conversation_id` and `sender_id` narrow matching. Scopes are the same as the inbox reader. A network read grant authorizes that network and an inbox read grant authorizes every network. A subscription binds its exact filters, callback, immutable Middlebird credential ID and source account owner. Other clients sharing a bearer credential share its authority. iMessage refers to this Mac's local Messages store. Each callback contains conversation and message IDs. These IDs can contain personal handles. To resolve an event, fetch the conversation with `inbox_get_messages` and match its message ID, paging if needed.
 
@@ -24,7 +24,7 @@ Callbacks have a six-second timeout and four concurrent delivery slots across th
 
 ## Arrival filters and preview
 
-One subscription selects an exact account. All supplied criteria must match. Tag exclusions always win. Accounts reporting `supports_mail_envelope` currently capture these Gmail facts when Middlebird first records a live receipt.
+All supplied criteria must match. Tag exclusions always win. Accounts reporting `supports_mail_envelope` currently capture these Gmail facts when Middlebird first records a live receipt.
 
 | Field | Match |
 | --- | --- |

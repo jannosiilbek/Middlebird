@@ -1,6 +1,6 @@
 # Local MCP clients
 
-Start the [Mac service](../skills/middlebird-setup/SKILL.md#install-the-service) and create a token for the channels the client may read. Supply it locally as `MIDDLEBIRD_TOKEN`.
+Use a running [Mac service](../skills/middlebird-setup/SKILL.md#install-the-service) and a dedicated token for the [sources](accounts.md) this client may read. For terminal clients, supply the token through the local `MIDDLEBIRD_TOKEN` environment variable before launching the client.
 
 ## Codex
 
@@ -14,12 +14,19 @@ bearer_token_env_var = "MIDDLEBIRD_TOKEN"
 
 ## Claude Code
 
-```sh
-claude mcp add --transport http middlebird http://127.0.0.1:7777/mcp \
-  --header "Authorization: Bearer $MIDDLEBIRD_TOKEN"
-```
+Add the entry to the project's `.mcp.json`. Claude Code expands the environment reference at launch. [Claude Code MCP configuration](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcpjson)
 
-This registers the bearer token in the client's configuration. Use a dedicated token you can revoke.
+```json
+{
+  "mcpServers": {
+    "middlebird": {
+      "type": "http",
+      "url": "http://127.0.0.1:7777/mcp",
+      "headers": {"Authorization": "Bearer ${MIDDLEBIRD_TOKEN}"}
+    }
+  }
+}
+```
 
 ## Claude Desktop
 
@@ -29,4 +36,4 @@ From the checkout, run `make mcpb`, then `open bin/middlebird.mcpb`. Enter the t
 
 Set the command to the absolute path from `command -v middlebird`, with one argument, `mcp`. Provide `MIDDLEBIRD_TOKEN` through the client's secret settings. The stdio process forwards calls to the running daemon.
 
-Verify access from a new chat by calling `inbox_list_accounts`. If discovery succeeds but the call is denied, check the token's provider read scope.
+In a new chat, call `inbox_list_accounts` for messaging or mail, or the account-listing tool for your [calendar, contacts or tasks](accounts.md#calendars-contacts-and-tasks). Check the returned connection state.

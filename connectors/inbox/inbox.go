@@ -1,9 +1,6 @@
-// Package inbox is Middlebird's cross-network view of messages. It owns no data
-// source: it reads the shared index that the messaging and email connectors
-// (WhatsApp, Telegram, LinkedIn, iMessage, Messenger, Gmail) write, runs
-// the index's background jobs (person links, the embedding spaces), and
-// answers questions across them, such as everything with one contact (see
-// the contacts connector) on every network, in one call.
+// Package inbox reads the shared index populated by the chat and email
+// connectors and runs its background jobs for contact linking and embedding
+// spaces. Its tools can find a contact's conversations across networks.
 //
 // A token sees inbox tools when it may read at least one network
 // (<network>:read) or holds inbox:read, and results only include the
@@ -78,7 +75,7 @@ func (c *Connector) Manifest() connector.Manifest {
 			"Network notes: everything reads the local index, with coverage varying by network (Slack covers selected conversations from setup onward; WhatsApp as far as the phone answers); " +
 			"Telegram Saved Messages is the conversation with the user's own handle; iMessage cannot send threaded replies or tapbacks; " +
 			"older email beyond the sync window is found with email_search_threads. " +
-			"inbox_update_conversations marks conversations read or unread and archives them (scope inbox:write); reading never marks anything read, and nothing reacts or deletes. inbox_get_attachment downloads a message's photo, voice message, document or email attachment (unavailable on Messenger, LinkedIn and Slack).",
+			"inbox_update_conversations marks conversations read or unread and archives them (scope inbox:write or the network's <network>:write); reading never marks anything read, and nothing reacts or deletes. inbox_get_attachment downloads a message's photo, voice message, document or email attachment (unavailable on Messenger, LinkedIn and Slack).",
 	}
 }
 
@@ -214,8 +211,9 @@ func (c *Connector) Operations() []api.Operation {
 			Description: "Returns messages that arrived, were edited, were deleted or got reactions on any network since the previous call, oldest change first, for agents that follow the user's messages. " +
 				connector.FollowHow + local,
 			Effect: api.Read(false),
-			Input:  api.Schema[GetUpdatesInput](api.Refine(api.Bounds("limit", 1, 500, 100), api.Enum("sources", messaging.NetworkOrder...))),
-			Scope:  ScopeRead,
+			Input: api.Schema[GetUpdatesInput](api.Refine(api.Bounds("limit", 1, 500, 100), api.Enum("sources", messaging.NetworkOrder...),
+				api.Describe("since", "First call only: include messages sent at or after this time. Later changes are returned regardless of the original send time."))),
+			Scope: ScopeRead,
 		}, c.getUpdates).WithAnyOf(read...),
 
 		c.replyOp(),

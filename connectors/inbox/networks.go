@@ -44,7 +44,7 @@ type AccountInfo struct {
 
 // ListAccountsInput is the input of inbox_list_accounts.
 type ListAccountsInput struct {
-	Networks []string `json:"sources,omitempty" jsonschema:"Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read."`
+	Networks []string `json:"sources,omitempty" jsonschema:"Limit to the selected messaging networks. Omit for every network your token may read."`
 }
 
 // ListAccountsOutput is the output of inbox_list_accounts.

@@ -423,10 +423,14 @@ func (s *Store) GetList(ctx context.Context, id string) (List, error) {
 	return scanList(s.db.QueryRowContext(ctx, `SELECT `+listCols+` FROM lists WHERE id = ?`, id))
 }
 
-// FindLists returns the lists whose title equals title (ignoring case) in
-// the given accounts, or in all accounts when none are given.
-func (s *Store) FindLists(ctx context.Context, title string, accountIDs []string) ([]List, error) {
+// FindLists matches titles case-insensitively within allowedSources,
+// further limited to accountIDs when supplied.
+func (s *Store) FindLists(ctx context.Context, title string, allowedSources, accountIDs []string) ([]List, error) {
+	if len(allowedSources) == 0 {
+		return nil, nil
+	}
 	where, args := []string{`lower(title) = lower(?)`}, []any{strings.TrimSpace(title)}
+	sqlindex.SourcePrefix(&where, &args, "account_id", allowedSources)
 	sqlindex.In(&where, &args, "account_id", accountIDs)
 	rows, err := s.db.QueryContext(ctx, `SELECT `+listCols+` FROM lists WHERE `+strings.Join(where, " AND ")+` ORDER BY account_id`, args...) // #nosec G202 -- constant fragments
 	return sqlindex.Collect(rows, err, scanList)

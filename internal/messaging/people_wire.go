@@ -10,7 +10,7 @@ type IdentifierInfo struct {
 // address-book cards, in tool output.
 type HandleInfo struct {
 	ID          string           `json:"id" jsonschema:"Handle ID, as used for sender_id in messages (e.g. whatsapp:12025550153@s.whatsapp.net), or card ID (applecontacts:<account>/<card>, gcontacts:<account>/people/<id>)."`
-	Network     string           `json:"source" jsonschema:"Where it is: a network (whatsapp, telegram, imessage, messenger, linkedin, gmail) or, for a card, a contacts app (applecontacts, gcontacts)."`
+	Network     string           `json:"source" jsonschema:"ID of the messaging network that owns this handle (e.g. slack) or the contacts app that owns this card (e.g. gcontacts)."`
 	Name        string           `json:"name" jsonschema:"Its name there: the network's display name, or the name on the card."`
 	Identifiers []IdentifierInfo `json:"identifiers,omitempty" jsonschema:"Phone numbers, emails and usernames known for it."`
 	Link        string           `json:"link" jsonschema:"How it was linked to the contact: confirmed (by the user), or auto."`

@@ -455,10 +455,14 @@ func (s *Store) GetCalendar(ctx context.Context, id string) (Calendar, error) {
 	return scanCalendar(s.db.QueryRowContext(ctx, `SELECT `+calendarCols+` FROM calendars WHERE id = ?`, id))
 }
 
-// FindCalendars returns the calendars whose title equals title (ignoring
-// case) in the given accounts, or in all accounts when none are given.
-func (s *Store) FindCalendars(ctx context.Context, title string, accountIDs []string) ([]Calendar, error) {
+// FindCalendars matches titles case-insensitively within allowedSources,
+// further limited to accountIDs when supplied.
+func (s *Store) FindCalendars(ctx context.Context, title string, allowedSources, accountIDs []string) ([]Calendar, error) {
+	if len(allowedSources) == 0 {
+		return nil, nil
+	}
 	where, args := []string{`lower(title) = lower(?)`}, []any{strings.TrimSpace(title)}
+	sqlindex.SourcePrefix(&where, &args, "account_id", allowedSources)
 	sqlindex.In(&where, &args, "account_id", accountIDs)
 	return s.calendars(ctx, strings.Join(where, " AND ")+` ORDER BY account_id`, args...)
 }

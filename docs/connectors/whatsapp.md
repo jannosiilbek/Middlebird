@@ -11,14 +11,13 @@
   - Send read receipts only when a chat is marked read with `inbox_update_conversations`, so reading through Middlebird leaves messages unread on the phone.
   - Never send typing indicators.
 
-## Storage (`~/.middlebird/data/connectors/whatsapp/`, dir 0700, files 0600)
+## Storage and unlinking
 
-| File | Contents |
-|---|---|
-| `session.db` | whatsmeow device keys and session (whatsmeow `sqlstore`). |
-| `messages.db` | Middlebird's own message, chat and contact index, with SQLite FTS5 for search. whatsmeow does not keep messages, so Middlebird stores live messages, the history sync WhatsApp sends at link time (typically the last few months), and older messages it then asks the phone for in the background, 50 per chat at a time, while the phone is online. |
+The linked device’s keys and session live in `data/connectors/whatsapp/session.db` under the Middlebird home. The messaging index uses `data/index/index.db` when the shared index is active. Older installations can still have a connector-local `messages.db`. These SQLite files rely on local file permissions and disk encryption for protection at rest.
 
-Both use `modernc.org/sqlite` (pure Go, no cgo). The Keychain is not practical for whatsmeow's session store, which is a SQL database. At-rest protection therefore relies on file permissions plus FileVault. `middlebird whatsapp unlink` logs the device out and deletes both files.
+The index receives live messages and the history WhatsApp supplies at pairing. While the phone is available, the background reader can request older history in batches of 50 per chat.
+
+Stop the daemon before running `middlebird whatsapp unlink`. It attempts to log the device out remotely, removes its local session and clears WhatsApp’s indexed messages. Use `--keep-messages` to retain the local history.
 
 ## Tools
 
@@ -28,13 +27,4 @@ WhatsApp has no tools of its own. Its chats are read, searched and answered thro
 
 `ok` = connected, `degraded` = reconnecting, `down` = never linked or logged out from the phone (the detail says to run `middlebird whatsapp link`).
 
-## CLI
-
-- `middlebird whatsapp link [--phone +12025550123]`
-- `middlebird whatsapp unlink`
-- `middlebird whatsapp status`
-
-## Testing
-
-- **Unit tests:** ingest, the store, reading through the inbox network and sending run against an index filled with synthetic chats. Nothing touches the network.
-- **Live check:** sending is tested only to yourself ("Message yourself" chat).
+Use `middlebird whatsapp status` to inspect the local session.

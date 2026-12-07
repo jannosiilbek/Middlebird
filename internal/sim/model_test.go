@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -71,6 +73,23 @@ func TestModelExtendsAndTemplates(t *testing.T) {
 	}
 	if err := m.Add(Answer{Extends: "nope", Turns: final("x")}); err == nil {
 		t.Error("extending an unknown answer worked")
+	}
+}
+
+func TestModelRejectsWholeBatch(t *testing.T) {
+	m := model(t, Answer{Agent: "assistant", Turns: final("original")})
+	body := `[
+		{"agent":"assistant","turns":[{"final":"replacement"}]},
+		{"extends":"missing","turns":[{"final":"unreachable"}]}
+	]`
+	req := httptest.NewRequest(http.MethodPost, ControlPrefix+"llm", strings.NewReader(body))
+	res := httptest.NewRecorder()
+	(&Sim{Model: m}).Handler(Access{}).ServeHTTP(res, req)
+	if res.Code != http.StatusBadRequest || !strings.Contains(res.Body.String(), "not scripted") {
+		t.Fatalf("rejected batch: got %d %s", res.Code, res.Body)
+	}
+	if got, err := ask(m, "assistant", "{}", nil); err != nil || got != "original" {
+		t.Fatalf("after rejected batch got %q, %v; want original", got, err)
 	}
 }
 

@@ -2,7 +2,7 @@
 // (features/*.feature) run against `middlebird serve --sim`, one fresh process
 // and Middlebird home per scenario, driven only through its public surfaces
 // (the REST API) and the simulation's control API
-// (/sim/v1). See README.md.
+// (/sim/v1).
 package e2e
 
 import (
@@ -293,7 +293,7 @@ func asAPIError(err error) (*apiError, bool) {
 }
 
 // keep lists the files a failed scenario leaves for debugging.
-var keep = []string{"world.yaml", "middlebird.log", "outbox.json", "llm-calls.json", "screen.png"}
+var keep = []string{"world.yaml", "middlebird.log", "outbox.json", "llm-calls.json"}
 
 // snapshot saves the simulation's outbox and model calls next to the log.
 func (g *middlebird) snapshot(ctx context.Context) {

@@ -241,9 +241,15 @@ func (b *Batch) KeepContactAccounts(ctx context.Context, source string, keep []s
 	return nil
 }
 
-// PutContactAccount records an account of a contact source.
-func (b *Batch) PutContactAccount(ctx context.Context, a sources.Account) error {
-	return sqlindex.PutAccount(ctx, b.tx, a)
+// ReplaceContactCards stores the account and its complete card snapshot
+// together. A failed replacement leaves the previous snapshot intact.
+func (s *Store) ReplaceContactCards(ctx context.Context, account sources.Account, cards []ContactCard) error {
+	return s.Batch(ctx, func(b *Batch) error {
+		if err := sqlindex.PutAccount(ctx, b.tx, account); err != nil {
+			return err
+		}
+		return b.SetContactCards(ctx, account.ID, cards)
+	})
 }
 
 // ContactAccounts returns the accounts of the contact sources, by ID.
@@ -708,13 +714,15 @@ func (s *Store) ResolvePerson(ctx context.Context, id string) (string, error) {
 	return resolvePerson(ctx, s.db, id)
 }
 
+// Only confirmed and automatic links establish identity. If both exist, use
+// the confirmed link even when that person's record is missing.
+const preferredPersonLink = `status IN ('confirmed', 'auto') ORDER BY status = 'confirmed' DESC LIMIT 1`
+
 // personOfHandle is the person a handle is linked to, or "" when it is
-// not (a group or channel posting as itself). Every lookup of a handle's
-// person goes through it.
+// not (a group or channel posting as itself).
 func personOfHandle(ctx context.Context, q sqlindex.RowQuerier, handle string) (string, error) {
 	var p string
-	err := q.QueryRowContext(ctx, `SELECT person_id FROM person_links WHERE handle_id = ? AND status IN ('confirmed', 'auto')
-		ORDER BY status = 'confirmed' DESC LIMIT 1`, handle).Scan(&p)
+	err := q.QueryRowContext(ctx, `SELECT person_id FROM person_links WHERE handle_id = ? AND `+preferredPersonLink, handle).Scan(&p)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}

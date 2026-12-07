@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jannosiilbek/Middlebird/internal/sources"
 	"github.com/jannosiilbek/Middlebird/internal/sqlindex"
 )
 
@@ -438,6 +439,29 @@ func TestRelinkWritesOnlyChanges(t *testing.T) {
 
 func setCards(ctx context.Context, s *Store, account string, cards []ContactCard) error {
 	return s.Batch(ctx, func(b *Batch) error { return b.SetContactCards(ctx, account, cards) })
+}
+
+func TestReplaceContactCardsRollsBack(t *testing.T) {
+	ctx := t.Context()
+	s := newStore(t)
+	account := sources.Account{ID: "gcontacts:test", Source: "gcontacts", Alias: "test", Name: "Before"}
+	if err := s.ReplaceContactCards(ctx, account, []ContactCard{{ID: "original", Name: "Original"}}); err != nil {
+		t.Fatal(err)
+	}
+	exec(t, s, `CREATE TRIGGER reject_test_card BEFORE INSERT ON people
+		WHEN NEW.id = 'gcontacts:test/new' BEGIN SELECT RAISE(ABORT, 'card write failed'); END`)
+	account.Name = "After"
+	if err := s.ReplaceContactCards(ctx, account, []ContactCard{{ID: "new", Name: "New"}}); err == nil {
+		t.Fatal("expected card write to fail")
+	}
+	accounts, err := s.ContactAccounts(ctx)
+	if err != nil || len(accounts) != 1 || accounts[0].Name != "Before" {
+		t.Fatalf("accounts after failed replacement: %+v, %v", accounts, err)
+	}
+	ids, err := sqlindex.QueryStrings(ctx, s.db, `SELECT id FROM people WHERE card = 1`)
+	if err != nil || !slices.Equal(ids, []string{CardID(account.ID, "original")}) {
+		t.Fatalf("cards after failed replacement: %v, %v", ids, err)
+	}
 }
 
 func TestCardsAndNameLinks(t *testing.T) {

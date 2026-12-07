@@ -340,10 +340,11 @@ func ClampLimit(n, def, maxN int) int {
 // (O), the last item of a time-ordered listing (T and K), or a change
 // sequence (S). The JSON names are part of every cursor ever handed out.
 type Cursor struct {
-	T int64  `json:"t,omitempty"` // time (ms) of the last item returned
+	T int64  `json:"t,omitempty"` // last item time, or inclusive since cutoff when H is set (Unix ms)
 	K string `json:"k,omitempty"` // tie-breaker key of the last item
 	S int64  `json:"s,omitempty"` // sequence of the last item
 	O int    `json:"o,omitempty"` // offset
+	H int64  `json:"h,omitempty"` // inbox change sequence at the start of a since backfill
 }
 
 // Encode renders the cursor for a caller.
@@ -359,7 +360,7 @@ func DecodeCursor(s string) (Cursor, error) {
 		return c, nil
 	}
 	b, err := base64.RawURLEncoding.DecodeString(s)
-	if err != nil || json.Unmarshal(b, &c) != nil || c.O < 0 || c.S < 0 {
+	if err != nil || json.Unmarshal(b, &c) != nil || c.O < 0 || c.S < 0 || c.H < 0 {
 		return c, ErrBadCursor
 	}
 	return c, nil

@@ -77,13 +77,14 @@ func (d *Domain[S]) ErrNotOpen() error {
 	return api.Unavailable("the %s index is not open; ask the user to check the `middlebird serve` logs", d.noun())
 }
 
-// Scopes returns <source>:<access> for every known source.
-func (d *Domain[S]) Scopes(access string) []string {
-	out := make([]string, len(d.Sources.Order))
-	for i, s := range d.Sources.Order {
-		out[i] = s + ":" + access
+// WithSourceAccess lets an operation accept the corresponding scope of any
+// source. Its handler still limits results or changes with Allowed.
+func (d *Domain[S]) WithSourceAccess(access string) func(api.Operation) api.Operation {
+	scopes := make([]string, len(d.Sources.Order))
+	for i, name := range d.Sources.Order {
+		scopes[i] = name + ":" + access
 	}
-	return out
+	return func(op api.Operation) api.Operation { return op.WithAnyOf(scopes...) }
 }
 
 // Allowed returns the sources of want (all known sources when empty) that
@@ -139,54 +140,55 @@ func (d *Domain[S]) running(name string) (S, error) {
 	return src, nil
 }
 
-// ResolveAccounts turns account aliases, IDs or names into account IDs
-// within sources.
-func (d *Domain[S]) ResolveAccounts(ctx context.Context, l AccountLister, names, sources []string) ([]string, error) {
-	if len(names) == 0 {
-		return nil, nil
+// ReadFilter resolves the sources the caller may read and the matching
+// account IDs within them. An empty account filter means all accounts.
+func (d *Domain[S]) ReadFilter(ctx context.Context, l AccountLister, sources, accounts []string) ([]string, []string, error) {
+	return d.filter(ctx, l, "read", sources, accounts)
+}
+
+// CreateFilter resolves the writable sources and optional destination account
+// for a new item, before the domain chooses its collection.
+func (d *Domain[S]) CreateFilter(ctx context.Context, l AccountLister, account string) ([]string, []string, error) {
+	var accounts []string
+	if account != "" {
+		accounts = []string{account}
+	}
+	return d.filter(ctx, l, "write", nil, accounts)
+}
+
+func (d *Domain[S]) filter(ctx context.Context, l AccountLister, access string, want, names []string) ([]string, []string, error) {
+	srcs, err := d.Allowed(ctx, want, access)
+	if err != nil || len(names) == 0 {
+		return srcs, nil, err
 	}
 	accts, err := l.Accounts(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var out []string
-	for _, n := range names {
-		n = strings.TrimSpace(n)
+	var ids []string
+	for _, name := range names {
+		name = strings.TrimSpace(name)
 		found := false
 		for _, a := range accts {
-			if slices.Contains(sources, a.Source) && (a.ID == n || a.Alias == n || strings.EqualFold(a.Name, n)) {
-				out = append(out, a.ID)
+			if slices.Contains(srcs, a.Source) && (a.ID == name || a.Alias == name || strings.EqualFold(a.Name, name)) {
+				ids = append(ids, a.ID)
 				found = true
 			}
 		}
 		if !found {
-			return nil, api.NotFound("no account %q; %s lists them", n, d.listTool())
+			return nil, nil, api.NotFound("no account %q; %s lists them", name, d.listTool())
 		}
-	}
-	return out, nil
-}
-
-// Filter resolves a caller's sources and accounts filters: the sources it
-// may read, and the account IDs within them (nil for all).
-func (d *Domain[S]) Filter(ctx context.Context, l AccountLister, sources, accounts []string) ([]string, []string, error) {
-	srcs, err := d.Allowed(ctx, sources, "read")
-	if err != nil {
-		return nil, nil, err
-	}
-	ids, err := d.ResolveAccounts(ctx, l, accounts, srcs)
-	if err != nil {
-		return nil, nil, err
 	}
 	return srcs, ids, nil
 }
 
-// UpdatesFilter is Filter for get_updates, which also takes since.
+// UpdatesFilter is ReadFilter for get_updates, which also takes since.
 func (d *Domain[S]) UpdatesFilter(ctx context.Context, l AccountLister, since string, sources, accounts []string) (time.Time, []string, []string, error) {
 	t, err := connector.ParseBound("since", since, connector.UserZone())
 	if err != nil {
 		return t, nil, nil, err
 	}
-	srcs, ids, err := d.Filter(ctx, l, sources, accounts)
+	srcs, ids, err := d.ReadFilter(ctx, l, sources, accounts)
 	return t, srcs, ids, err
 }
 
@@ -314,21 +316,23 @@ func an(noun string) string {
 	return ""
 }
 
-// ResolveCollection finds one collection by ID (through get) or title
-// (through find, within accountIDs when given); id returns a collection's
-// ID.
-func ResolveCollection[S App, C any](ctx context.Context, d *Domain[S], ref string, accountIDs []string,
-	get func(context.Context, string) (C, error), find func(context.Context, string, []string) ([]C, error), id func(C) string,
+// ResolveCollection finds a collection by ID or title within allowedSources
+// and, when provided, accountIDs. An out-of-selection ID is indistinguishable
+// from a missing one.
+func ResolveCollection[S App, C any](ctx context.Context, d *Domain[S], ref string, allowedSources, accountIDs []string,
+	get func(context.Context, string) (C, error), find func(context.Context, string, []string, []string) ([]C, error), id func(C) string,
 ) (C, error) {
 	var zero C
 	if p, err := d.ParseID(ref); err == nil && p.Collection != "" {
-		c, err := get(ctx, ref)
-		if errors.Is(err, d.ErrNotFound) {
-			return c, api.NotFound("no %s %q; %s lists them", d.Collection, ref, d.listTool())
+		if slices.Contains(allowedSources, p.Source) && (len(accountIDs) == 0 || slices.Contains(accountIDs, AccountID(p.Source, p.Alias))) {
+			c, err := get(ctx, ref)
+			if !errors.Is(err, d.ErrNotFound) {
+				return c, err
+			}
 		}
-		return c, err
+		return zero, api.NotFound("no %s %q; %s lists them", d.Collection, ref, d.listTool())
 	}
-	cs, err := find(ctx, ref, accountIDs)
+	cs, err := find(ctx, ref, allowedSources, accountIDs)
 	if err != nil {
 		return zero, err
 	}

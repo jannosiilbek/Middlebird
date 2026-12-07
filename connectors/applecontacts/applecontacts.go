@@ -157,12 +157,7 @@ func (c *Connector) sync(ctx context.Context) error {
 		}
 		a.Name = accountName(f, book)
 		keep = append(keep, a.ID)
-		if err := c.store.Batch(ctx, func(b *messaging.Batch) error {
-			if err := b.PutContactAccount(ctx, a); err != nil {
-				return err
-			}
-			return b.SetContactCards(ctx, a.ID, book.Cards)
-		}); err != nil {
+		if err := c.store.ReplaceContactCards(ctx, a, book.Cards); err != nil {
 			return err
 		}
 		sts = append(sts, sources.AccountStatus{Account: a, State: sources.AccountOK,

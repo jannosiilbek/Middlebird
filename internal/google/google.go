@@ -531,22 +531,23 @@ func Call[T any](ctx context.Context, p *connector.Pacer, units int, f func() (T
 	}
 }
 
-// AllPages reads every page of a list call: page fetches the page for a
-// token ("" for the first) and items picks its items and the next token. Each
-// page goes through Call.
-func AllPages[R, T any](ctx context.Context, p *connector.Pacer, page func(token string) (R, error), items func(R) ([]T, string)) ([]T, error) {
+// AllPages reads a fresh Google SDK list request through its Do method. The
+// caller sets the context and filters once. Each page uses the same quota and
+// retry policy, including retries of a continuation token.
+func AllPages[R, T any](ctx context.Context, p *connector.Pacer, do func(...googleapi.CallOption) (R, error), items func(R) ([]T, string)) ([]T, error) {
 	var out []T
-	token := ""
+	var options []googleapi.CallOption
 	for {
-		r, err := Call(ctx, p, 1, func() (R, error) { return page(token) })
+		r, err := Call(ctx, p, 1, func() (R, error) { return do(options...) })
 		if err != nil {
 			return nil, err
 		}
 		got, next := items(r)
 		out = append(out, got...)
-		if token = next; token == "" {
+		if next == "" {
 			return out, nil
 		}
+		options = []googleapi.CallOption{googleapi.QueryParameter("pageToken", next)}
 	}
 }
 

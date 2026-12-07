@@ -215,11 +215,12 @@ func newIndexSpacesCmds(f *rootFlags) []*cobra.Command {
 				return err
 			}
 			defer func() { _ = s.Close() }()
-			if space == "" {
-				space = sem.Defaults()[0]
+			selected, err := sem.SpaceOrDefault(space)
+			if err != nil {
+				return err
 			}
 			start := time.Now()
-			hits, err := sem.Search(cmd.Context(), space, messaging.SemanticQuery{Text: strings.Join(args, " "), K: limit})
+			hits, err := sem.Search(cmd.Context(), selected, messaging.SemanticQuery{Text: strings.Join(args, " "), K: limit})
 			if err != nil {
 				return err
 			}

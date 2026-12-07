@@ -369,19 +369,24 @@ func (rt *Runtime) Ask(ctx context.Context, req Request) (Outcome, RunRecord, er
 	if err != nil {
 		return Outcome{}, RunRecord{}, err
 	}
-	if chat.ID == "" {
-		if chat, err = rt.Store.StartChat(ctx, req.ChatID, name, req.Subject.Key(), req.Text); err != nil {
-			return Outcome{}, RunRecord{}, err
-		}
-	}
 	ctx, cancel := context.WithTimeout(ctx, MaxRequest)
 	defer cancel()
 	var res Outcome
 	rec, err = rt.execute(ctx, r, rec, func() (Report, error) {
+		if chat.ID == "" {
+			created, err := rt.Store.StartChat(ctx, req.ChatID, name, req.Subject.Key(), req.Text)
+			if err != nil {
+				return Report{}, err
+			}
+			chat = created
+		}
 		var err error
 		res, err = r.Answer(ctx, a, req, chat)
 		return report(req, res), err
 	})
+	if chat.ID == "" {
+		return Outcome{}, RunRecord{}, err
+	}
 	if kept, cerr := rt.Store.Chat(context.WithoutCancel(ctx), chat.ID); cerr == nil {
 		res.Chat = kept
 	}

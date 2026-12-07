@@ -53,26 +53,16 @@ func newCalendarAPI(ctx context.Context, _ google.Account, hc *http.Client, p *c
 }
 
 func (a *calendarAPI) Calendars(ctx context.Context) ([]*gc.CalendarListEntry, error) {
-	return google.AllPages(ctx, a.pace, func(token string) (*gc.CalendarList, error) {
-		c := a.svc.CalendarList.List().MaxResults(250).Context(ctx)
-		if token != "" {
-			c = c.PageToken(token)
-		}
-		return c.Do()
-	}, func(r *gc.CalendarList) ([]*gc.CalendarListEntry, string) { return r.Items, r.NextPageToken })
+	c := a.svc.CalendarList.List().MaxResults(250).Context(ctx)
+	return google.AllPages(ctx, a.pace, c.Do, func(r *gc.CalendarList) ([]*gc.CalendarListEntry, string) { return r.Items, r.NextPageToken })
 }
 
 func (a *calendarAPI) Events(ctx context.Context, calendarID, timeMin, timeMax, updatedMin string) ([]*gc.Event, error) {
-	return google.AllPages(ctx, a.pace, func(token string) (*gc.Events, error) {
-		c := a.svc.Events.List(calendarID).SingleEvents(true).TimeMin(timeMin).TimeMax(timeMax).MaxResults(pageSize).Context(ctx)
-		if updatedMin != "" {
-			c = c.UpdatedMin(updatedMin).ShowDeleted(true)
-		}
-		if token != "" {
-			c = c.PageToken(token)
-		}
-		return c.Do()
-	}, func(r *gc.Events) ([]*gc.Event, string) { return r.Items, r.NextPageToken })
+	c := a.svc.Events.List(calendarID).SingleEvents(true).TimeMin(timeMin).TimeMax(timeMax).MaxResults(pageSize).Context(ctx)
+	if updatedMin != "" {
+		c = c.UpdatedMin(updatedMin).ShowDeleted(true)
+	}
+	return google.AllPages(ctx, a.pace, c.Do, func(r *gc.Events) ([]*gc.Event, string) { return r.Items, r.NextPageToken })
 }
 
 func (a *calendarAPI) Get(ctx context.Context, calendarID, eventID string) (*gc.Event, error) {

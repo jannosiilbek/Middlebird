@@ -19,10 +19,10 @@ func (c *Connector) attachmentOp(read []string) api.Operation {
 		Name:  "inbox_get_attachment",
 		Route: "GET /v1/inbox/messages/{message_id}/attachment",
 		Title: "Download an attachment",
-		Description: "Downloads the file of a message on any network: a chat message's photo, video, voice message or document (its media), or an email's attachment by index. " +
+		Description: "Downloads a chat message's photo, video, voice message or document, or an email attachment by index. " +
 			"It is fetched from the network at once (iMessage reads it from the Mac's disk), up to 50 MB. " +
 			"MCP clients get images and audio as such and other files as an embedded resource; the HTTP API answers with the file itself. " +
-			"Messenger and LinkedIn attachments cannot be downloaded through Middlebird.",
+			"Downloads are unavailable for Messenger, LinkedIn and Slack.",
 		Effect: api.Read(true),
 		Input:  api.Schema[GetAttachmentInput](api.Refine(api.Required("message_id"), api.Bounds("index", 0, 1000, 0))),
 		Scope:  ScopeRead,

@@ -13,3 +13,4 @@
 *.pem
 *.p12
 *.key
+__pycache__/

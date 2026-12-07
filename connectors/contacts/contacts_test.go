@@ -30,14 +30,9 @@ func start(t *testing.T) *Connector {
 		t.Fatal(err)
 	}
 	acct := sources.Account{ID: "gcontacts:work", Source: "gcontacts", Alias: "work", Name: "me@work.example"}
-	if err := s.Batch(ctx, func(b *messaging.Batch) error {
-		if err := b.PutContactAccount(ctx, acct); err != nil {
-			return err
-		}
-		return b.SetContactCards(ctx, acct.ID, []messaging.ContactCard{
-			{ID: "people/c1", Name: "Mari Example", Phones: []string{"+1 202 555 0144"}, Emails: []string{"mari@example.org"}},
-			{ID: "people/c2", Name: "Card Only", Phones: []string{"+1 202 555 0147"}},
-		})
+	if err := s.ReplaceContactCards(ctx, acct, []messaging.ContactCard{
+		{ID: "people/c1", Name: "Mari Example", Phones: []string{"+1 202 555 0144"}, Emails: []string{"mari@example.org"}},
+		{ID: "people/c2", Name: "Card Only", Phones: []string{"+1 202 555 0147"}},
 	}); err != nil {
 		t.Fatal(err)
 	}

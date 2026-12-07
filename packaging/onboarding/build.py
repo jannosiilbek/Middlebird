@@ -30,7 +30,8 @@ def build(output, source_url=None):
     page = (ROOT / "packaging/onboarding/index.html").read_text(encoding="utf-8")
     page = page.replace("{{source_url}}", escape(source_url, quote=True))
     (output / "index.html").write_text(page, encoding="utf-8")
-    for asset in ("carrier-pigeon.webp", "architecture.svg"):
+    for asset in ("carrier-pigeon.webp", "architecture.svg", "favicon.svg", "favicon.ico",
+                  "apple-touch-icon.png", "social-card.png"):
         copyfile(ROOT / "packaging/onboarding" / asset, output / asset)
     (output / ".nojekyll").touch()
 

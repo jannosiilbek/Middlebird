@@ -20,7 +20,7 @@ type ReplyInput struct {
 	Text             string                `json:"text,omitempty" jsonschema:"The reply text. Required unless attachments are given."`
 	ReplyToMessageID string                `json:"reply_to_message_id,omitempty" jsonschema:"ID of the message in that conversation to answer (shown as a quoted reply in chats). Email: default the thread's latest message."`
 	ReplyAll         bool                  `json:"reply_all,omitempty" jsonschema:"Email only: answer everyone on the message, not only its sender. Chat messages always reach the whole conversation."`
-	Attachments      []connector.FileInput `json:"attachments,omitempty" jsonschema:"Local files to send: several with email, one per message in chats (its caption is text)."`
+	Attachments      []connector.FileInput `json:"attachments,omitempty" jsonschema:"Local files to send: several with email or one per chat message, with text as its caption. Slack replies support text only."`
 	IdempotencyKey   string                `json:"idempotency_key,omitempty" jsonschema:"Optional unique key for this reply (e.g. a UUID). Retrying with the same key returns the original message instead of sending again."`
 }
 
@@ -38,7 +38,7 @@ func (c *Connector) replyOp() api.Operation {
 		Description: "Answers a conversation on any network (WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack chats and Gmail threads) as the user, " +
 			"through that network's connector, with its checks: recipients get it immediately and it cannot be unsent through Middlebird, so only send what the user asked for. " +
 			"Take conversation_id from inbox_list_conversations (e.g. status=awaiting_reply) or inbox_search. Email replies are threaded, quoted and signed like email_send_message. " +
-			"Needs inbox:send, or the network's own send scope (e.g. whatsapp:send). Returns the sent message, which is added to the index right away.",
+			"Needs inbox:send or the network's send scope (e.g. whatsapp:send). Slack also requires sending to be enabled for the workspace and the conversation selected at setup. Returns the sent message, which is added to the index right away.",
 		Effect: api.Write(false, false),
 		Input: api.Schema[ReplyInput](func(s *jsonschema.Schema) {
 			api.Required("conversation_id")(s)

@@ -2,12 +2,14 @@ package gateway
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"iter"
 	"net/http"
 	"reflect"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -86,6 +88,7 @@ type mirror struct {
 	server    *mcp.Server
 	tools     map[string]*mcp.Tool
 	resources map[string]*mcp.Resource
+	templates map[string]*mcp.ResourceTemplate
 }
 
 // watch re-syncs every interval until ctx ends. A daemon that is down or
@@ -103,7 +106,7 @@ func (m *mirror) watch(ctx context.Context, every time.Duration) {
 	}
 }
 
-// sync reads both lists and applies only the differences, so the client
+// sync reads the upstream lists and applies only the differences, so the client
 // hears listChanged only when something actually changed.
 func (m *mirror) sync(ctx context.Context) error {
 	tools, err := collect(m.cs.Tools(ctx, nil), func(t *mcp.Tool) string { return t.Name })
@@ -114,18 +117,30 @@ func (m *mirror) sync(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("list resources: %w", err)
 	}
+	templates, err := collect(m.cs.ResourceTemplates(ctx, nil), func(t *mcp.ResourceTemplate) string { return t.URITemplate })
+	if err != nil {
+		// An upstream that only serves static resources can omit this method.
+		var rpcErr *jsonrpc.Error
+		if !errors.As(err, &rpcErr) || rpcErr.Code != jsonrpc.CodeMethodNotFound {
+			return fmt.Errorf("list resource templates: %w", err)
+		}
+	}
 	apply(m.tools, tools, m.server.RemoveTools, func(t *mcp.Tool) {
 		name := t.Name
 		m.server.AddTool(t, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			return m.cs.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: req.Params.Arguments})
 		})
 	})
+	read := func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+		return m.cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: req.Params.URI})
+	}
 	apply(m.resources, resources, m.server.RemoveResources, func(r *mcp.Resource) {
-		m.server.AddResource(r, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
-			return m.cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: req.Params.URI})
-		})
+		m.server.AddResource(r, read)
 	})
-	m.tools, m.resources = tools, resources
+	apply(m.templates, templates, m.server.RemoveResourceTemplates, func(t *mcp.ResourceTemplate) {
+		m.server.AddResourceTemplate(t, read)
+	})
+	m.tools, m.resources, m.templates = tools, resources, templates
 	return nil
 }
 

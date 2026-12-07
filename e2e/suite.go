@@ -72,7 +72,9 @@ func (s *suite) initScenario(sc *godog.ScenarioContext) {
 			if err == nil {
 				err = st.strict(ctx)
 			}
-			st.g.snapshot(ctx)
+			if err != nil {
+				st.g.snapshot(ctx)
+			}
 			st.g.stop()
 		}
 		cleanup(st.dir, err != nil)

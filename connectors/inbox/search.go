@@ -74,7 +74,7 @@ type SearchOutput struct {
 type FindSimilarInput struct {
 	MessageID      string   `json:"message_id" jsonschema:"A message ID from any search or listing."`
 	Space          string   `json:"space,omitempty" jsonschema:"Embedding space to compare in. Omit for the first default space."`
-	Networks       []string `json:"sources,omitempty" jsonschema:"Only these sources: whatsapp, telegram, imessage, messenger, linkedin, slack or gmail. Omit for every one your token may read."`
+	Networks       []string `json:"sources,omitempty" jsonschema:"Limit to the selected messaging networks. Omit for every network your token may read."`
 	OtherChatsOnly bool     `json:"other_chats_only,omitempty" jsonschema:"Leave out the message's own conversation, to find the same topic elsewhere."`
 	Limit          int      `json:"limit,omitempty" jsonschema:"Maximum results, 1 to 50. Default 10."`
 }
@@ -419,9 +419,9 @@ func (c *Connector) findSimilar(ctx context.Context, in FindSimilarInput) (FindS
 	if err != nil || !slices.Contains(nets, messaging.NetworkOf(m.ConversationID)) {
 		return FindSimilarOutput{}, "", api.NotFound("message %q not found", in.MessageID)
 	}
-	space := in.Space
-	if space == "" {
-		space = sem.Defaults()[0]
+	space, err := sem.SpaceOrDefault(in.Space)
+	if err != nil {
+		return FindSimilarOutput{}, "", err
 	}
 	vec, self, ok := sem.ItemVector(space, m.ID, m.ConversationID, m.Timestamp.UnixMilli())
 	if !ok {
