@@ -1,6 +1,6 @@
 ---
 name: middlebird-setup
-description: Install Middlebird as a macOS login service, connect a communication account, and verify read access from ChatGPT or a local MCP client.
+description: Install Middlebird as a macOS login service, connect an account, and verify read access from ChatGPT or a local MCP client.
 ---
 
 # Set up Middlebird
@@ -11,7 +11,7 @@ Identify the Mac, the first account to connect and the agent that will use it. R
 
 Check `command -v middlebird`, `middlebird service status` if installed, and whether `~/.middlebird` or `~/.gatey` already exists. Reuse an existing installation. A Gatey migration needs a backup, its signing identity and access to Keychain secrets. Keep the existing service running until a migration and rollback have been verified.
 
-For a fresh install, check `xcode-select -p` and the Go version in the [public repository](https://github.com/jannosiilbek/Middlebird). Install missing prerequisites before building. Keep the checkout in a permanent directory because the installed command links to it:
+For a fresh install, check `xcode-select -p` and compare `go version` to [go.mod](https://github.com/jannosiilbek/Middlebird/blob/main/go.mod). Install missing prerequisites before building. Keep the checkout in a permanent directory because the installed command links to it:
 
 ```sh
 git clone https://github.com/jannosiilbek/Middlebird.git
@@ -26,28 +26,23 @@ Ask the user to save the signing keychain password in their password manager. Go
 
 ## Connect one account
 
-Follow [the channel guide](https://github.com/jannosiilbek/Middlebird/blob/main/docs/accounts.md). Pair WhatsApp before starting the daemon. Have the user open Linked devices on their phone and scan the pairing code. For iMessage, grant Full Disk Access to the signed binary. For Gmail, the user supplies a desktop OAuth client and authorizes each mailbox. Slack needs its app setup, workspace authorization and selected conversation IDs.
-
-Create a separate token for the client. For example, WhatsApp read access uses:
+Use the [account guide](https://github.com/jannosiilbek/Middlebird/blob/main/docs/accounts.md) for the chosen source's login, macOS permissions and read scope. Pair WhatsApp before starting the daemon. Create a dedicated client token with the selected scope, for example:
 
 ```sh
 middlebird token create --name my-agent --scopes whatsapp:read
 ```
 
-The token is displayed once. Store it locally. Offer write scopes only when the user asks to send.
+Have the user run that command in their own terminal and save its one-time output in their local secret store. Add write access only for an action the user requests.
 
 ```sh
 middlebird service install
 middlebird service status
-curl -fsS http://127.0.0.1:7777/healthz
 ```
 
 Keep the default loopback listener. The LaunchAgent runs in the user's login session. Remote access needs the Mac awake and connected.
 
 ## Connect the agent
 
-For ChatGPT, follow [Connect ChatGPT](https://github.com/jannosiilbek/Middlebird/blob/main/skills/middlebird-setup/references/chatgpt.md), also bundled as `references/chatgpt.md` in the plugin. For Codex, Claude or a stdio client, use [local MCP configuration](https://github.com/jannosiilbek/Middlebird/blob/main/docs/clients.md). In a fresh chat, call `inbox_list_accounts` and return only the provider and connection state. This verifies the actual client, token and account without reading a message.
+For ChatGPT, follow the bundled [private tunnel guide](references/chatgpt.md). For Codex, Claude or another local client, use [local MCP configuration](https://github.com/jannosiilbek/Middlebird/blob/main/docs/clients.md).
 
-## Optional local models
-
-For similarity search, check `middlebird index spaces` and `ollama list`. Install [Ollama for macOS](https://docs.ollama.com/macos) if needed and enable it at login. Pull the missing models for the configured spaces. The defaults are `snowflake-arctic-embed2` and `bge-m3`. Verify with a paraphrased search for a harmless item once it is indexed.
+In a fresh chat, call the account-listing tool for the chosen source. For messaging or mail, use `inbox_list_accounts`. For calendars, contacts or tasks, use `calendar_list_accounts`, `contacts_list_accounts` or `todo_list_accounts`. Report the source and connection state only. For optional local models, follow [Similarity search](https://github.com/jannosiilbek/Middlebird/blob/main/docs/accounts.md#similarity-search).

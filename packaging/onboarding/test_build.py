@@ -1,6 +1,7 @@
 """Verify what may be published from the application checkout."""
 import json
-from pathlib import Path
+import re
+from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
@@ -26,7 +27,14 @@ class OnboardingTest(unittest.TestCase):
                 ])
                 manifest = json.loads(plugin.read("plugin.json"))
                 skill = manifest["extensions"]["com.openai"]["onboardingSkill"]
-                self.assertIn(b"name: middlebird-setup", plugin.read(skill.removeprefix("./")))
+                skill = PurePosixPath(skill)
+                instructions = plugin.read(str(skill)).decode()
+                self.assertIn("name: middlebird-setup", instructions)
+                # A downloaded plugin must be able to open the setup guides it links locally.
+                references = re.findall(r"\]\((references/[^)#]+)", instructions)
+                self.assertIn("references/chatgpt.md", references)
+                for reference in references:
+                    self.assertIn(str(skill.parent / reference), plugin.namelist())
 
     def test_refuses_unsafe_source_or_existing_output(self):
         with TemporaryDirectory() as temp:
