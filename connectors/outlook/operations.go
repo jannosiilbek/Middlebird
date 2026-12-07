@@ -29,9 +29,9 @@ func (*Connector) MailNetwork() string { return ID }
 
 // MailWritesReady reports whether the running connector has a mailbox with
 // a configured Graph client and an explicit write or send grant.
-func (c *Connector) MailWritesReady() bool {
+func (c *Connector) MailWritesReady(access string) bool {
 	for _, box := range c.boxes {
-		if box.client != nil && (box.account.Write || box.account.Send) {
+		if box.client != nil && ((access == "write" && box.account.Write) || (access == "send" && box.account.Send)) {
 			return true
 		}
 	}

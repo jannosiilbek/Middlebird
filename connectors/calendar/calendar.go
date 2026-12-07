@@ -63,15 +63,6 @@ func (c *Connector) Manifest() connector.Manifest {
 		Description: "Events in Apple Calendar and Google Calendar as one calendar: the agenda, search, meetings with a contact, free time, " +
 			"and create, change, answer or delete events. Start with calendar_list_accounts for the calendars and the user's time zone.",
 		Capabilities: []string{"tools", "write"},
-		Instructions: "Call calendar_list_accounts first to see the calendar apps, accounts and calendars and whether each is connected. " +
-			"calendar_list_events lists events in a time range (by default what is coming up from now), soonest first; filter by source, account, calendar or contact " +
-			"(a name, phone or email: meetings they are invited to or organise), or search title, description, location and attendees with query. " +
-			"calendar_find_free_time returns open slots of a given length across the user's calendars. " +
-			"calendar_create_event without calendar puts the event in the user's default calendar (Apple Calendar's default when it is connected); " +
-			"change an event with calendar_update_event (also to accept or decline an invitation) and delete it with calendar_delete_event; " +
-			"for a recurring event say whether the change is for this occurrence or the whole series. Changes go straight to the calendar app and sync to the user's devices. " +
-			"Times are RFC 3339 with the user's UTC offset; give times as 2026-10-31T09:00 (the user's time zone) or RFC 3339, and dates as YYYY-MM-DD for all-day events. " +
-			"Middlebird indexes two years back and two years ahead. To follow changes, call calendar_get_updates once without a cursor and then with the returned cursor.",
 	}
 }
 

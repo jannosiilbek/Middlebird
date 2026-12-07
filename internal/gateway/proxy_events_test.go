@@ -73,13 +73,13 @@ func testStdioEventBridge(t *testing.T, initiallyEnabled bool, name string) {
 		delete(rpc.Params, "_meta")
 		switch rpc.Method {
 		case "initialize":
-			reply["result"] = map[string]any{"protocolVersion": "2025-11-25", "serverInfo": map[string]string{"name": "fixture", "version": "1"}, "capabilities": caps}
+			reply["result"] = map[string]any{"instructions": "legacy fixture guidance", "protocolVersion": "2025-11-25", "serverInfo": map[string]string{"name": "fixture", "version": "1"}, "capabilities": caps}
 		case "server/discover":
 			if rejectDiscovery.Load() {
 				reply["error"] = failure
 				break
 			}
-			reply["result"] = map[string]any{"resultType": "complete", "supportedVersions": []string{"2026-07-28"}, "capabilities": caps, "_meta": map[string]any{"io.modelcontextprotocol/serverInfo": map[string]string{"name": "fixture", "version": "1"}}}
+			reply["result"] = map[string]any{"instructions": fmt.Sprintf("current fixture guidance %t", enabled.Load()), "resultType": "complete", "supportedVersions": []string{"2026-07-28"}, "capabilities": caps, "_meta": map[string]any{"io.modelcontextprotocol/serverInfo": map[string]string{"name": "fixture", "version": "1"}}}
 		case "tools/list":
 			reply["result"] = map[string]any{"tools": []any{}}
 		case "resources/list":
@@ -187,6 +187,9 @@ func testStdioEventBridge(t *testing.T, initiallyEnabled bool, name string) {
 	}
 	init := call("initialize", legacy)
 	checkCaps(init, initiallyEnabled)
+	if init.Result["instructions"] != "legacy fixture guidance" {
+		t.Fatal("missing upstream initialize instructions")
+	}
 	if init.Result["protocolVersion"] != "2025-11-25" || init.Result["resultType"] != nil {
 		t.Fatal("legacy negotiation changed")
 	}
@@ -195,6 +198,9 @@ func testStdioEventBridge(t *testing.T, initiallyEnabled bool, name string) {
 	}
 	discover := call("server/discover", modern)
 	checkCaps(discover, initiallyEnabled)
+	if discover.Result["instructions"] != fmt.Sprintf("current fixture guidance %t", initiallyEnabled) {
+		t.Fatal("stale discovery instructions")
+	}
 	if discover.Result["resultType"] != "complete" || discover.Result["supportedVersions"] == nil {
 		t.Fatal("modern negotiation changed")
 	}
@@ -220,7 +226,11 @@ func testStdioEventBridge(t *testing.T, initiallyEnabled bool, name string) {
 		t.Fatalf("upstream error: %+v", got)
 	}
 	enabled.Store(false)
-	checkCaps(call("server/discover", modern), false)
+	refreshed := call("server/discover", modern)
+	checkCaps(refreshed, false)
+	if refreshed.Result["instructions"] != "current fixture guidance false" {
+		t.Fatal("rediscovery did not refresh guidance")
+	}
 	if got := call("events/list", map[string]any{}); got.Error["code"] != float64(-32601) {
 		t.Fatalf("disabled list: %+v", got)
 	}

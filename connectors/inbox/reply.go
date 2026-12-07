@@ -48,6 +48,12 @@ func (c *Connector) replyOp() api.Operation {
 			}
 		}),
 		Scope: ScopeSend,
+		MCPAvailable: func(ctx context.Context, who api.Caller) bool {
+			return anyLiveNetwork(who, "send", func(n messaging.Network) bool {
+				p, ok := n.(interface{ ReplyReady(context.Context) bool })
+				return ok && p.ReplyReady(ctx)
+			})
+		},
 	}, c.reply).WithAnyOf(messaging.NetworkScopes("send")...)
 }
 

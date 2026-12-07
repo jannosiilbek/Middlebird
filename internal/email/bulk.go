@@ -65,7 +65,7 @@ type applyResult struct {
 
 func (c *ToolsConfig) mailboxOperations(w *WriteConfig) []api.Operation {
 	return []api.Operation{
-		api.New(api.Spec{Name: c.name("list_drafts"), Route: c.route("GET", "/drafts"), Title: "List existing email drafts", Description: "List one page of draft message IDs in a specific mailbox. Read individual drafts by message ID.", Scope: ScopeRead, Effect: api.Read(true)}, c.listDrafts),
+		api.New(api.Spec{Name: c.name("list_drafts"), Route: c.route("GET", "/drafts"), Title: "List " + c.Title + " drafts", Description: "List one page of draft message IDs in a specific mailbox. Read individual drafts by message ID.", Scope: ScopeRead, Effect: api.Read(true)}, c.listDrafts),
 		api.New(api.Spec{Name: c.name("preview_label_by_query"), Route: c.route("GET", "/labels/preview"), Title: "Preview adding a label to matching messages", Description: "Show exact message IDs for a native mailbox query. A complete nonempty selection of up to 100 messages receives a ten-minute plan. Review the result with the user before applying.", Scope: ScopeRead, Effect: api.Read(true)}, func(ctx context.Context, in labelPreviewInput) (labelPreview, string, error) {
 			return c.previewLabel(ctx, w, in)
 		}),

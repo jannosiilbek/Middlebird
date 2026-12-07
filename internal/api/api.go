@@ -74,6 +74,9 @@ type Spec struct {
 	// Input and Output override the schemas inferred from the handler's
 	// types; build them with Schema to add enums, bounds and defaults.
 	Input, Output *jsonschema.Schema
+	// MCPAvailable optionally narrows discovery using local provider state after scope
+	// checks. Handlers retain their own authorization and target validation.
+	MCPAvailable func(context.Context, Caller) bool
 }
 
 // Handler implements an operation. text is an optional plain-text

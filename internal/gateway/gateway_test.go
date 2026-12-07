@@ -501,6 +501,10 @@ func TestTemplateScopes(t *testing.T) {
 }
 
 func TestSendNeedsSendScope(t *testing.T) {
+	n := &scopedChat{}
+	n.online.Store(true)
+	messaging.Networks.Register(n)
+	t.Cleanup(func() { messaging.Networks.Unregister(n) })
 	url, tokens, _ := startDaemon(t)
 	ctx := context.Background()
 	readOnly, _, _ := tokens.Create("reader", []string{"whatsapp:read", "telegram:read"})
@@ -522,7 +526,7 @@ func TestSendNeedsSendScope(t *testing.T) {
 		t.Errorf("send without scope = %+v", res.Content)
 	}
 
-	sender, _, _ := tokens.Create("sender", []string{"telegram:send"})
+	sender, _, _ := tokens.Create("sender", []string{"whatsapp:send"})
 	cs2, err := connectHTTP(t, url+"/mcp", sender)
 	if err != nil {
 		t.Fatal(err)

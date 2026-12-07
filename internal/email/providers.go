@@ -12,7 +12,7 @@ import (
 // changes read state on indexed mail through the shared email operations.
 type MailWriter interface {
 	MailNetwork() string
-	MailWritesReady() bool
+	MailWritesReady(access string) bool
 	SubmitMail(context.Context, SendMessageInput) (duplicate bool, err error)
 	SetMailRead(context.Context, []string, bool) (UpdateMessagesOutput, string, error)
 }

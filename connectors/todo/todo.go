@@ -53,14 +53,6 @@ func (c *Connector) Manifest() connector.Manifest {
 		Description: "Tasks in Apple Reminders and Google Tasks as one list: what is due or overdue, search, and create, update, complete or delete tasks. " +
 			"Start with todo_list_accounts for the lists.",
 		Capabilities: []string{"tools", "write"},
-		Instructions: "Call todo_list_accounts first to see the task apps, accounts and lists (with open and overdue counts) and whether each is connected. " +
-			"todo_list_tasks lists open tasks soonest due first; filter by source, account, list, due window or overdue, or search title and notes with query. " +
-			"todo_create_task without list puts the task in the user's default list (Apple Reminders' default list when it is connected); " +
-			"name a list by title or ID to put it elsewhere. Change a task with todo_update_task, tick it off (or reopen it) with todo_complete_task, " +
-			"and delete it with todo_delete_task; changes go straight to the task app and sync to the user's devices. " +
-			"Task IDs look like reminders:icloud/<id> or gtasks:work/<id> and survive moving a task to another list. " +
-			"Due dates are YYYY-MM-DD, or a date and time where the source supports times (see capabilities); dates are in the user's time zone, other times RFC 3339. " +
-			"To follow changes, call todo_get_updates once without a cursor and then with the returned cursor.",
 	}
 }
 

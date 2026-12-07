@@ -80,9 +80,18 @@ func ConnectorOperations(c *ToolsConfig, wc *WriteConfig, writers ...MailWriter)
 		ts = append(ts, c.mailboxOperations(wc)...)
 	}
 	for i, t := range ts {
-		_, access, _ := strings.Cut(t.Scope, ":")
+		domainScope := t.Scope
+		_, access, _ := strings.Cut(domainScope, ":")
 		t = t.WithAnyOf(c.Network + ":" + access)
 		if t.Name == c.name("send_message") || t.Name == c.name("update_messages") {
+			t.MCPAvailable = func(ctx context.Context, who api.Caller) bool {
+				for _, w := range writers {
+					if who.Allows(w.MailNetwork()+":"+access) && w.MailWritesReady(access) {
+						return true
+					}
+				}
+				return (who.Allows(domainScope) || who.Allows(c.Network+":"+access)) && c.hasConnectedMailbox(ctx)
+			}
 			for _, writer := range writers {
 				t = t.WithAnyOf(writer.MailNetwork() + ":" + access)
 			}
@@ -272,7 +281,7 @@ func WriteOperations(c *ToolsConfig, wc *WriteConfig, writers ...MailWriter) []a
 		api.New(api.Spec{
 			Name:  c.name("create_draft"),
 			Route: c.route("POST", "/drafts"),
-			Title: "Create email draft",
+			Title: "Create a " + c.Title + " draft",
 			Description: fmt.Sprintf("Saves an email as a draft in the user's %s account without sending it; the user can review and send it from their mail app, or you can with %s. ", c.Title, c.name("send_draft")) +
 				compose + "A draft can also be a reply (reply_to_message_id, optionally reply_all; the original is quoted unless quote=false). Recipients are optional for drafts. Pass an idempotency_key to make retries safe. " + live + idHelp,
 			Effect: api.Write(false, false),
@@ -285,7 +294,7 @@ func WriteOperations(c *ToolsConfig, wc *WriteConfig, writers ...MailWriter) []a
 		api.New(api.Spec{
 			Name:  c.name("update_draft"),
 			Route: c.route("PATCH", "/drafts/{message_id}"),
-			Title: "Update email draft",
+			Title: "Update a " + c.Title + " draft",
 			Description: "Changes a draft's recipients, subject, text or attachments. Only the fields given change; text replaces the whole body. " +
 				"The draft keeps its thread but gets a new message ID, which is returned. " + live + idHelp,
 			Effect: api.Write(true, true),
@@ -303,7 +312,7 @@ func WriteOperations(c *ToolsConfig, wc *WriteConfig, writers ...MailWriter) []a
 		api.New(api.Spec{
 			Name:  c.name("delete_draft"),
 			Route: c.route("DELETE", "/drafts/{message_id}"),
-			Title: "Delete email draft",
+			Title: "Delete a " + c.Title + " draft",
 			Description: "Deletes a draft for good (drafts do not go to the trash). Only delete when the user asked for it. Returns the draft as it was. " +
 				"Sent mail and other messages are not drafts; move those to the trash with " + c.name("update_messages") + ". " + idHelp,
 			Effect: api.Write(true, true),
@@ -316,7 +325,7 @@ func WriteOperations(c *ToolsConfig, wc *WriteConfig, writers ...MailWriter) []a
 		api.New(api.Spec{
 			Name:  c.name("send_draft"),
 			Route: c.route("POST", "/drafts/{message_id}/send"),
-			Title: "Send email draft",
+			Title: "Send a " + c.Title + " draft",
 			Description: "Sends a draft as it is, as a real email from the user's account. Recipients get it immediately and it cannot be unsent through Middlebird, " +
 				"so only send a draft the user approved. Returns the sent message, which is also added to the local index right away. " + idHelp,
 			Effect: api.Write(false, false),

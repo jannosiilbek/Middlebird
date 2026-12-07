@@ -209,7 +209,7 @@ func Operations(c *ToolsConfig) []api.Operation {
 		api.New(api.Spec{
 			Name:  c.name("search_threads"),
 			Route: c.route("GET", "/threads"),
-			Title: "Search the whole mailbox",
+			Title: "Search Gmail with a native mailbox query",
 			Description: fmt.Sprintf("Searches the user's whole %[1]s mailbox with %[1]s's own search, beyond the sync window that Middlebird indexes: ", c.Title) + c.ServerQueryHelp + " " +
 				"For mail inside the window use inbox_search (words and meaning, with chats) or inbox_list_conversations (labels, unread, awaiting reply), which are faster. " +
 				"in_index tells whether a thread is also indexed; inbox_get_messages reads either kind. Results are paged with cursor. " + idHelp,
@@ -221,7 +221,7 @@ func Operations(c *ToolsConfig) []api.Operation {
 		api.New(api.Spec{
 			Name:  c.name("get_message"),
 			Route: c.route("GET", "/messages/{message_id}"),
-			Title: "Get email message",
+			Title: "Read a Gmail message, HTML or raw source",
 			Description: fmt.Sprintf("Returns one %s message with all headers (including Message-ID and In-Reply-To) and its plain-text body from the local index, quoted history trimmed unless keep_quoted. ", c.Title) +
 				"Use it to read one long message in full; read a whole thread with inbox_get_messages. " +
 				"include_html and include_raw fetch the HTML body or the raw RFC 822 source live from " + c.Title + " (read-only, never stored by Middlebird); " +

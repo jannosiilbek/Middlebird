@@ -46,6 +46,87 @@ func (conversationNetwork) Messages(_ context.Context, req messaging.MessagesReq
 	return messaging.MessagesResult{Conversation: messaging.ConversationInfo{ID: req.ConversationID}}, nil
 }
 
+type scopedChat struct {
+	conversationNetwork
+	online atomic.Bool
+}
+
+func (n *scopedChat) ReplyReady(context.Context) bool               { return n.online.Load() }
+func (n *scopedChat) AttachmentDownloadsReady(context.Context) bool { return n.online.Load() }
+
+func TestScopedMCPGuidance(t *testing.T) {
+	url, tokens, _ := startDaemon(t)
+	n := &scopedChat{}
+	n.online.Store(true)
+	messaging.Networks.Register(n)
+	t.Cleanup(func() { messaging.Networks.Unregister(n) })
+	for _, tc := range []struct {
+		key, endpoint string
+		scopes        []string
+		want, absent  []string
+	}{
+		{"read", "/mcp", []string{"whatsapp:read"}, []string{"inbox_get_messages", "inbox_search", "inbox_get_attachment"}, []string{"contacts_list_contacts", "inbox_reply", "email_send_message"}},
+		{"restricted", "/mcp/inbox", []string{"whatsapp:read", "contacts:read"}, []string{"inbox_get_messages", "inbox_get_attachment"}, []string{"contacts_list_contacts", "inbox_reply"}},
+		{"send", "/mcp", []string{"whatsapp:send"}, []string{"inbox_reply"}, []string{"inbox_get_messages", "inbox_get_attachment", "email_send_message"}},
+		{"outlook", "/mcp", []string{"outlook:read"}, []string{"inbox_search"}, []string{"inbox_get_attachment", "email_search_threads", "inbox_reply"}},
+		{"mixed", "/mcp", []string{"outlook:read", "whatsapp:read", "whatsapp:send"}, []string{"inbox_get_attachment", "inbox_reply"}, nil},
+		{"offline", "/mcp", []string{"inbox:read", "inbox:send"}, []string{"inbox_get_messages"}, []string{"inbox_reply", "inbox_get_attachment"}},
+	} {
+		t.Run(tc.key, func(t *testing.T) {
+			n.online.Store(tc.key != "offline")
+			token, _, err := tokens.Create(tc.key, tc.scopes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			upstream, err := connectHTTP(t, url+tc.endpoint, token)
+			if err != nil {
+				t.Fatal(err)
+			}
+			client := mcp.NewClient(&mcp.Implementation{Name: "fixture", Version: "1"}, nil)
+			stdio, err := client.Connect(ctx, &mcp.CommandTransport{Command: stdioProxyCommand(ctx, url+tc.endpoint, token)}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = stdio.Close() }()
+			for _, s := range []*mcp.ClientSession{upstream, stdio} {
+				guide := s.InitializeResult().Instructions
+				tools, err := s.ListTools(ctx, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				present := map[string]bool{}
+				for _, tool := range tools.Tools {
+					present[tool.Name] = true
+				}
+				for _, name := range tc.want {
+					if !present[name] {
+						t.Errorf("missing tool %s", name)
+					}
+				}
+				for _, name := range tc.absent {
+					if present[name] || strings.Contains(guide, name) {
+						t.Errorf("unexpected %s in catalog or guidance: %s", name, guide)
+					}
+				}
+				for _, line := range strings.Split(guide, "\n- ")[1:] {
+					name, _, _ := strings.Cut(line, ":")
+					if !present[name] {
+						t.Errorf("unavailable recommendation %s", name)
+					}
+				}
+				if present["inbox_get_messages"] && !strings.Contains(guide, "by name, email or handle") {
+					t.Errorf("missing direct person lookup: %s", guide)
+				}
+				if present["inbox_reply"] && !strings.Contains(guide, "inbox_reply") {
+					t.Error("missing reply guidance")
+				}
+			}
+		})
+	}
+}
+
 func TestStdioResourceTemplates(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()

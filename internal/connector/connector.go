@@ -27,14 +27,10 @@ type Manifest struct {
 	Title string
 	// Version is the connector's own semantic version.
 	Version string
-	// Description explains what the connector gives access to. It is
-	// included in the MCP server instructions.
+	// Description explains what the connector gives access to.
 	Description string
 	// Capabilities lists coarse feature flags, e.g. "tools", "resources".
 	Capabilities []string
-	// Instructions is usage guidance for models (workflow, ID formats,
-	// limits). It is appended to the MCP server instructions.
-	Instructions string
 }
 
 // Env is what the gateway hands a connector at start-up.

@@ -77,7 +77,8 @@ type AccountStatus struct {
 	SendAs []string
 	// MiddlebirdOnly are the changes the network cannot make, which Middlebird keeps
 	// in its index only (see WriteConfig.Native).
-	MiddlebirdOnly []Change
+	MiddlebirdOnly         []Change
+	CanDownloadAttachments bool
 }
 
 // ReplyRequest is an answer to a conversation on any network (inbox_reply).
@@ -147,10 +148,31 @@ func (n chatNetwork) Accounts(ctx context.Context) ([]AccountStatus, error) {
 	return []AccountStatus{st}, nil
 }
 
+// ReplyReady checks local setup without fetching messages or user credentials.
+func (n chatNetwork) ReplyReady(ctx context.Context) bool {
+	if n.c.ready() != nil || n.wc == nil || n.wc.Send == nil {
+		return false
+	}
+	if n.c.MultiAccount != nil {
+		return n.c.MultiAccount.ReplyReady(ctx)
+	}
+	return n.c.Status(ctx).State == sources.AccountOK
+}
+
+// AttachmentDownloadsReady uses local connector state only during discovery.
+func (n chatNetwork) AttachmentDownloadsReady(ctx context.Context) bool {
+	return n.c.Download != nil && n.c.ready() == nil && n.c.downloadAvailable(n.c.Status(ctx))
+}
+
+func (c *NetworkConfig) downloadAvailable(st AccountStatus) bool {
+	return c.Download != nil && st.State == sources.AccountOK
+}
+
 // Account is a chat network's one account with its index summary.
 func (c *NetworkConfig) Account(ctx context.Context) (AccountStatus, error) {
 	st := c.Status(ctx)
 	st.ID = c.Network
+	st.CanDownloadAttachments = c.downloadAvailable(st)
 	if note := c.pacer.Note(); note != "" {
 		st.Detail = JoinNonEmpty(" ", st.Detail, note)
 	}

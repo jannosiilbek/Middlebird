@@ -1,6 +1,6 @@
 # Connect ChatGPT through a private tunnel
 
-Middlebird listens on localhost. OpenAI's tunnel client runs on the same Mac and makes the outbound connection. People allowed to use the connector get the access granted by its Middlebird token. Restrict it to the intended user or workspace.
+Middlebird listens on localhost. OpenAI's tunnel client runs on the same Mac and makes the outbound connection. Use one combined MCP connection for ChatGPT. Its catalog and startup guidance follow the token’s permissions. The REST API stays on the daemon and does not need a tunnel profile. People allowed to use the connector get the access granted by its Middlebird token. Restrict it to the intended user or workspace.
 
 1. In [OpenAI Platform tunnel settings](https://platform.openai.com/), select your organization, create or select a tunnel, and associate your ChatGPT workspace. The operator needs permission to use the tunnel and add a custom MCP server.
 2. Install OpenAI's `tunnel-client` and run `tunnel-client help quickstart`. On the Mac, supply the restricted control-plane credential and a separate read-scoped `MIDDLEBIRD_TOKEN` through the local secret environment.

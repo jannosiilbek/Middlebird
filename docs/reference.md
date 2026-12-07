@@ -19,19 +19,27 @@ Middlebird serves every operation twice: as an MCP tool over Streamable HTTP, an
 
 ### Instructions (`/mcp`)
 
-> Middlebird tools use <connector>_<verb>. You only see the tools your token allows; "permission denied" needs a token with more scopes, which only the user can create. Output times are RFC 3339 in UTC unless a field says otherwise; time inputs take RFC 3339, a local time such as 2026-10-31T09:00 or a date. Every call is recorded in a local audit log.
->
-> - echo_*: Diagnostic connector with no external data source. Use it to check that the Middlebird connection, authentication and scopes work.
-> - inbox_*: Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=needs_me, or read a contact's history with inbox_get_messages.
-> - email_*: Compose mail and change read state in Gmail and Outlook. Gmail also supports forwards, drafts, labels, star, archive and trash, unsubscribe, Gmail's own search, and HTML or raw source. Read and answer mail with the inbox_* tools.
-> - todo_*: Tasks in Apple Reminders and Google Tasks as one list: what is due or overdue, search, and create, update, complete or delete tasks. Start with todo_list_accounts for the lists.
-> - calendar_*: Events in Apple Calendar and Google Calendar as one calendar: the agenda, search, meetings with a contact, free time, and create, change, answer or delete events. Start with calendar_list_accounts for the calendars and the user's time zone.
-> - contacts_*: One address book of everyone the user knows: Apple and Google Contacts cards and every chat and email handle, one contact per person with their phones, emails and handles on every network. Start with contacts_list_contacts query=… when the user names someone.
-> - system_*: Middlebird's status, audit log and paired devices.
+> Use the tools listed for this connection. Follow-up operations mentioned in tool descriptions may need separate access. Each call is audited. Times are RFC 3339 unless a field says otherwise.
+> - inbox_search: find a message by words or meaning across accessible conversations.
+> - inbox_list_conversations: find a chat by name; for unread use status=unread, for people awaiting a reply use status=awaiting_reply.
+> - inbox_find_similar: find messages like a known message by message ID.
+> - inbox_get_updates: follow message changes from a cursor; to include earlier changes on the first call, supply since.
+> - inbox_get_messages: read a thread by conversation ID or a person's history by name, email or handle; ask if the match is ambiguous.
+> - inbox_list_accounts: check connected accounts, sync coverage and account capabilities.
+> - inbox_reply: reply in the conversation the user selected.
+> - email_send_message: compose a new email from an authorized mailbox when the user asks to send.
+> - email_search_threads: search Gmail beyond the local index with a native mailbox query.
+> - email_update_messages: change selected mail, including read state.
+> - email_create_draft: save a Gmail draft for review without sending.
+> - contacts_list_contacts: resolve an ambiguous person across accounts.
+> - todo_list_tasks: find open or overdue tasks.
+> - calendar_list_events: read the agenda.
+> - calendar_find_free_time: find an available time slot.
+> - inbox_preview_event_filter: preview a notification filter for one account without subscribing.
 
 ## Connector `echo`: Echo
 
-Diagnostic connector with no external data source. Use it to check that the Middlebird connection, authentication and scopes work.
+Echo tools available to this connection.
 
 - Endpoint: `/mcp/echo` (its tools are also on `/mcp`)
 - Server name: `middlebird-echo`
@@ -39,9 +47,7 @@ Diagnostic connector with no external data source. Use it to check that the Midd
 
 ### Instructions
 
-> Diagnostic connector with no external data source. Use it to check that the Middlebird connection, authentication and scopes work.
->
-> This Middlebird endpoint exposes only the Echo connector. Tools: echo, echo_server_time. Every call is recorded in a local audit log.
+> Use the tools listed for this connection. Follow-up operations mentioned in tool descriptions may need separate access. Each call is audited. Times are RFC 3339 unless a field says otherwise.
 
 ### Tool `echo`
 
@@ -187,7 +193,7 @@ Output:
 
 ## Connector `inbox`: Inbox
 
-Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=needs_me, or read a contact's history with inbox_get_messages.
+Inbox tools available to this connection.
 
 - Endpoint: `/mcp/inbox` (its tools are also on `/mcp`)
 - Server name: `middlebird-inbox`
@@ -195,15 +201,19 @@ Read, search and reply across chats, Gmail and Outlook. Find conversations await
 
 ### Instructions
 
-> Read, search and reply across chats, Gmail and Outlook. Find conversations awaiting a reply with inbox_list_conversations status=needs_me, or read a contact's history with inbox_get_messages.
->
-> This Middlebird endpoint exposes only the Inbox connector. Tools: inbox_list_accounts, inbox_preview_event_filter, inbox_list_conversations, inbox_get_messages, inbox_search, inbox_find_similar, inbox_get_attachment, inbox_get_updates, inbox_reply, inbox_update_conversations. Every call is recorded in a local audit log.
->
-> When the user names someone, look them up with contacts_list_contacts query=… and pass the contact ID as contact: inbox_get_messages contact=… reads everything with them on every network and email, newest first, and inbox_search and inbox_list_conversations take the same contact filter. Results only cover networks your token may read. For what is unread or who is waiting for the user's reply on every network and email, use inbox_list_conversations with status; read a conversation with inbox_get_messages and answer it with inbox_reply (scope inbox:send or the network's <network>:send). To follow new messages, call inbox_get_updates once without a cursor and then with the returned cursor. inbox_list_accounts shows which networks are connected and how much history each holds. All times are RFC 3339 in UTC. Network notes: everything reads the local index, with coverage varying by network (Slack covers selected conversations from setup onward; WhatsApp as far as the phone answers); Telegram Saved Messages is the conversation with the user's own handle; iMessage cannot send threaded replies or tapbacks; email_search_threads can find older Gmail threads. Outlook covers indexed Inbox and Sent Items only. inbox_update_conversations marks conversations read or unread and archives them (scope inbox:write); reading never marks anything read, and nothing reacts or deletes. inbox_get_attachment downloads a message's photo, voice message, document or email attachment (unavailable on Messenger, LinkedIn, Slack and Outlook).
+> Use the tools listed for this connection. Follow-up operations mentioned in tool descriptions may need separate access. Each call is audited. Times are RFC 3339 unless a field says otherwise.
+> - inbox_search: find a message by words or meaning across accessible conversations.
+> - inbox_list_conversations: find a chat by name; for unread use status=unread, for people awaiting a reply use status=awaiting_reply.
+> - inbox_find_similar: find messages like a known message by message ID.
+> - inbox_get_updates: follow message changes from a cursor; to include earlier changes on the first call, supply since.
+> - inbox_get_messages: read a thread by conversation ID or a person's history by name, email or handle; ask if the match is ambiguous.
+> - inbox_list_accounts: check connected accounts, sync coverage and account capabilities.
+> - inbox_reply: reply in the conversation the user selected.
+> - inbox_preview_event_filter: preview a notification filter for one account without subscribing.
 
 ### Tool `inbox_find_similar`
 
-**Find similar conversations**. Given a message, finds the stretches of chat (or single messages, depending on the space) closest to it in meaning, on every network: the same topic discussed elsewhere or at another time. Uses the stored vector of the message's stretch, so it is fast. Fails if the message is unknown or not embedded yet (new chats are embedded once quiet for 2 minutes). Reads Middlebird's local index of all messaging networks, so it is fast and contacts nobody.
+**Find similar messages from a known message**. Given a message, finds the stretches of chat (or single messages, depending on the space) closest to it in meaning, on every network: the same topic discussed elsewhere or at another time. Uses the stored vector of the message's stretch, so it is fast. Fails if the message is unknown or not embedded yet (new chats are embedded once quiet for 2 minutes). Reads Middlebird's local index of all messaging networks, so it is fast and contacts nobody.
 
 - REST: `GET /v1/inbox/similar`
 - Required scope: `inbox:read` or `whatsapp:read` or `telegram:read` or `imessage:read` or `messenger:read` or `linkedin:read` or `gmail:read` or `slack:read` or `outlook:read`
@@ -614,7 +624,7 @@ Output:
 
 ### Tool `inbox_get_attachment`
 
-**Download an attachment**. Downloads the file of a message on any network: a chat message's photo, video, voice message or document (its media), or an email's attachment by index. It is fetched from the network at once (iMessage reads it from the Mac's disk), up to 50 MB. MCP clients get images and audio as such and other files as an embedded resource; the HTTP API answers with the file itself. Messenger, LinkedIn, Slack and Outlook attachments cannot be downloaded through Middlebird.
+**Download an attachment**. Downloads a file from a connected account that reports can_download_attachments: a chat message's photo, video, voice message or document (its media), or an email's attachment by index. It is fetched from the network at once (iMessage reads it from the Mac's disk), up to 50 MB. MCP clients get images and audio as such and other files as an embedded resource; the HTTP API answers with the file itself. Messenger, LinkedIn, Slack and Outlook attachments cannot be downloaded through Middlebird.
 
 - REST: `GET /v1/inbox/messages/{message_id}/attachment`
 - Required scope: `inbox:read` or `whatsapp:read` or `telegram:read` or `imessage:read` or `messenger:read` or `linkedin:read` or `gmail:read` or `slack:read` or `outlook:read`
@@ -695,7 +705,7 @@ Output:
 
 ### Tool `inbox_get_messages`
 
-**Read a conversation or a contact's history**. Reads messages newest first, in one of two ways. With conversation_id: one chat, group or email thread on any network, with the conversation's details and, for groups and email, its participants; take the ID from inbox_list_conversations or inbox_search. With contact (a contact ID from contacts_list_contacts, or a name, phone, email or handle): everything with that person across every network and email, their one-to-one chats and email threads and what they wrote in groups (include_groups adds the whole of those groups), narrowed by sources, accounts, types, after and before as in inbox_list_conversations; it reads the local index and fails if contact matches several contacts equally well. Page back with cursor, or narrow with before/after. Slack covers selected conversations from setup onward. On chats with older-history fetching, when a page reaches a conversation's oldest indexed message, that conversation's older history is fetched next and arrives through inbox_get_updates (reading itself never waits on a network). Email: quoted earlier messages are trimmed unless keep_quoted; with conversation_id each message also comes with subject, recipients, labels and attachments, and a thread found with email_search_threads outside the window is indexed when first read. Reading never marks anything as read.
+**Read a conversation or a contact's history**. Reads messages newest first, in one of two ways. With conversation_id: one chat, group or email thread on any network, with the conversation's details and, for groups and email, its participants; take the ID from inbox_list_conversations or inbox_search. With contact (a name, email, phone, handle or an existing contact ID): everything with that person across every network and email, their one-to-one chats and email threads and what they wrote in groups (include_groups adds the whole of those groups), narrowed by sources, accounts, types, after and before as in inbox_list_conversations; it reads the local index and fails if contact matches several contacts equally well. Page back with cursor, or narrow with before/after. Slack covers selected conversations from setup onward. On chats with older-history fetching, when a page reaches a conversation's oldest indexed message, that conversation's older history is fetched next and arrives through inbox_get_updates (reading itself never waits on a network). Email: quoted earlier messages are trimmed unless keep_quoted; with conversation_id each message also comes with subject, recipients, labels and attachments, and a thread found with email_search_threads outside the window is indexed when first read. Reading never marks anything as read.
 
 - REST: `GET /v1/inbox/messages`
 - Required scope: `inbox:read` or `whatsapp:read` or `telegram:read` or `imessage:read` or `messenger:read` or `linkedin:read` or `gmail:read` or `slack:read` or `outlook:read`
@@ -1422,7 +1432,7 @@ Output:
 
 ### Tool `inbox_get_updates`
 
-**Get updates on all networks**. Returns messages that arrived, were edited, were deleted or got reactions on any network since the previous call, oldest change first, for agents that follow the user's messages. Call it once without cursor to get a starting cursor (add since to also get recent changes), then pass the returned cursor with the same filters each time; when has_more is true, call again right away. Reads Middlebird's local index of all messaging networks, so it is fast and contacts nobody.
+**Follow message changes from a cursor**. Returns messages that arrived, were edited, were deleted or got reactions on any network since the previous call, oldest change first, for agents that follow the user's messages. Call it once without cursor to get a starting cursor (add since to also get recent changes), then pass the returned cursor with the same filters each time; when has_more is true, call again right away. Reads Middlebird's local index of all messaging networks, so it is fast and contacts nobody.
 
 - REST: `GET /v1/inbox/updates`
 - Required scope: `inbox:read` or `whatsapp:read` or `telegram:read` or `imessage:read` or `messenger:read` or `linkedin:read` or `gmail:read` or `slack:read` or `outlook:read`
@@ -1841,6 +1851,10 @@ Output:
             "description": "Mailbox alias or Slack workspace name. Empty for single-account chats.",
             "type": "string"
           },
+          "can_download_attachments": {
+            "description": "True when this account is connected and its adapter can download supported message attachments.",
+            "type": "boolean"
+          },
           "detail": {
             "description": "Human-readable explanation of the state.",
             "type": "string"
@@ -1932,6 +1946,7 @@ Output:
           }
         },
         "required": [
+          "can_download_attachments",
           "source",
           "source_title",
           "account",
@@ -4042,7 +4057,7 @@ Output:
 
 ## Connector `email`: Email
 
-Compose mail and change read state in Gmail and Outlook. Gmail also supports forwards, drafts, labels, star, archive and trash, unsubscribe, Gmail's own search, and HTML or raw source. Read and answer mail with the inbox_* tools.
+Email tools available to this connection.
 
 - Endpoint: `/mcp/email` (its tools are also on `/mcp`)
 - Server name: `middlebird-email`
@@ -4050,11 +4065,11 @@ Compose mail and change read state in Gmail and Outlook. Gmail also supports for
 
 ### Instructions
 
-> Compose mail and change read state in Gmail and Outlook. Gmail also supports forwards, drafts, labels, star, archive and trash, unsubscribe, Gmail's own search, and HTML or raw source. Read and answer mail with the inbox_* tools.
->
-> This Middlebird endpoint exposes only the Email connector. Tools: email_search_threads, email_get_message, email_list_labels, email_send_message, email_create_draft, email_update_draft, email_delete_draft, email_send_draft, email_update_messages, email_create_label, email_unsubscribe, email_list_drafts, email_preview_label_by_query, email_apply_label_plan. Every call is recorded in a local audit log.
->
-> Mail is part of the inbox: inbox_list_accounts shows each account and how far it is synced, inbox_list_conversations and inbox_search find mail with chats, labels=[...] on inbox_list_conversations filters by label, inbox_get_messages reads a thread, inbox_get_updates follows new mail and inbox_reply answers a thread. These tools add what only email has. email_search_threads runs Gmail's own search over the whole mailbox, beyond the sync window. email_get_message adds a message's HTML or raw source, fetched live. email_send_message uses Gmail by default. Select outlook:<alias> for Outlook plain-text sends with outlook:send. For a Gmail draft use email_create_draft (scope email:write) and send it later with email_send_draft. email_update_messages sets read state in one provider per call; stars, archive, trash and labels are Gmail-only. Outlook changes require outlook:write. Attachments are described, never downloaded. Nothing is deleted for good except drafts with email_delete_draft.
+> Use the tools listed for this connection. Follow-up operations mentioned in tool descriptions may need separate access. Each call is audited. Times are RFC 3339 unless a field says otherwise.
+> - email_send_message: compose a new email from an authorized mailbox when the user asks to send.
+> - email_search_threads: search Gmail beyond the local index with a native mailbox query.
+> - email_update_messages: change selected mail, including read state.
+> - email_create_draft: save a Gmail draft for review without sending.
 
 ### Tool `email_apply_label_plan`
 
@@ -4130,7 +4145,7 @@ Output:
 
 ### Tool `email_create_draft`
 
-**Create email draft**. Saves an email as a draft in the user's Gmail account without sending it; the user can review and send it from their mail app, or you can with email_send_draft. Write a new email (to, subject, text) or a forward (forward_message_id with to; the original's text and attachments are included), with local files as attachments. A draft can also be a reply (reply_to_message_id, optionally reply_all; the original is quoted unless quote=false). Recipients are optional for drafts. Pass an idempotency_key to make retries safe. The change is made in Gmail right away and shows on the user's devices; Middlebird's index is updated with the result. IDs look like gmail:<account>/<thread>/<message>.
+**Create a Gmail draft**. Saves an email as a draft in the user's Gmail account without sending it; the user can review and send it from their mail app, or you can with email_send_draft. Write a new email (to, subject, text) or a forward (forward_message_id with to; the original's text and attachments are included), with local files as attachments. A draft can also be a reply (reply_to_message_id, optionally reply_all; the original is quoted unless quote=false). Recipients are optional for drafts. Pass an idempotency_key to make retries safe. The change is made in Gmail right away and shows on the user's devices; Middlebird's index is updated with the result. IDs look like gmail:<account>/<thread>/<message>.
 
 - REST: `POST /v1/email/drafts`
 - Required scope: `email:write` or `gmail:write`
@@ -4545,7 +4560,7 @@ Output:
 
 ### Tool `email_delete_draft`
 
-**Delete email draft**. Deletes a draft for good (drafts do not go to the trash). Only delete when the user asked for it. Returns the draft as it was. Sent mail and other messages are not drafts; move those to the trash with email_update_messages. IDs look like gmail:<account>/<thread>/<message>.
+**Delete a Gmail draft**. Deletes a draft for good (drafts do not go to the trash). Only delete when the user asked for it. Returns the draft as it was. Sent mail and other messages are not drafts; move those to the trash with email_update_messages. IDs look like gmail:<account>/<thread>/<message>.
 
 - REST: `DELETE /v1/email/drafts/{message_id}`
 - Required scope: `email:write` or `gmail:write`
@@ -4749,7 +4764,7 @@ Output:
 
 ### Tool `email_get_message`
 
-**Get email message**. Returns one Gmail message with all headers (including Message-ID and In-Reply-To) and its plain-text body from the local index, quoted history trimmed unless keep_quoted. Use it to read one long message in full; read a whole thread with inbox_get_messages. include_html and include_raw fetch the HTML body or the raw RFC 822 source live from Gmail (read-only, never stored by Middlebird); only ask for them when the text body is not enough. Attachments are described; download one with inbox_get_attachment. IDs look like gmail:<account>/<thread> for threads and gmail:<account>/<thread>/<message> for messages.
+**Read a Gmail message, HTML or raw source**. Returns one Gmail message with all headers (including Message-ID and In-Reply-To) and its plain-text body from the local index, quoted history trimmed unless keep_quoted. Use it to read one long message in full; read a whole thread with inbox_get_messages. include_html and include_raw fetch the HTML body or the raw RFC 822 source live from Gmail (read-only, never stored by Middlebird); only ask for them when the text body is not enough. Attachments are described; download one with inbox_get_attachment. IDs look like gmail:<account>/<thread> for threads and gmail:<account>/<thread>/<message> for messages.
 
 - REST: `GET /v1/email/messages/{message_id}`
 - Required scope: `email:read` or `gmail:read`
@@ -5014,7 +5029,7 @@ Output:
 
 ### Tool `email_list_drafts`
 
-**List existing email drafts**. List one page of draft message IDs in a specific mailbox. Read individual drafts by message ID.
+**List Gmail drafts**. List one page of draft message IDs in a specific mailbox. Read individual drafts by message ID.
 
 - REST: `GET /v1/email/drafts`
 - Required scope: `email:read` or `gmail:read`
@@ -5285,7 +5300,7 @@ Output:
 
 ### Tool `email_search_threads`
 
-**Search the whole mailbox**. Searches the user's whole Gmail mailbox with Gmail's own search, beyond the sync window that Middlebird indexes: Gmail search operators such as from:ann@example.com, to:, subject:, label:clients, is:unread, is:starred, has:attachment, filename:pdf, after:2026/01/31, before:, older_than:1y, newer_than:7d, in:anywhere, and quoted "exact phrases". For mail inside the window use inbox_search (words and meaning, with chats) or inbox_list_conversations (labels, unread, awaiting reply), which are faster. in_index tells whether a thread is also indexed; inbox_get_messages reads either kind. Results are paged with cursor. IDs look like gmail:<account>/<thread> for threads and gmail:<account>/<thread>/<message> for messages.
+**Search Gmail with a native mailbox query**. Searches the user's whole Gmail mailbox with Gmail's own search, beyond the sync window that Middlebird indexes: Gmail search operators such as from:ann@example.com, to:, subject:, label:clients, is:unread, is:starred, has:attachment, filename:pdf, after:2026/01/31, before:, older_than:1y, newer_than:7d, in:anywhere, and quoted "exact phrases". For mail inside the window use inbox_search (words and meaning, with chats) or inbox_list_conversations (labels, unread, awaiting reply), which are faster. in_index tells whether a thread is also indexed; inbox_get_messages reads either kind. Results are paged with cursor. IDs look like gmail:<account>/<thread> for threads and gmail:<account>/<thread>/<message> for messages.
 
 - REST: `GET /v1/email/threads`
 - Required scope: `email:read` or `gmail:read`
@@ -5457,7 +5472,7 @@ Output:
 
 ### Tool `email_send_draft`
 
-**Send email draft**. Sends a draft as it is, as a real email from the user's account. Recipients get it immediately and it cannot be unsent through Middlebird, so only send a draft the user approved. Returns the sent message, which is also added to the local index right away. IDs look like gmail:<account>/<thread>/<message>.
+**Send a Gmail draft**. Sends a draft as it is, as a real email from the user's account. Recipients get it immediately and it cannot be unsent through Middlebird, so only send a draft the user approved. Returns the sent message, which is also added to the local index right away. IDs look like gmail:<account>/<thread>/<message>.
 
 - REST: `POST /v1/email/drafts/{message_id}/send`
 - Required scope: `email:send` or `gmail:send`
@@ -6179,7 +6194,7 @@ Output:
 
 ### Tool `email_update_draft`
 
-**Update email draft**. Changes a draft's recipients, subject, text or attachments. Only the fields given change; text replaces the whole body. The draft keeps its thread but gets a new message ID, which is returned. The change is made in Gmail right away and shows on the user's devices; Middlebird's index is updated with the result. IDs look like gmail:<account>/<thread>/<message>.
+**Update a Gmail draft**. Changes a draft's recipients, subject, text or attachments. Only the fields given change; text replaces the whole body. The draft keeps its thread but gets a new message ID, which is returned. The change is made in Gmail right away and shows on the user's devices; Middlebird's index is updated with the result. IDs look like gmail:<account>/<thread>/<message>.
 
 - REST: `PATCH /v1/email/drafts/{message_id}`
 - Required scope: `email:write` or `gmail:write`
@@ -6637,7 +6652,7 @@ Output:
 
 ## Connector `todo`: Todo
 
-Tasks in Apple Reminders and Google Tasks as one list: what is due or overdue, search, and create, update, complete or delete tasks. Start with todo_list_accounts for the lists.
+Todo tools available to this connection.
 
 - Endpoint: `/mcp/todo` (its tools are also on `/mcp`)
 - Server name: `middlebird-todo`
@@ -6645,11 +6660,8 @@ Tasks in Apple Reminders and Google Tasks as one list: what is due or overdue, s
 
 ### Instructions
 
-> Tasks in Apple Reminders and Google Tasks as one list: what is due or overdue, search, and create, update, complete or delete tasks. Start with todo_list_accounts for the lists.
->
-> This Middlebird endpoint exposes only the Todo connector. Tools: todo_list_accounts, todo_list_tasks, todo_get_task, todo_get_updates, todo_create_task, todo_update_task, todo_complete_task, todo_delete_task. Every call is recorded in a local audit log.
->
-> Call todo_list_accounts first to see the task apps, accounts and lists (with open and overdue counts) and whether each is connected. todo_list_tasks lists open tasks soonest due first; filter by source, account, list, due window or overdue, or search title and notes with query. todo_create_task without list puts the task in the user's default list (Apple Reminders' default list when it is connected); name a list by title or ID to put it elsewhere. Change a task with todo_update_task, tick it off (or reopen it) with todo_complete_task, and delete it with todo_delete_task; changes go straight to the task app and sync to the user's devices. Task IDs look like reminders:icloud/<id> or gtasks:work/<id> and survive moving a task to another list. Due dates are YYYY-MM-DD, or a date and time where the source supports times (see capabilities); dates are in the user's time zone, other times RFC 3339. To follow changes, call todo_get_updates once without a cursor and then with the returned cursor.
+> Use the tools listed for this connection. Follow-up operations mentioned in tool descriptions may need separate access. Each call is audited. Times are RFC 3339 unless a field says otherwise.
+> - todo_list_tasks: find open or overdue tasks.
 
 ### Tool `todo_complete_task`
 
@@ -8402,7 +8414,7 @@ Output:
 
 ## Connector `calendar`: Calendar
 
-Events in Apple Calendar and Google Calendar as one calendar: the agenda, search, meetings with a contact, free time, and create, change, answer or delete events. Start with calendar_list_accounts for the calendars and the user's time zone.
+Calendar tools available to this connection.
 
 - Endpoint: `/mcp/calendar` (its tools are also on `/mcp`)
 - Server name: `middlebird-calendar`
@@ -8410,11 +8422,9 @@ Events in Apple Calendar and Google Calendar as one calendar: the agenda, search
 
 ### Instructions
 
-> Events in Apple Calendar and Google Calendar as one calendar: the agenda, search, meetings with a contact, free time, and create, change, answer or delete events. Start with calendar_list_accounts for the calendars and the user's time zone.
->
-> This Middlebird endpoint exposes only the Calendar connector. Tools: calendar_list_accounts, calendar_list_events, calendar_get_event, calendar_find_free_time, calendar_get_updates, calendar_create_event, calendar_update_event, calendar_delete_event. Every call is recorded in a local audit log.
->
-> Call calendar_list_accounts first to see the calendar apps, accounts and calendars and whether each is connected. calendar_list_events lists events in a time range (by default what is coming up from now), soonest first; filter by source, account, calendar or contact (a name, phone or email: meetings they are invited to or organise), or search title, description, location and attendees with query. calendar_find_free_time returns open slots of a given length across the user's calendars. calendar_create_event without calendar puts the event in the user's default calendar (Apple Calendar's default when it is connected); change an event with calendar_update_event (also to accept or decline an invitation) and delete it with calendar_delete_event; for a recurring event say whether the change is for this occurrence or the whole series. Changes go straight to the calendar app and sync to the user's devices. Times are RFC 3339 with the user's UTC offset; give times as 2026-10-31T09:00 (the user's time zone) or RFC 3339, and dates as YYYY-MM-DD for all-day events. Middlebird indexes two years back and two years ahead. To follow changes, call calendar_get_updates once without a cursor and then with the returned cursor.
+> Use the tools listed for this connection. Follow-up operations mentioned in tool descriptions may need separate access. Each call is audited. Times are RFC 3339 unless a field says otherwise.
+> - calendar_list_events: read the agenda.
+> - calendar_find_free_time: find an available time slot.
 
 ### Tool `calendar_create_event`
 
@@ -10557,7 +10567,7 @@ Output:
 
 ## Connector `contacts`: Contacts
 
-One address book of everyone the user knows: Apple and Google Contacts cards and every chat and email handle, one contact per person with their phones, emails and handles on every network. Start with contacts_list_contacts query=… when the user names someone.
+Contacts tools available to this connection.
 
 - Endpoint: `/mcp/contacts` (its tools are also on `/mcp`)
 - Server name: `middlebird-contacts`
@@ -10565,11 +10575,8 @@ One address book of everyone the user knows: Apple and Google Contacts cards and
 
 ### Instructions
 
-> One address book of everyone the user knows: Apple and Google Contacts cards and every chat and email handle, one contact per person with their phones, emails and handles on every network. Start with contacts_list_contacts query=… when the user names someone.
->
-> This Middlebird endpoint exposes only the Contacts connector. Tools: contacts_list_accounts, contacts_list_contacts, contacts_get_contact, contacts_get_photo, contacts_link_contacts, contacts_update_contact. Every call is recorded in a local audit log.
->
-> contacts_list_contacts with query finds a contact by name (accents, case and small typos don't matter), phone in any format, email, @username, handle or contact ID; without query it lists contacts, most recent contact first (sort messages or name), filtered by sources (contacts apps), networks, after/before last contact, automated and tier. Listing shows contacts the user deals with (tier contact); people only seen in groups or in mail never answered are acquaintances, found by query or with tier all. contacts_get_contact shows one contact in full: cards, handles per network with how each was linked, one-to-one chats, email threads and groups. Read everything with a contact with inbox_get_messages contact=<contact ID>. Handles and cards that share a phone number or email are one contact; possible_matches are only suggestions, so ask the user before merging them with contacts_link_contacts, and split what the user says is not the same person. contacts_update_contact sets a contact's organisation when their card has none or the wrong one; contacts_get_photo returns their photo. contacts_list_accounts shows the contacts apps and whether each is connected. Contact IDs (p_…) stay valid when contacts merge.
+> Use the tools listed for this connection. Follow-up operations mentioned in tool descriptions may need separate access. Each call is audited. Times are RFC 3339 unless a field says otherwise.
+> - contacts_list_contacts: resolve an ambiguous person across accounts.
 
 ### Tool `contacts_get_contact`
 
@@ -12052,7 +12059,7 @@ Output:
 
 ## Connector `system`: System
 
-Middlebird's status, audit log and paired devices.
+System tools available to this connection.
 
 - Endpoint: `/mcp/system` (its tools are also on `/mcp`)
 - Server name: `middlebird-system`
@@ -12060,11 +12067,7 @@ Middlebird's status, audit log and paired devices.
 
 ### Instructions
 
-> Middlebird's status, audit log and paired devices.
->
-> This Middlebird endpoint exposes only the System connector. Tools: system_get_status, system_list_audit, system_list_devices, system_create_pairing_code, system_revoke_device. Every call is recorded in a local audit log.
->
-> system_get_status shows Middlebird's version and uptime and each connector's state; a connector that is degraded or down says why in detail. system_list_audit lists calls made through Middlebird, newest first, by client, tool, outcome, transport (mcp, http, or historical agent calls) or historical run. system_list_devices, system_create_pairing_code and system_revoke_device manage API clients paired with Middlebird.
+> Use the tools listed for this connection. Follow-up operations mentioned in tool descriptions may need separate access. Each call is audited. Times are RFC 3339 unless a field says otherwise.
 
 ### Tool `system_create_pairing_code`
 
