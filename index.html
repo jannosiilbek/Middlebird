@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f5ec">
-  <meta name="description" content="Connect your AI agent to conversations across email and chat. Find an old promise or follow the next reply.">
-  <title>Middlebird · Connect your conversations to your agent</title>
+  <meta name="description" content="Connect your AI agent to messages, calendars, contacts and to-dos on your Mac. Follow the next reply with real-time inbox push.">
+  <title>Middlebird · Messages, calendars and to-dos for your agent</title>
   <style>
     :root {
       color-scheme: light;
@@ -43,9 +43,12 @@
     .stamp { background: #f4e3ba; padding: clamp(1.15rem, 2.3vw, 2.4rem); mask: linear-gradient(#000 0 0) center/calc(100% - 14px) calc(100% - 14px) no-repeat, radial-gradient(circle at 7px 7px, transparent 4px, #000 4.7px) -7px -7px/14px 14px; }
     .plate { display: grid; align-items: center; aspect-ratio: 1.65; background: #ffeac1; border: 3px double #506349; }
     .plate img { width: 100%; height: auto; display: block; }
-    .cases { border-block: 1px solid var(--rule); padding: clamp(2rem, 4vw, 3.8rem) 0; display: grid; grid-template-columns: 1fr 1fr; }
-    .case { padding-inline-end: clamp(1.5rem, 5vw, 5rem); }
-    .case + .case { padding-inline: clamp(1.5rem, 5vw, 5rem) 0; border-left: 1px solid var(--rule); }
+    .cases { border-block: 1px solid var(--rule); padding-block: clamp(2rem, 4vw, 3.8rem); display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: clamp(1.75rem, 4vw, 4rem); }
+    .case { min-width: 0; }
+    .push { padding: clamp(1.4rem, 3.5vw, 3rem); color: var(--paper); background: var(--ink); border-radius: .45rem; }
+    .case.push h2 { color: #efc397; }
+    .case.push p:last-child { color: #e5ecdf; }
+    .push a:hover { color: #efc397; }
     .case h2 { font-family: inherit; font-size: .96rem; font-weight: 650; letter-spacing: 0; line-height: 1.4; color: var(--red); }
     .example { font-size: clamp(1.65rem, 2.7vw, 2.55rem); line-height: 1.14; letter-spacing: -.04em; margin: .6rem 0; }
     .case p:last-child { color: var(--muted); max-width: 42ch; }
@@ -64,8 +67,6 @@
       .hero, .setup, .architecture { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
       .print { width: min(90%, 28rem); margin: .25rem auto; }
       .cases { grid-template-columns: 1fr; gap: 1.65rem; }
-      .case, .case + .case { border: 0; padding: 0; }
-      .case + .case { border-top: 1px solid var(--rule); padding-top: 1.65rem; }
       header { min-height: 4rem; }
       nav { gap: .85rem; }
     }
@@ -78,18 +79,18 @@
       <div>
         <h1 id="why">Why Middlebird?</h1>
         <p class="lead">A client asks for a quote. A friend sends an address. A teammate moves a deadline.</p>
-        <p class="body-copy">So much of what you do starts with a message from someone else. It might land in one of your Gmail accounts or Slack workspaces, or reach you through iMessage, WhatsApp, Telegram, Messenger or LinkedIn.</p>
+        <p class="body-copy">The quote is in your work Gmail. The address is in WhatsApp. The new deadline is buried in a Slack thread. You remember what someone said long after you forget where they said it.</p>
         <p class="lead">Middlebird connects your AI agent to your messages, contacts, calendars and to-dos.</p>
-        <div class="actions"><a class="button" href="#setup">Set up with your agent <span aria-hidden="true">↓</span></a><a href="#real-time-push">See real-time push</a></div>
+        <div class="actions"><a class="button" href="#setup">Set up with your agent <span aria-hidden="true">↓</span></a><a href="#real-time-push">How real-time push works</a></div>
       </div>
       <figure class="print" aria-hidden="true"><div class="stamp"><div class="plate"><img src="carrier-pigeon.webp" alt="" width="920" height="471"></div></div></figure>
     </section>
     <section class="cases" aria-label="What you can ask your agent">
-      <div class="case"><h2>Plan a follow-up</h2><p class="example">“Find a time to call the client.”</p><p>Your agent can find the original request, look up the client, check your calendars for a free slot and add a reminder to follow up.</p></div>
-      <div class="case" id="real-time-push"><h2>Real-time inbox push</h2><p class="example">“Let me know when they reply.”</p><p>Turn on inbox push and choose a conversation for your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> to follow. When a matching reply arrives, Middlebird can trigger your dot to notify you. In Gmail, adding a chosen label to an existing email can also trigger a follow-up.</p></div>
+      <div class="case"><h2>Plan a follow-up</h2><p class="example">“Find a time to call the client.”</p><p>Your agent can pull up the request, find the client in your contacts and check your calendars for a free slot. Ask it to add a reminder, too.</p></div>
+      <div class="case push" id="real-time-push"><h2>Real-time inbox push</h2><p class="example">“Let me know when they reply.”</p><p>Enable push for the client’s conversation. When Middlebird sees a new reply, it signals your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> so it can give you a heads-up. You can also watch a Gmail label. Adding “Follow up” to an existing email can trigger your dot, too.</p></div>
     </section>
     <section class="architecture" id="how-it-works" aria-labelledby="architecture-title">
-      <div><h2 id="architecture-title">How it works</h2><p class="body-copy">ChatGPT reaches Middlebird through a private tunnel. Middlebird runs on your Mac, keeps the search index there, and connects to the accounts you choose. Alongside multiple Gmail inboxes and Slack workspaces, your agent can work with Apple and Google calendars, contacts and task lists. You choose what it can read or change.</p></div>
+      <div><h2 id="architecture-title">How it works</h2><p class="body-copy">Middlebird runs on your Mac, where it keeps its search index. ChatGPT connects through a private tunnel. You can link several Gmail inboxes and Slack workspaces, along with your Apple and Google accounts. You decide what your agent can read and where it can make changes.</p></div>
       <img src="architecture.svg" width="440" height="574" alt="ChatGPT connects through a private tunnel to Middlebird on your Mac. Middlebird connects to messaging accounts, calendars, contacts and to-do lists. Opt-in inbox push sends matching events back to ChatGPT.">
     </section>
     <section class="setup" id="setup" aria-labelledby="setup-title">
