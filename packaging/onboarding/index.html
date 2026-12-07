@@ -64,16 +64,21 @@
     .button:hover { background: #28523f; color: #fff; }
     .button:active { background: #102a21; }
     [hidden] { display: none; }
-    .route { background: #ebeede; border: 1px solid #bac3ab; border-radius: .5rem; padding: clamp(1.25rem, 3vw, 2.8rem); }
-    .route ol { list-style: none; margin: 0; padding: 0; }
-    .route li { display: flex; gap: 1rem; align-items: center; padding: .8rem 1rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .35rem; }
-    .route li + li { position: relative; margin-top: 1.5rem; }
-    .route li + li::before { content: ""; position: absolute; left: 2.2rem; bottom: 100%; height: 1.5rem; border-left: 1px solid var(--ink); }
-    .route li + li::after { content: ""; position: absolute; left: calc(2.2rem - 3px); top: -8px; width: 6px; height: 6px; border: solid var(--ink); border-width: 0 1px 1px 0; transform: rotate(45deg); }
-    .route .relay { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-    .route img { width: 3.8rem; height: 3.8rem; object-fit: cover; border-radius: 50%; }
-    .route strong { font: 600 clamp(1.2rem, 1.85vw, 1.65rem)/1.2 var(--serif); }
-    .route small { display: block; margin-top: .2rem; font-size: .88rem; }
+    .demo { min-width: 0; margin: 0; border: 1px solid var(--rule); border-radius: .65rem; background: #fffdf6; box-shadow: 0 .4rem 0 #e7e9db; overflow: hidden; }
+    .demo-head { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.3rem; background: #e8ecdf; border-bottom: 1px solid var(--rule); }
+    .demo-head img { width: 3rem; height: 2rem; object-fit: cover; border-radius: .2rem; }
+    .demo-head h2 { font-size: 1.45rem; }
+    .examples { border: 0; margin: 0; min-width: 0; padding: 1.25rem; }
+    .sr-only, .examples input { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .examples label { display: inline-flex; min-height: 44px; align-items: center; padding: .3rem .6rem; color: var(--muted); font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
+    .examples input:checked + label { color: var(--ink); border-color: var(--red); }
+    .examples input:focus-visible + label { outline: 3px solid var(--red); outline-offset: -2px; }
+    .example { display: none; padding-top: 1.1rem; }
+    #ask-example:checked ~ .ask, #watch-example:checked ~ .watch { display: block; }
+    .example blockquote { font-size: clamp(1.35rem, 2vw, 1.75rem); line-height: 1.18; }
+    .answer { margin-block: 1rem .5rem; border-left: 2px solid var(--red); padding-left: .8rem; }
+    .context { color: var(--muted); font-size: .88rem; }
+    @media (min-width: 49rem) { .example { min-height: 12.5rem; } }
     .why { border-block: 1px solid var(--rule); padding-block: clamp(2.25rem, 4.5vw, 4rem); }
     .why-heading { margin-bottom: 2rem; }
     .why-intro { max-width: 53ch; color: var(--muted); }
@@ -105,7 +110,7 @@
       header { min-height: 4rem; }
       .hero, .architecture, .setup, .why-heading, .reasons { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
       .why-heading { gap: .75rem; }
-      .route { max-width: 100%; }
+      .examples label { padding-inline: .45rem; }
       .hero h1 { max-width: 17ch; }
       .reasons { gap: .75rem; }
       .architecture img { width: min(100%, 22rem); }
@@ -118,21 +123,32 @@
     <section class="hero" aria-labelledby="hero-title">
       <div>
         <h1 id="hero-title">All your conversations <em>in ChatGPT.</em></h1>
-        <p class="lead">Bring your conversations from WhatsApp, LinkedIn, Messenger, Slack, Gmail, Outlook, and more together on your Mac. Connect your calendars, too. Your ChatGPT dot can react to a matching reply in real time or find an old conversation by meaning.</p>
-        <div class="actions"><a class="button" href="#setup">Set up with your agent</a><a href="#how-it-works">See how it works</a></div>
+        <p class="lead">Middlebird connects your chats, email, and calendars on your Mac. Search across accounts in your own words, or ask your ChatGPT dot to let you know when a client replies.</p>
+        <div class="actions"><a class="button" href="#setup">Set up on Mac</a><a href="#how-it-works">See how it works</a></div>
       </div>
-      <figure class="route" aria-label="How a matching message reaches ChatGPT">
-        <ol role="list">
-          <li><strong>Your chats and email</strong></li>
-          <li class="relay"><img src="carrier-pigeon.webp" width="60" height="60" alt=""><div><strong>Middlebird</strong><small>On your Mac</small></div></li>
-          <li><div><strong>ChatGPT dot</strong><small>Receives matching events in real time</small></div></li>
-        </ol>
-      </figure>
+      <aside class="demo" aria-labelledby="example-title">
+        <div class="demo-head"><img src="carrier-pigeon.webp" alt="" width="48" height="32"><h2 id="example-title">A conversation in practice</h2></div>
+        <fieldset class="examples">
+          <legend class="sr-only">Choose an example</legend>
+          <input type="radio" name="example" id="ask-example" checked><label for="ask-example">Ask across apps</label>
+          <input type="radio" name="example" id="watch-example"><label for="watch-example">Watch a reply</label>
+          <div class="example ask">
+            <blockquote>“Where are we meeting Maya on Friday?”</blockquote>
+            <p class="answer">The invite says 10 a.m. Maya sent the café address on WhatsApp: 14 Market Street.</p>
+            <p class="context">Example sources · Google Calendar and WhatsApp</p>
+          </div>
+          <div class="example watch">
+            <blockquote>“When Maya confirms the table, let me know here.”</blockquote>
+            <p class="answer">Your dot, after her reply: “Maya confirmed a table for four at 10.”</p>
+            <p class="context">Example watch · Maya’s WhatsApp conversation</p>
+          </div>
+        </fieldset>
+      </aside>
     </section>
     <section class="why" id="why" aria-labelledby="why-title">
       <div class="why-heading">
         <h2 id="why-title">Why Middlebird?</h2>
-        <p class="why-intro">The introduction was on LinkedIn. The address came over WhatsApp. The invite is in your work calendar. You remember the conversation. Why should you have to remember the app?</p>
+        <p class="why-intro">The introduction is on LinkedIn, the plan is in Messenger, and the invite went to one of your Gmail accounts. Middlebird lets you follow the conversation across those accounts, plus Slack, WhatsApp, Telegram, iMessage, and Outlook.</p>
       </div>
       <div class="reasons">
         <article class="reason">
@@ -141,7 +157,7 @@
         </article>
         <article class="reason push" id="real-time-push">
           <h3>Catch the next reply</h3>
-          <p>Tell your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> which messages matter. When a matching reply arrives, Middlebird pushes an event in real time so your dot can act without another prompt.</p>
+          <p>Choose a conversation for your <a href="https://learn.chatgpt.com/docs/dots">ChatGPT dot</a> to watch. With your Mac awake, Middlebird sends a real-time alert when a message matches. Your dot can follow up without another prompt.</p>
         </article>
         <article class="reason">
           <h3>Search by meaning</h3>
@@ -155,7 +171,7 @@
         <p class="body-copy">ChatGPT connects to Middlebird on your Mac through one private tunnel. Middlebird handles the connection to each account you choose.</p>
         <dl class="flows">
           <dt>When you connect an account</dt>
-          <dd>Middlebird syncs available message history into a shared search index on your Mac. A single search can find a decision from Slack and the follow-up in Gmail.</dd>
+          <dd>Middlebird syncs available message history into a shared search index on your Mac. The index stays on your Mac. ChatGPT can request the results it needs through the tunnel.</dd>
           <dt>When you ask a question</dt>
           <dd>Ask “When did we agree to meet?” ChatGPT can search those messages and check your calendar through the tunnel. Middlebird checks each request against the access you granted and returns the results.</dd>
           <dt>When a reply arrives</dt>
@@ -165,17 +181,17 @@
       <img src="architecture.svg" width="360" height="398" alt="ChatGPT above Middlebird on your Mac, with connected accounts below. Tool requests travel through the private tunnel. Matching inbox events travel separately from your Mac to your dot.">
     </section>
     <section class="setup" id="setup" aria-labelledby="setup-title">
-      <div><h2 id="setup-title">Ask your agent to set it up.</h2><p class="body-copy">Paste the prompt into your agent’s chat on your Mac. You choose the first account and approve access. Your agent handles installation and checks the connection.</p>
-      <p class="plugin">Using ChatGPT? If your workspace supports plugin uploads, <a href="middlebird-setup.zip" download>download the setup plugin</a>, upload it under Plugins, then choose <strong>Setup</strong>.</p></div>
+      <div><h2 id="setup-title">Ask your agent to set it up.</h2><p class="body-copy">Copy the prompt into a coding agent on your Mac. It will install Middlebird and help you connect one account with read access. Try a search first. You can choose what your dot watches later.</p></div>
       <div class="note">
         <blockquote id="prompt">Use the <a href="{{source_url}}/blob/main/skills/middlebird-setup/SKILL.md">Middlebird setup skill</a> to set up Middlebird on my Mac. Ask which account to connect first. Start with read access and check that the connection works.</blockquote>
         <div class="copy-row"><button id="copy" class="button" type="button" hidden>Copy setup prompt</button><span id="status" role="status"></span></div>
         <textarea id="manual" aria-label="Setup prompt to copy" rows="5" readonly hidden></textarea>
         <noscript><p>Include the setup skill’s link when you copy this prompt.</p></noscript>
+        <p class="plugin">Using ChatGPT? If your workspace supports plugin uploads, <a href="middlebird-setup.zip" download>download the setup plugin</a>, upload it under Plugins, then choose <strong>Setup</strong>.</p>
       </div>
     </section>
   </main>
-  <footer class="wrap">Middlebird runs on your Mac. Keep it awake when you want updates.</footer>
+  <footer class="wrap"><a href="{{source_url}}">Middlebird on GitHub</a></footer>
   <script>
     const copy = document.getElementById("copy");
     const prompt = document.getElementById("prompt");
