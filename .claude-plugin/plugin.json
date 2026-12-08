@@ -1,0 +1,45 @@
+{
+  "name": "middlebird",
+  "version": "0.1.0",
+  "description": "Your WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack, Gmail and Outlook messages, plus calendar, contacts and tasks, from the private Middlebird gateway on your Mac.",
+  "author": {
+    "name": "Middlebird contributors"
+  },
+  "homepage": "https://jannosiilbek.github.io/Middlebird/",
+  "repository": "https://github.com/jannosiilbek/Middlebird",
+  "license": "MIT",
+  "keywords": [
+    "inbox",
+    "messages",
+    "email",
+    "whatsapp",
+    "slack",
+    "gmail",
+    "calendar",
+    "mcp"
+  ],
+  "userConfig": {
+    "token": {
+      "type": "string",
+      "title": "Middlebird token",
+      "description": "A token from `middlebird token create` (gat_...). Its scopes decide which tools Claude sees. Leave empty until Middlebird is installed; the middlebird-setup skill creates one.",
+      "sensitive": true
+    },
+    "server_url": {
+      "type": "string",
+      "title": "Middlebird server",
+      "description": "MCP endpoint of the Middlebird daemon. Keep the default for the daemon on this Mac, or use e.g. https://<host>.<tailnet>.ts.net/mcp for one on another Mac.",
+      "default": "http://127.0.0.1:7777/mcp"
+    }
+  },
+  "mcpServers": {
+    "middlebird": {
+      "type": "http",
+      "url": "${user_config.server_url}",
+      "headers": {
+        "Authorization": "Bearer ${user_config.token}"
+      }
+    }
+  },
+  "privacyPolicyUrl": "https://github.com/jannosiilbek/Middlebird/blob/main/docs/privacy.md"
+}
