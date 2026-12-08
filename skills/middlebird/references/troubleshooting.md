@@ -13,19 +13,9 @@ middlebird token list
 middlebird token scopes <name> --add inbox:send
 ```
 
-Useful scope sets:
+Scopes are `<area>:<access>`: an area (`inbox`, `email`, `calendar`, `todo`, `contacts`, `system`) or one provider (`gmail`, `whatsapp`, …), and an access (`read`, `write`, `send`; a few tools need `manage` or `admin`). The scope each tool needs is listed under the tool in [the API reference](../../../docs/reference.md). Suggest the smallest scope that covers what the user asked for, and let them run the command; don't widen access on your own.
 
-| Use | Scopes |
-|---|---|
-| Read all messages and mail | `inbox:read`, `email:read` |
-| Reply and send everywhere | add `inbox:send`, `email:send` (narrower: `whatsapp:send`, `gmail:send`, …) |
-| Mark read, archive, label, drafts | add `inbox:write`, `email:write` |
-| Calendar, tasks, contacts | `calendar:read`/`write`, `todo:read`/`write`, `contacts:read` (`contacts:manage` to merge contacts) |
-| Status and audit log | `system:read` |
-
-Provider scopes (`gmail:read`, `slack:read`, …) limit a token to one network. Suggest the smallest set that covers what the user asked for, and let them run the command; don't widen access on your own.
-
-For Outlook, sending and changes also need the mailbox login to include them: `middlebird outlook login --alias <name> --write --send`, then `middlebird service restart`.
+Outlook sending and changes also need the mailbox login to allow them; see [Outlook setup](https://github.com/jannosiilbek/Middlebird/blob/main/docs/accounts.md#outlook).
 
 ## An account shows nothing or looks stale
 
