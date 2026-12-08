@@ -1,0 +1,13 @@
+{
+  "name": "middlebird",
+  "owner": { "name": "Middlebird contributors" },
+  "description": "Middlebird: one private inbox for your agent, across chat, email, calendar, contacts and tasks.",
+  "plugins": [
+    {
+      "name": "middlebird",
+      "source": "./",
+      "description": "Search and answer your messages across WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack, Gmail and Outlook, and manage calendar, contacts and tasks, through Middlebird on your Mac.",
+      "category": "productivity"
+    }
+  ]
+}

@@ -14,6 +14,18 @@ bearer_token_env_var = "MIDDLEBIRD_TOKEN"
 
 ## Claude Code
 
+Install the plugin, which adds the connection and skills for setup and everyday use:
+
+```text
+/plugin install middlebird --marketplace jannosiilbek/Middlebird
+```
+
+On Claude Code before 2.1.275, run `/plugin marketplace add jannosiilbek/Middlebird`, then `/plugin install middlebird@middlebird`.
+
+Enter the token when asked, or later with `/plugin configure middlebird@middlebird`, then run `/reload-plugins`. The server defaults to `http://127.0.0.1:7777/mcp`.
+
+To add only the MCP server instead:
+
 ```sh
 claude mcp add --transport http middlebird http://127.0.0.1:7777/mcp \
   --header "Authorization: Bearer $MIDDLEBIRD_TOKEN"

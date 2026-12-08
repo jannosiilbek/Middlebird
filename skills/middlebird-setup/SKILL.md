@@ -49,6 +49,8 @@ Use a dedicated read-only token in the local client environment. If creating one
 
 Use the bundled tunnel guide to connect ChatGPT. If ChatGPT access is unavailable and the user chooses local Codex, use the same Mac and the [local Codex configuration](https://github.com/jannosiilbek/Middlebird/blob/main/docs/clients.md). Launch Codex with the read token in its environment.
 
+If the user chose Claude Code and has the Middlebird plugin (`/plugin install middlebird --marketplace jannosiilbek/Middlebird`), have them run `/plugin configure middlebird@middlebird`, paste the read token into **Middlebird token**, keep the default server, and run `/reload-plugins`. Remove a Middlebird server added earlier with `claude mcp add` (`claude mcp remove middlebird`) so the tools aren't listed twice.
+
 In a fresh client conversation select Middlebird and ask: “Call inbox_list_accounts for iMessage. Verify that the chosen account is connected. Return only the provider and state.” Adjust the provider for the chosen account. Success is the actual scoped tool result for that account in state `ok` or `syncing`. Record which client succeeded. A local Codex read leaves ChatGPT verification outstanding.
 
 Stop here. Additional accounts, writes, inbox push and Ollama similarity models can wait until the user wants them.

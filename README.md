@@ -10,6 +10,16 @@ With Middlebird, you can ask your agent “What time are we meeting?” It searc
 
 Open the [Middlebird setup page](https://jannosiilbek.github.io/Middlebird/) and copy the prompt into your agent’s chat. For ChatGPT, the page also has a setup plugin. Your agent uses the [setup skill](skills/middlebird-setup/SKILL.md) to install Middlebird and check the connection. You choose the first account and approve access. Keep your Mac awake to receive updates.
 
+### Claude Code
+
+```text
+/plugin install middlebird --marketplace jannosiilbek/Middlebird
+```
+
+On Claude Code before 2.1.275, run `/plugin marketplace add jannosiilbek/Middlebird`, then `/plugin install middlebird@middlebird`.
+
+The plugin connects Claude Code to Middlebird and adds skills for setup and everyday use: searching, triage, replies, calendar, contacts and tasks. See [Privacy](docs/privacy.md).
+
 ## Optional features
 
 - [Similarity search](docs/accounts.md#similarity-search) uses Ollama on your Mac. Keyword search works without model downloads.
