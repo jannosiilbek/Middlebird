@@ -22,7 +22,7 @@ Both use `modernc.org/sqlite` (pure Go, no cgo). The Keychain is not practical f
 
 ## Tools
 
-WhatsApp has no tools of its own. Its chats are read, searched and answered through the shared `inbox_*` tools (scope `whatsapp:read` or `inbox:read` to read, `whatsapp:send` or `inbox:send` to answer with `inbox_reply`); `inbox_list_accounts` shows the connection state, linked number and history-sync progress. See [docs/reference.md](../reference.md).
+WhatsApp has no tools of its own. Its chats are read, searched and answered through the shared `inbox_*` tools, and answered with `inbox_reply`; `inbox_list_accounts` shows the connection state, linked number and history-sync progress. See [docs/reference.md](../reference.md).
 
 ## Health
 

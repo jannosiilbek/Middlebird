@@ -136,11 +136,13 @@ The store keeps one row per message with a `change_seq` that increases on every 
 
 ### WhatsApp
 
-- whatsmeow multi-device client, device name "Middlebird". `session.db` (whatsmeow sqlstore) and `messages.db` live in `data/connectors/whatsapp/` (0600). A `flock` makes sure only one process holds the session.
+Pairing, storage and phone-friendly behaviour are in [the WhatsApp connector guide](connectors/whatsapp.md).
+
+- whatsmeow multi-device client, device name "Middlebird". A `flock` makes sure only one process holds the session.
 - Ingest: history sync, live messages, edits and revokes, reactions (live, and with history messages), push names, address-book contacts, groups and members, and read state from the phone. LID addresses are mapped to phone-number JIDs when known. Status updates, broadcast lists and channels are skipped.
 - Older history: `Backfill` sends the phone an on-demand history request (`BuildHistorySyncRequest` via `SendPeerMessage`) for the 50 messages before a chat's oldest indexed one and waits up to 90 s for the `ON_DEMAND` history-sync chunk, which is indexed like any other but leaves the chat's unread and archived state alone. One request runs at a time, so the next `ON_DEMAND` chunk is its answer. A chat is complete (meta key `whatsapp.history_complete:<id>`) when an answer brings nothing older, or when it has no message to ask before.
 - Messages are acknowledged only after they are stored (`SynchronousAck`).
-- Never sends presence or typing; messages only via `inbox_reply` (`whatsapp:send` or `inbox:send`). Read receipts and the read, unread and archive app-state patches go out only through `inbox_update_conversations` (`whatsapp:write` or `inbox:write`).
+- Read receipts and the read, unread and archive app-state patches are sent from `inbox_update_conversations`.
 - whatsmeow logs are limited to warnings and errors, because its info and debug output can include message metadata.
 
 ### Telegram
@@ -175,13 +177,13 @@ The store keeps one row per message with a `change_seq` that increases on every 
 
 ### Messenger
 
-- `pkg/messagix` from mautrix-meta (pinned; needs the `github.com/beeper/req/v3` replace that mautrix-meta itself uses). Login is the Messenger Android flow (bloks login steps driven from the terminal), which yields web session cookies plus a native session; both, the encrypted-chat device ID and the optional history device are one JSON item in the Keychain (`messenger/session`, 0600 file fallback if too large).
-- Two transports merged into one index. Lightspeed: `LoadMessagesPage` gives the inbox snapshot, the socket pushes sync tables (contacts, threads, members, messages, edits, unsends). Encrypted chats: whatsmeow with Middlebird's device in `e2ee.db`, registered once with `RegisterE2EE`; `events.FBMessage` carries messages, edits, revokes and reactions; on Lightspeed reactions come as `LSUpsertReaction` / `LSDeleteReaction`.
-- IDs: `messenger:<number>`. A one-to-one thread's key is the other person's Facebook ID and an encrypted chat's JID user part is the same number, so a direct conversation ID equals the person ID and one chat stays one conversation whichever transport carries it. Threads moved to encryption under a new key are mapped (`hybrid_threads`).
-- `messenger.db` holds each conversation's thread type and whether it is encrypted, group members (merged from incremental updates), per-chat backfill progress, and a message→conversation index for edits, which arrive without a thread key.
-- Initial sync: the whole thread list (`FetchMoreThreads`, at most 100 pages), then the latest messages of the 50 most recently active chats. Older history via `NetworkConfig.Backfill`: `FetchMessagesTask` for unencrypted threads (the page usually arrives as a separate sync table, which the fetch waits for), and the encrypted backup (`securehistory`) for encrypted chats when the user enrolled a history device with their PIN.
+Login, transports, IDs and storage are in [the Messenger connector guide](connectors/messenger.md).
+
+- Lightspeed: `LoadMessagesPage` gives the inbox snapshot, the socket pushes sync tables (contacts, threads, members, messages, edits, unsends), and reactions come as `LSUpsertReaction` / `LSDeleteReaction`. Encrypted chats: whatsmeow with Middlebird's device registered once with `RegisterE2EE`; `events.FBMessage` carries messages, edits, revokes and reactions.
+- Threads moved to encryption under a new key are mapped (`hybrid_threads`). Edits arrive without a thread key and are resolved through the message→chat index in `messenger.db`.
+- Initial sync pages the thread list with `FetchMoreThreads` (at most 100 pages). Older history via `NetworkConfig.Backfill`: `FetchMessagesTask` for unencrypted threads (the page usually arrives as a separate sync table, which the fetch waits for), and the encrypted backup (`securehistory`) for encrypted chats when the user enrolled a history device.
 - Errors: an invalid session or an unauthorized socket waits for a new login with "run `middlebird messenger login`" (`messaging.AwaitLogin`, as at Start without a session, so a login connects within 15 s without a restart); a Facebook checkpoint stops it with instructions; an encrypted-chat device rejected by Messenger is forgotten and re-registered on the next connection; everything else reconnects with backoff.
-- Marks chats read only through `inbox_update_conversations` (Messenger cannot mark them unread or archive them) and never sends typing or presence. messagix and whatsmeow logs are limited to warnings and errors.
+- messagix and whatsmeow logs are limited to warnings and errors.
 
 ## Outbound pacing
 

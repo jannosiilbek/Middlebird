@@ -6,7 +6,6 @@
     {
       "name": "middlebird",
       "source": "./",
-      "description": "Search and answer your messages across WhatsApp, Telegram, iMessage, Messenger, LinkedIn, Slack, Gmail and Outlook, and manage calendar, contacts and tasks, through Middlebird on your Mac.",
       "category": "productivity"
     }
   ]

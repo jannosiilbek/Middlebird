@@ -40,7 +40,6 @@ Search habits that matter:
 - `awaiting_reply` means only that someone else wrote last. It includes years-old cold outreach, bots and chats the user closed with a reaction. Add `after`, prefer `types: [direct]` for people, and check the thread before calling someone "waiting".
 - When a fact lives in an attachment (invoice amounts, tickets, contracts), say so and offer `inbox_get_attachment` rather than reporting it as missing.
 - If a name matches several people or chats, list them and ask the user. Don't guess whose messages to read or answer.
-- Similarity search needs local embeddings; very new messages (about 2 minutes) are not embedded yet, and without Ollama only keyword search works.
 
 ## Answering well
 

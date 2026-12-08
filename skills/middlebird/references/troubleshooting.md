@@ -6,7 +6,7 @@
 
 ## A tool is missing or access is denied
 
-Tools appear only for scopes the token holds. Add scopes to the existing token without changing its secret, effective immediately:
+Add scopes to the existing token without changing its secret, effective immediately:
 
 ```sh
 middlebird token list
