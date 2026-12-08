@@ -1,6 +1,6 @@
 ---
 name: middlebird-setup
-description: Connect one messaging account on a Mac and verify a read from ChatGPT or local Codex. Resume from the installed service and account state.
+description: Connect one messaging account on a Mac and verify a read from ChatGPT, local Codex or Claude Code. Resume from the installed service and account state.
 ---
 
 # Set up Middlebird
