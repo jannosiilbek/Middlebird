@@ -79,7 +79,11 @@
     .examples input:checked + label { color: var(--ink); border-color: var(--red); }
     .examples input:focus-visible + label { outline: 3px solid var(--red); outline-offset: -2px; }
     .example { display: none; padding-top: 1.1rem; }
-    #ask-example:checked ~ .ask, #watch-example:checked ~ .watch { display: block; }
+    #ask-example:checked ~ .ask, #watch-example:checked ~ .watch, #chatgpt-setup:checked ~ .chatgpt, #claude-setup:checked ~ .claude { display: block; }
+    .agents { padding: 0; }
+    .agents .example { min-height: 0; }
+    .command { display: block; padding: .7rem .85rem; background: var(--paper); border: 1px solid var(--rule); border-radius: .3rem; font: .95rem/1.5 ui-monospace, Menlo, monospace; overflow-wrap: break-word; }
+    .command span { white-space: nowrap; }
     .example blockquote { font-size: clamp(1.35rem, 2vw, 1.75rem); line-height: 1.18; }
     .answer { margin-block: 1rem; border-left: 2px solid var(--red); padding-left: .85rem; }
     .context { border-top: 1px dashed var(--rule); padding-top: .65rem; color: var(--muted); font-size: .85rem; }
@@ -187,38 +191,53 @@
       <img src="architecture.svg" width="360" height="398" alt="ChatGPT above Middlebird on your Mac, with connected accounts below. Tool requests travel through the private tunnel. Matching inbox events travel separately from your Mac to your dot.">
     </section>
     <section class="setup" id="setup" aria-labelledby="setup-title">
-      <div><h2 id="setup-title">Ask your agent to set it up.</h2><p class="body-copy">Copy the prompt into a coding agent on your Mac. Your agent will check whether your Mac and ChatGPT workspace are ready, connect one account, and verify read access. If your workspace can’t use a private tunnel, you can try it in local Codex.</p></div>
+      <div><h2 id="setup-title">Ask your agent to set it up.</h2><p class="body-copy">Choose ChatGPT or Claude Code. Either way, your agent checks your Mac, connects one account, and verifies read access. The index stays on your Mac.</p></div>
       <div class="note">
-        <blockquote id="prompt">Use the <a href="https://github.com/jannosiilbek/Middlebird/blob/main/skills/middlebird-setup/SKILL.md">Middlebird setup skill</a> to set up Middlebird on my Mac. Check my Mac and ChatGPT workspace first. Reuse my existing setup, connect one account with read access, and verify it from ChatGPT. If ChatGPT is blocked, explain why and offer local Codex.</blockquote>
-        <div class="copy-row"><button id="copy" class="button" type="button" hidden>Copy setup prompt</button><span id="status" role="status"></span></div>
-        <textarea id="manual" aria-label="Setup prompt to copy" rows="5" readonly hidden></textarea>
-        <noscript><p>Include the setup skill’s link when you copy this prompt.</p></noscript>
-        <p class="plugin">Using ChatGPT? If your workspace supports plugin uploads, <a href="middlebird-setup.zip" download>download the setup plugin</a>, upload it under Plugins, then choose <strong>Setup</strong>.</p>
+        <fieldset class="examples agents">
+          <legend class="sr-only">Choose your agent</legend>
+          <input type="radio" name="agent" id="chatgpt-setup" checked><label for="chatgpt-setup">ChatGPT</label>
+          <input type="radio" name="agent" id="claude-setup"><label for="claude-setup">Claude Code</label>
+          <div class="example chatgpt">
+            <blockquote id="chatgpt-prompt">Use the <a href="https://github.com/jannosiilbek/Middlebird/blob/main/skills/middlebird-setup/SKILL.md">Middlebird setup skill</a> to set up Middlebird on my Mac. Check my Mac and ChatGPT workspace first. Reuse my existing setup, connect one account with read access, and verify it from ChatGPT. If ChatGPT is blocked, explain why and offer local Codex.</blockquote>
+            <div class="copy-row"><button class="button" type="button" data-copy="chatgpt-prompt" hidden>Copy setup prompt</button></div>
+            <p class="plugin">Paste the prompt into a coding agent on your Mac. If your workspace supports plugin uploads, <a href="middlebird-setup.zip" download>download the setup plugin</a>, upload it under Plugins, then choose <strong>Setup</strong>.</p>
+          </div>
+          <div class="example claude">
+            <code class="command" id="claude-install">/plugin install middlebird <span>--marketplace</span> jannosiilbek/Middlebird</code>
+            <div class="copy-row"><button class="button" type="button" data-copy="claude-install" hidden>Copy install command</button></div>
+            <p class="plugin">Run it in Claude Code on your Mac, then ask “Set up Middlebird on my Mac.” The plugin sets up Middlebird, connects it to Claude, and adds a skill for searching, triaging, and answering your messages.</p>
+          </div>
+        </fieldset>
+        <span id="status" role="status"></span>
+        <textarea id="manual" aria-label="Text to copy" rows="5" readonly hidden></textarea>
+        <noscript><p>Include the setup skill’s link when you copy the ChatGPT prompt.</p></noscript>
       </div>
     </section>
   </main>
   <footer class="wrap"><a href="https://github.com/jannosiilbek/Middlebird">Middlebird on GitHub</a></footer>
   <script>
-    const copy = document.getElementById("copy");
-    const prompt = document.getElementById("prompt");
     const manual = document.getElementById("manual");
     const status = document.getElementById("status");
-    const text = prompt.textContent + "\n\n" + prompt.querySelector("a").href;
 
-    copy.hidden = false;
-    copy.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(text);
-        manual.hidden = true;
-        status.textContent = "Prompt copied.";
-      } catch {
-        manual.value = text;
-        manual.hidden = false;
-        manual.focus();
-        manual.select();
-        status.textContent = "Copy the selected prompt.";
-      }
-    });
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      const source = document.getElementById(button.dataset.copy);
+      const link = source.querySelector("a");
+      const text = link ? source.textContent + "\n\n" + link.href : source.textContent;
+      button.hidden = false;
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          manual.hidden = true;
+          status.textContent = "Copied.";
+        } catch {
+          manual.value = text;
+          manual.hidden = false;
+          manual.focus();
+          manual.select();
+          status.textContent = "Copy the selected text.";
+        }
+      });
+    }
   </script>
 </body>
 </html>
