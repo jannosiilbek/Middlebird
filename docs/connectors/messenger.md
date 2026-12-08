@@ -1,6 +1,6 @@
 # Messenger connector
 
-Status: **built (read and send)**. docs/architecture.md and docs/reference.md are authoritative for details.
+Status: **built (read and send)**. Implementation: [architecture](../architecture.md#messenger). Tool inputs and scopes: [API reference](../reference.md).
 
 ## Why messagix
 
@@ -31,7 +31,7 @@ There is no official API for a personal Messenger inbox: the Messenger Platform 
 
 ## Tools
 
-None of its own: Messenger is read through the shared `inbox_*` tools (scope `messenger:read` or `inbox:read`), with `inbox_list_accounts` for its state, and answered with `inbox_reply` (scope `messenger:send` or `inbox:send`): text, quoted replies and local files up to 25 MB, in unencrypted and encrypted chats. Only existing conversations can be targeted. `inbox_update_conversations` (scope `messenger:write` or `inbox:write`) marks chats read; Messenger has no way to mark them unread or archive them. There are no tools to react, delete or start chats.
+None of its own: Messenger is read through the shared `inbox_*` tools, with `inbox_list_accounts` for its state, and answered with `inbox_reply`: text, quoted replies and local files up to 25 MB, in unencrypted and encrypted chats. Only existing conversations can be targeted. `inbox_update_conversations` marks chats read; Messenger has no way to mark them unread or archive them. There are no tools to react, delete or start chats.
 
 ## Risks and limits
 

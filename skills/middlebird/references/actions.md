@@ -1,7 +1,5 @@
 # Acting for the user
 
-Middlebird acts as the user on real networks. Recipients see a sent message at once, Google emails guests the moment an event changes, and Middlebird cannot unsend or undo. Each call is also written to the user's audit log. The safeguard is the user's explicit go-ahead on the exact content, so make that step easy: show what will happen, then do exactly that.
-
 ## Confirm first
 
 Before a call in the table below, show the user:
@@ -10,7 +8,7 @@ Before a call in the table below, show the user:
 - the recipients or conversation, by name and handle,
 - the exact text, subject and any attachments,
 
-and wait for a clear yes. "Reply to Anna that I'm in" is a request to write the reply; send only once they have seen it, unless they explicitly said to send without checking. If they edit the text, show the new version again.
+and wait for a clear yes. If they edit the text, show the new version again.
 
 | Effect | Tools |
 |---|---|
@@ -23,25 +21,11 @@ Low-risk changes such as marking a conversation read, starring, or creating a ta
 
 ## Sending
 
-- **Reply, don't compose.** To answer an existing chat or email, use `inbox_reply` with the `conversation_id` (and `reply_to_message_id` to quote a specific message). It reaches the right thread on every network. Use `email_send_message` only for a new email or a forward.
-- **Gmail reply-all** is opt-in (`reply_all: true`); chat replies always reach the whole group, so check the group before replying there.
-- **Drafts are the safe default for email.** When the user wants to look it over, send it later, or wasn't explicit, create a Gmail draft with `email_create_draft` (it can be a reply via `reply_to_message_id`). They can send it from their mail app, or approve and you call `email_send_draft`. Outlook has no draft tool here.
-- **Idempotency.** Generate a new UUID as `idempotency_key` for each distinct send, reply or draft, and reuse the same key with the same input when retrying after a timeout or error. That makes the retry return the first result instead of sending twice. Outlook sends require it. Event and task creation have no key: after an uncertain failure, list events or tasks to check before creating again.
-- **Outlook sends are plain text** and Graph may answer "accepted" without a message ID. If unsure whether it went out, check Sent Items via `inbox_get_messages` before sending again.
+- Chat replies reach the whole group, so check who is in it before replying there.
+- **Drafts** can also be replies (`reply_to_message_id`). The user sends them from their mail app, or approves and you call `email_send_draft`. Outlook has no draft tool.
+- **Idempotency.** Use a new UUID per distinct send, reply or draft, and the same key with the same input on a retry. Event and task creation have no key: after an uncertain failure, list events or tasks to check before creating again.
 - **Write in the user's voice.** Match the language and tone of the conversation and keep chat replies short. Don't add signatures to chats; Gmail adds the user's own signature by default.
 
-## Bulk email labeling
+## Bulk changes
 
-Labeling by query is two steps on purpose:
-
-1. `email_preview_label_by_query` with the exact `account`, a Gmail query and an existing label. It returns the exact message IDs (up to 100) and a plan ID valid for ten minutes.
-2. Show the user how many and which messages, and wait for approval. Then call `email_apply_label_plan` with the plan ID and `approved: true`.
-
-If the preview is partial, empty or over 100 messages, narrow the query instead of applying. Create a missing label first with `email_create_label`.
-
-## Contacts and calendar edits
-
-- `contacts_link_contacts` and `contacts_update_contact` change only Middlebird's index, never the address book. Merge or split only on the user's word or after they confirm a suggested match.
-- For an invitation someone else sent, decline with `calendar_update_event` and `response: declined`; deleting it would not tell the organiser.
-- For recurring events, `scope` defaults to this occurrence only. Ask before changing the whole series.
-- Guests can be invited only on Google calendars, and Google emails them. Invite only the people the user named.
+Show the user the full list of affected items before archiving, labeling or marking many at once. For labeling by Gmail query, the preview returns the exact messages; apply only after the user approves that list ([details](../../../docs/inbox-events.md#drafts-and-bulk-labeling)). For a recurring event, ask before changing the whole series.
