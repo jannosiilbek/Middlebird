@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from build import build
+from build import build, check_site
 
 
 class OnboardingTest(unittest.TestCase):
@@ -28,6 +28,16 @@ class OnboardingTest(unittest.TestCase):
                 manifest = json.loads(plugin.read("plugin.json"))
                 skill = manifest["extensions"]["com.openai"]["onboardingSkill"]
                 self.assertIn(b"name: middlebird-setup", plugin.read(skill.removeprefix("./")))
+
+    def test_current_page_cannot_verify_with_an_old_setup_download(self):
+        with TemporaryDirectory() as temp:
+            site = Path(temp)
+            build(site)
+            check_site(site)
+            with ZipFile(site / "middlebird-setup.zip", "w") as old:
+                old.writestr("skills/middlebird-setup/SKILL.md", "older instructions")
+            with self.assertRaisesRegex(SystemExit, "middlebird-setup.zip"):
+                check_site(site)
 
     def test_refuses_unsafe_source_or_existing_output(self):
         with TemporaryDirectory() as temp:

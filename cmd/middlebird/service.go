@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -87,12 +88,19 @@ func newServiceCmd(f *rootFlags) *cobra.Command {
 	uninstall := serviceAction("uninstall", "Stop the LaunchAgent and remove it", "Stopped and removed", service.Uninstall)
 	restart := serviceAction("restart", "Restart the background `middlebird serve`, e.g. after `make build`", "Restarted", service.Restart)
 
+	var setupAccount string
 	status := &cobra.Command{
 		Use:   "status",
 		Short: "Show whether the LaunchAgent is installed and running, and each connector's health",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			st, err := service.Status(cmd.Context())
+			if cmd.Flags().Changed("account") {
+				if err != nil {
+					return errors.New("cannot inspect the user login service; run in the Mac login session")
+				}
+				return printSetupStatus(cmd, f.configPath, st, setupAccount)
+			}
 			if err != nil {
 				return err
 			}
@@ -107,6 +115,7 @@ func newServiceCmd(f *rootFlags) *cobra.Command {
 		},
 	}
 
+	status.Flags().StringVar(&setupAccount, "account", "", "check first-read setup for a provider or exact account ID; outputs redacted JSON")
 	cmd.AddCommand(install, uninstall, restart, status)
 	return cmd
 }

@@ -187,9 +187,9 @@
       <img src="architecture.svg" width="360" height="398" alt="ChatGPT above Middlebird on your Mac, with connected accounts below. Tool requests travel through the private tunnel. Matching inbox events travel separately from your Mac to your dot.">
     </section>
     <section class="setup" id="setup" aria-labelledby="setup-title">
-      <div><h2 id="setup-title">Ask your agent to set it up.</h2><p class="body-copy">Copy the prompt into a coding agent on your Mac. It will install Middlebird and help you connect one account with read access. Try a search first. You can choose what your dot watches later.</p></div>
+      <div><h2 id="setup-title">Ask your agent to set it up.</h2><p class="body-copy">Copy the prompt into a coding agent on your Mac. Your agent will check whether your Mac and ChatGPT workspace are ready, connect one account, and verify read access. If your workspace can’t use a private tunnel, you can try it in local Codex.</p></div>
       <div class="note">
-        <blockquote id="prompt">Use the <a href="{{source_url}}/blob/main/skills/middlebird-setup/SKILL.md">Middlebird setup skill</a> to set up Middlebird on my Mac. Ask which account to connect first. Start with read access and check that the connection works.</blockquote>
+        <blockquote id="prompt">Use the <a href="{{source_url}}/blob/main/skills/middlebird-setup/SKILL.md">Middlebird setup skill</a> to set up Middlebird on my Mac. Check my Mac and ChatGPT workspace first. Reuse my existing setup, connect one account with read access, and verify it from ChatGPT. If ChatGPT is blocked, explain why and offer local Codex.</blockquote>
         <div class="copy-row"><button id="copy" class="button" type="button" hidden>Copy setup prompt</button><span id="status" role="status"></span></div>
         <textarea id="manual" aria-label="Setup prompt to copy" rows="5" readonly hidden></textarea>
         <noscript><p>Include the setup skill’s link when you copy this prompt.</p></noscript>
