@@ -10,6 +10,7 @@ work=$(mktemp -d)
 python3 packaging/onboarding/build.py "$work/site"
 git clone --single-branch --branch gh-pages https://github.com/jannosiilbek/Middlebird.git "$work/publish"
 cp -R "$work/site/." "$work/publish/"
+python3 packaging/onboarding/build.py --check "$work/publish"
 git -C "$work/publish" add --all
 git -C "$work/publish" commit -m "Publish setup guide and plugin"
 git -C "$work/publish" push origin gh-pages

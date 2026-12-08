@@ -37,6 +37,7 @@ macos-app: build
 # reinstall and macOS permissions stay with bin/middlebird.
 BINDIR ?= $(shell brew --prefix 2>/dev/null || echo /usr/local)/bin
 install: build
+	mkdir -p "$(BINDIR)"
 	ln -sf "$(CURDIR)/bin/middlebird" "$(BINDIR)/middlebird"
 	@echo "linked $(BINDIR)/middlebird -> bin/middlebird"
 
