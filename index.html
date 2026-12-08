@@ -29,7 +29,9 @@
       --ink: #173a2e;
       --muted: #46594d;
       --red: #943d2a;
-      --rule: #bac3b4;
+      --rule: #c9c4b1;
+      --stock: #fffaf0;
+      --airmail: repeating-linear-gradient(120deg, #9b4936 0 11px, #f8f5ec 11px 20px, #41624e 20px 31px, #f8f5ec 31px 40px);
       --grid-gap: clamp(1.5rem, 4vw, 3.5rem);
       --columns: minmax(0, 7fr) minmax(0, 5fr);
       --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
@@ -40,11 +42,12 @@
     ::selection { color: var(--paper); background: var(--ink); }
     .wrap { width: min(72rem, calc(100% - clamp(2.5rem, 9vw, 8rem))); margin-inline: auto; }
     header, nav, .actions, .copy-row { display: flex; align-items: center; }
-    header { min-height: 4.75rem; justify-content: space-between; border-bottom: 1px solid var(--ink); }
+    header { min-height: 4.75rem; justify-content: space-between; border-bottom: 3px double var(--rule); }
     .brand { display: inline-flex; align-items: center; gap: .5rem; font: bold 1.8rem/1 var(--serif); letter-spacing: -.04em; }
     nav { gap: clamp(.85rem, 3vw, 2rem); }
-    nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem; }
+    nav a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem; }
     a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .23em; }
+    nav a:hover { text-decoration: underline; }
     a:hover { color: var(--red); }
     :focus-visible { outline: 3px solid #aa482c; outline-offset: 4px; }
     [id] { scroll-margin-block-start: 1.5rem; }
@@ -54,21 +57,23 @@
     h1 em { display: block; color: var(--red); }
     h2 { font-size: clamp(2.1rem, 4vw, 3.65rem); line-height: 1.06; letter-spacing: -.035em; }
     .hero, .why-heading, .architecture, .setup { display: grid; grid-template-columns: var(--columns); align-items: center; gap: var(--grid-gap); }
-    .hero { padding-block: clamp(2.5rem, 5vw, 5rem); }
+    .hero { padding-block: clamp(2.5rem, 6vw, 5.75rem); }
     .lead { margin-top: 1.5rem; max-width: 53ch; font-size: clamp(1.02rem, 1.35vw, 1.18rem); color: var(--muted); }
     .body-copy, .reason p { color: var(--muted); max-width: 52ch; }
     .actions, .copy-row { gap: .55rem 1.35rem; flex-wrap: wrap; }
     .actions { margin-top: 1.65rem; }
     .actions > a { display: inline-flex; align-items: center; min-height: 44px; }
-    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: .65rem 1.18rem; background: var(--ink); color: #fff; border: 0; border-radius: .3rem; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: .65rem 1.18rem; background: var(--ink); color: #fff; border: 0; border-radius: .4rem; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
     .button:hover { background: #28523f; color: #fff; }
     .button:active { background: #102a21; }
     [hidden] { display: none; }
-    .demo { min-width: 0; margin: 0; border: 1px solid var(--rule); border-radius: .65rem; background: #fffdf6; box-shadow: 0 .4rem 0 #e7e9db; overflow: hidden; }
-    .demo-head { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.3rem; background: #e8ecdf; border-bottom: 1px solid var(--rule); }
-    .demo-head img { width: 3rem; height: 2rem; object-fit: cover; border-radius: .2rem; }
-    .demo-head h2 { font-size: 1.45rem; }
-    .examples { border: 0; margin: 0; min-width: 0; padding: 1.25rem; }
+    .demo { min-width: 0; background: var(--stock); border: 1px solid var(--rule); border-radius: .35rem; box-shadow: 0 4px 0 -1px var(--stock), 0 5px 0 var(--rule), 0 12px 24px -16px #40391b63; }
+    .demo::before { content: ""; display: block; height: 5px; background: var(--airmail); border-radius: .3rem .3rem 0 0; }
+    .demo-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: 1.15rem clamp(1.05rem, 2.5vw, 2rem) .5rem; }
+    .demo-head h2 { font-size: clamp(1.55rem, 2.2vw, 2.05rem); }
+    .postage { flex: 0 0 auto; padding: .35rem; background: #e6d7b4; transform: rotate(4deg); mask: linear-gradient(#000 0 0) center/calc(100% - 6px) calc(100% - 6px) no-repeat, radial-gradient(circle at 3px 3px, transparent 1.6px, #000 2px) -3px -3px/6px 6px; }
+    .postage img { display: block; width: clamp(4.5rem, 7vw, 6.5rem); height: auto; border: 1px solid #899074; }
+    .examples { border: 0; margin: 0; min-width: 0; padding: 0 clamp(1.05rem, 2.5vw, 2rem) 1.5rem; }
     .sr-only, .examples input { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .examples label { display: inline-flex; min-height: 44px; align-items: center; padding: .3rem .6rem; color: var(--muted); font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
     .examples input:checked + label { color: var(--ink); border-color: var(--red); }
@@ -76,16 +81,16 @@
     .example { display: none; padding-top: 1.1rem; }
     #ask-example:checked ~ .ask, #watch-example:checked ~ .watch { display: block; }
     .example blockquote { font-size: clamp(1.35rem, 2vw, 1.75rem); line-height: 1.18; }
-    .answer { margin-block: 1rem .5rem; border-left: 2px solid var(--red); padding-left: .8rem; }
-    .context { color: var(--muted); font-size: .88rem; }
+    .answer { margin-block: 1rem; border-left: 2px solid var(--red); padding-left: .85rem; }
+    .context { border-top: 1px dashed var(--rule); padding-top: .65rem; color: var(--muted); font-size: .85rem; }
     @media (min-width: 49rem) { .example { min-height: 12.5rem; } }
     .why { border-block: 1px solid var(--rule); padding-block: clamp(2.25rem, 4.5vw, 4rem); }
     .why-heading { margin-bottom: 2rem; }
     .why-intro { max-width: 53ch; color: var(--muted); }
     .reasons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2.4vw, 2rem); }
-    .reason { padding: 1.25rem 0; border-top: 2px solid var(--ink); }
+    .reason { padding: 1.25rem 0; border-top: 1px solid var(--ink); }
     .reason h3 { font-size: clamp(1.55rem, 2.15vw, 2rem); line-height: 1.12; margin-bottom: .85rem; }
-    .push { padding-inline: 1.25rem; background: var(--ink); color: var(--paper); }
+    .push { padding-inline: clamp(1rem, 2vw, 1.65rem); background: var(--ink); color: var(--paper); border-radius: .35rem; }
     .push p { color: #e6ecdf; }
     .push a:hover, .push :focus-visible { color: #f3cb9c; outline-color: #f3cb9c; }
     .architecture, .setup { padding-block: clamp(2.75rem, 5vw, 4.75rem); }
@@ -95,7 +100,7 @@
     .flows { margin-top: 1.4rem; }
     .flows dt { border-top: 1px solid var(--rule); padding-top: .8rem; font-weight: 650; }
     .flows dd { margin: .25rem 0 1rem; color: var(--muted); max-width: 54ch; }
-    .note { min-width: 0; padding: clamp(1.3rem, 3vw, 2.2rem); border-block: 1px solid var(--rule); background: #edf0e3; }
+    .note { min-width: 0; padding: clamp(1.3rem, 3vw, 2.2rem); border: 1px solid var(--rule); border-radius: .35rem; background: var(--stock); box-shadow: inset 4px 0 #b0bba6; }
     .note blockquote { font-size: clamp(1.25rem, 2vw, 1.65rem); line-height: 1.35; }
     .copy-row { margin-top: 1.1rem; }
     #status, .plugin, footer { font-size: .92rem; }
@@ -106,6 +111,7 @@
       html { scroll-behavior: smooth; }
       .button { transition: background-color .16s ease-out; }
     }
+    @media (max-width: 32rem) { nav a[href^="#"] { display: none; } }
     @media (max-width: 48rem) {
       header { min-height: 4rem; }
       .hero, .architecture, .setup, .why-heading, .reasons { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
@@ -118,7 +124,7 @@
   </style>
 </head>
 <body>
-  <header class="wrap"><span class="brand"><img src="favicon.svg" width="32" height="32" alt="">Middlebird</span><nav aria-label="Main"><a href="https://github.com/jannosiilbek/Middlebird">GitHub <span aria-hidden="true">↗</span></a></nav></header>
+  <header class="wrap"><span class="brand"><img src="favicon.svg" width="32" height="32" alt="">Middlebird</span><nav aria-label="Main"><a href="#why">Why Middlebird?</a><a href="#how-it-works">How it works</a><a href="https://github.com/jannosiilbek/Middlebird">GitHub <span aria-hidden="true">↗</span></a></nav></header>
   <main class="wrap">
     <section class="hero" aria-labelledby="hero-title">
       <div>
@@ -127,7 +133,7 @@
         <div class="actions"><a class="button" href="#setup">Set up on Mac</a><a href="#how-it-works">See how it works</a></div>
       </div>
       <aside class="demo" aria-labelledby="example-title">
-        <div class="demo-head"><img src="carrier-pigeon.webp" alt="" width="48" height="32"><h2 id="example-title">A conversation in practice</h2></div>
+        <div class="demo-head"><h2 id="example-title">A&nbsp;conversation in practice</h2><span class="postage"><img src="carrier-pigeon.webp" alt="" width="920" height="471"></span></div>
         <fieldset class="examples">
           <legend class="sr-only">Choose an example</legend>
           <input type="radio" name="example" id="ask-example" checked><label for="ask-example">Ask across apps</label>
