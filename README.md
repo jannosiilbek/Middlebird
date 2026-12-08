@@ -16,9 +16,7 @@ Open the [Middlebird setup page](https://jannosiilbek.github.io/Middlebird/) and
 /plugin install middlebird --marketplace jannosiilbek/Middlebird
 ```
 
-On Claude Code before 2.1.275, run `/plugin marketplace add jannosiilbek/Middlebird`, then `/plugin install middlebird@middlebird`.
-
-The plugin connects Claude Code to Middlebird and adds skills for setup and everyday use: searching, triage, replies, calendar, contacts and tasks. See [Privacy](docs/privacy.md).
+The plugin connects Claude Code to Middlebird and adds skills for setup and everyday use: searching, triage, replies, calendar, contacts and tasks. [Token setup and older Claude Code versions](docs/clients.md#claude-code) · [Privacy](docs/privacy.md)
 
 ## Optional features
 
