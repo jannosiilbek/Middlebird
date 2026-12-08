@@ -43,7 +43,7 @@ When a message contains a commitment ("send the deck by Friday"), offer `todo_cr
 
 ## Follow changes
 
-To check what's new since a point in time, call `inbox_get_updates` once with `since` (and `sources` or `accounts` filters), then keep the returned cursor and pass it with the same filters next time; call again right away while `has_more` is true. The same pattern works for `calendar_get_updates` and `todo_get_updates`. In Claude Code, the user can run this on a schedule with `/loop`, for example `/loop 15m check Middlebird for new messages from Kristi and tell me if plans changed`. Report only what changed, not the whole history.
+To check what's new since a point in time, call `inbox_get_updates` once with `since` (and `sources` or `accounts` filters), then keep the returned cursor and pass it with the same filters next time; call again right away while `has_more` is true. The same pattern works for `calendar_get_updates` and `todo_get_updates`. In Claude Code, the user can run this on a schedule with `/loop`, for example `/loop 15m check Middlebird for new messages from Alex and tell me if plans changed`. Report only what changed, not the whole history.
 
 ## Clean up email
 
